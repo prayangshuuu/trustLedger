@@ -17,6 +17,11 @@ Future<void> waitFor(WidgetTester tester, Finder finder, {int seconds = 30}) asy
 Future<void> tapKey(WidgetTester tester, String key) async {
   // Routes below the top one stay built, so only consider widgets that can receive the tap
   final f = find.byKey(Key(key)).hitTestable().first;
+  await waitFor(tester, find.byKey(Key(key)));
+  if (find.byKey(Key(key)).hitTestable().evaluate().isEmpty) {
+    await tester.ensureVisible(find.byKey(Key(key)).last); // below the fold: scroll like a person would
+    await tester.pump(const Duration(milliseconds: 300));
+  }
   await waitFor(tester, find.byKey(Key(key)).hitTestable());
   await tester.ensureVisible(f);
   await tester.tap(f);
