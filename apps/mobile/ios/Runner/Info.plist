@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of your bill or khata page.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo of your bill or khata page.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Find your rice field on satellite images. The location is not stored.</string>
 </dict>
 </plist>

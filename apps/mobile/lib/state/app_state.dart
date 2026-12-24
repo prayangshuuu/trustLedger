@@ -26,7 +26,8 @@ const _kLang = 'tl.lang';
 /// The bearer token lives only in memory. On the web the tab keeps the (pseudonymous) user id so
 /// a reload can open a new session; nothing sensitive is written to browser storage.
 class AppState extends ChangeNotifier {
-  AppState({TrustLedgerApi? api}) : api = api ?? TrustLedgerApi(ApiClient(baseUrl: resolveApiBase(), apiKey: apiKey));
+  AppState({TrustLedgerApi? api})
+    : api = api ?? TrustLedgerApi(ApiClient(baseUrl: resolveApiBase(), apiKey: apiKey));
 
   final TrustLedgerApi api;
   String lang = 'bn';
@@ -38,6 +39,7 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic>? lastDocument;
   List<Map<String, dynamic>> extractedTransactions = [];
   List<Map<String, dynamic>> extractedBills = [];
+  Map<String, dynamic>? farm; // POST /farm/assess response
   Map<String, dynamic>? lastDataQuality;
   Map<String, dynamic>? result; // POST /apply response (or a restored equivalent)
   Map<String, dynamic>? loan;
@@ -68,6 +70,7 @@ class AppState extends ChangeNotifier {
     lastDocument = null;
     extractedTransactions = [];
     extractedBills = [];
+    farm = null;
     lastDataQuality = null;
     await api.startSession(userId!);
     _persist();
@@ -91,6 +94,7 @@ class AppState extends ChangeNotifier {
     lastDocument = null;
     extractedTransactions = [];
     extractedBills = [];
+    farm = null;
     lastDataQuality = null;
     _persist();
     await refreshProfile();
@@ -144,7 +148,8 @@ class AppState extends ChangeNotifier {
       'trace': <dynamic>[],
       'summary_bn': null,
       'grounded_tips': [
-        for (final tip in (explain['tips'] as List).cast<String>()) {'feature': '', 'text': tip, 'source': null},
+        for (final tip in (explain['tips'] as List).cast<String>())
+          {'feature': '', 'text': tip, 'source': null},
       ],
       'decision': {
         ...latest,
@@ -201,6 +206,7 @@ class AppState extends ChangeNotifier {
     consents = {};
     extractedTransactions = [];
     extractedBills = [];
+    farm = null;
     lastDataQuality = null;
     api.client.token = null;
     _persist();

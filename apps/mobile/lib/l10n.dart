@@ -29,22 +29,84 @@ const Map<String, Map<String, String>> _strings = {
     'bn': 'ছবি এনক্রিপ্ট করে সর্বোচ্চ ৩০ দিন রাখা হয়।',
     'en': 'Photos are encrypted and kept for at most 30 days.',
   },
+  'src_farm': {'bn': 'ধান চাষ', 'en': 'Rice farming'},
+  'src_farm_d': {
+    'bn':
+        'স্যাটেলাইটের ছবিতে জমির ফসল দেখে মৌসুমি আয় হিসাব করতে। জমির অবস্থান নাসার তথ্যসেবায় পাঠানো হয়, আপনার পরিচয় নয়।',
+    'en':
+        'To estimate seasonal income from satellite images of your field. The field’s location is sent to a NASA data service, without your identity.',
+  },
+  'farm_intro': {
+    'bn':
+        'জমিতে দাঁড়িয়ে “আমার অবস্থান” চাপুন, অথবা মানচিত্র থেকে অবস্থান লিখুন। আমরা অবস্থান সংরক্ষণ করি না।',
+    'en': 'Stand in your field and use your location, or enter it from a map. We don’t store the location.',
+  },
+  'farm_crops': {'bn': 'কোন ধান চাষ করেন?', 'en': 'Which rice do you grow?'},
+  'crop_boro': {'bn': 'বোরো', 'en': 'Boro'},
+  'crop_aman': {'bn': 'আমন', 'en': 'Aman'},
+  'farm_area': {'bn': 'জমির পরিমাণ (শতাংশ)', 'en': 'Field size (decimals)'},
+  'latitude': {'bn': 'অক্ষাংশ', 'en': 'Latitude'},
+  'longitude': {'bn': 'দ্রাঘিমাংশ', 'en': 'Longitude'},
+  'farm_here': {'bn': 'আমার অবস্থান', 'en': 'Use my location'},
+  'farm_check': {'bn': 'জমি যাচাই করুন', 'en': 'Check my field'},
+  'farm_checking': {
+    'bn': 'স্যাটেলাইটের ছবি দেখা হচ্ছে। এক মিনিট পর্যন্ত লাগতে পারে।',
+    'en': 'Checking satellite images. This can take up to a minute.',
+  },
+  'farm_outside': {
+    'bn': 'অবস্থানটি বাংলাদেশের বাইরে। সংখ্যাগুলো যাচাই করুন।',
+    'en': 'This location is outside Bangladesh. Check the numbers.',
+  },
+  'farm_no_location': {
+    'bn': 'অবস্থান পাওয়া যায়নি। মানচিত্র থেকে সংখ্যাগুলো লিখুন।',
+    'en': 'We couldn’t get your location. Enter the numbers from a map.',
+  },
+  'farm_seen': {'bn': 'গত মৌসুমে ফসল দেখা গেছে', 'en': 'crop seen last season'},
+  'farm_not_seen': {
+    'bn': 'গত মৌসুমে ফসল দেখা যায়নি, তাই আয় ধরা হয়নি',
+    'en': 'no crop seen last season, so no income was counted',
+  },
+  'farm_cloudy': {
+    'bn': 'মেঘের কারণে দেখা যায়নি, তাই আয় ধরা হয়নি',
+    'en': 'too cloudy to check, so no income was counted',
+  },
+  'farm_income': {'bn': 'ফসলের মূল্য', 'en': 'Harvest value'},
+  'farm_cost': {'bn': 'চাষের খরচ', 'en': 'Growing cost'},
+  'farm_estimate': {
+    'bn': 'জাতীয় গড় ফলন ও দামের ভিত্তিতে আনুমানিক হিসাব। একজন কর্মকর্তা এটি যাচাই করবেন।',
+    'en': 'An estimate from national average yields and prices. A staff member will check it.',
+  },
+  'khata': {'bn': 'খাতার পাতা', 'en': 'Khata page'},
+  'khata_entries': {'bn': 'টি হিসাব', 'en': 'entries'},
+  'khata_in': {'bn': 'পেয়েছি', 'en': 'Received'},
+  'khata_out': {'bn': 'বাকি দিয়েছি', 'en': 'Given on credit'},
+  'khata_check': {
+    'bn': 'ছবি পড়তে ভুল হতে পারে। খাতার সঙ্গে প্রতিটি লাইন মিলিয়ে নিন, তারপর সেভ করুন।',
+    'en': 'The photo may be misread. Compare every line with your khata, then save.',
+  },
+  'khata_unchecked': {'bn': 'মিলিয়ে না নিলে গণনা হবে না', 'en': 'Won’t count until you check it'},
+  'khata_customer': {'bn': 'ক্রেতার নাম', 'en': 'Customer'},
+  'khata_add': {'bn': 'লাইন যোগ করুন', 'en': 'Add a line'},
+  'khata_unsure': {'bn': 'এই সংখ্যাটি অস্পষ্ট', 'en': 'This number was unclear'},
+  'after_harvest': {
+    'bn': 'কিস্তি শুরু হবে আপনার ফসল তোলার পর।',
+    'en': 'Repayments start after your harvest.',
+  },
+  'next_due': {'bn': 'পরের কিস্তি:', 'en': 'Next payment:'},
   'src_bhorsha': {'bn': 'ভরসা কথোপকথন', 'en': 'Bhorsha chat'},
   'src_bhorsha_d': {
-    'bn': 'ইতিহাস না থাকলে ১০-১২টি সহজ প্রশ্ন।',
-    'en': '10-12 simple questions if you have no history.',
+    'bn': 'ইতিহাস না থাকলে ১৪টি সহজ প্রশ্ন।',
+    'en': '14 simple questions if you have no history.',
   },
   'continue': {'bn': 'এগিয়ে যান', 'en': 'Continue'},
   'connect_title': {'bn': 'তথ্য যুক্ত করুন', 'en': 'Connect your data'},
   'import_sms': {'bn': 'নমুনা এসএমএস আনুন', 'en': 'Import sample SMS'},
-  'sms_loaded': {'bn': 'টি এসএমএস প্রস্তুত (ফোনেই থাকে, ডেমোতে পাঠানো হয়)', 'en': 'SMS ready (demo only)'},
+  'sms_loaded': {'bn': 'টি এসএমএস প্রস্তুত', 'en': 'SMS ready'},
   'upload_bill': {'bn': 'বিলের ছবি আপলোড করুন', 'en': 'Upload a bill photo'},
   'bill_done': {'bn': 'বিল পড়া হয়েছে', 'en': 'Bill read'},
   'web_sms_note': {
-    'bn':
-        'ফোনের অ্যাপ এসএমএস ফোনেই পড়ে। ওয়েব ডেমোতে নমুনা এসএমএস পেস্ট বা .txt ফাইল আপলোড করুন; কাঁচা এসএমএস সংরক্ষণ হয় না।',
-    'en':
-        'The phone app reads SMS on the device. In the web demo, paste sample SMS or upload a .txt file; raw SMS is never stored.',
+    'bn': 'লেনদেনের এসএমএস পেস্ট করুন। আমরা একবার পড়ে শুধু হিসাব রাখি; কাঁচা এসএমএস সংরক্ষণ হয় না।',
+    'en': 'Paste your transaction SMS. We read them once and keep only the totals; raw SMS is never stored.',
   },
   'paste_sms_hint': {'bn': 'প্রতি লাইনে একটি এসএমএস পেস্ট করুন', 'en': 'Paste one SMS per line'},
   'use_pasted': {'bn': 'পেস্ট করা এসএমএস ব্যবহার করুন', 'en': 'Use pasted SMS'},
@@ -159,3 +221,29 @@ String num2(num value, String lang) {
   if (lang != 'bn') return s;
   return s.split('').map((c) => int.tryParse(c) != null ? _bnDigits[int.parse(c)] : c).join();
 }
+
+const _monthsBn = [
+  'জানু',
+  'ফেব্রু',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টে',
+  'অক্টো',
+  'নভে',
+  'ডিসে',
+];
+const _monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// "2027-05" -> "May 2027"
+String monthName(String iso, String lang) {
+  final p = iso.split('-');
+  return '${(lang == 'bn' ? _monthsBn : _monthsEn)[int.parse(p[1]) - 1]} ${num2(int.parse(p[0]), lang)}';
+}
+
+/// "2027-05-01" -> "1 May 2027"
+String shortDate(String iso, String lang) =>
+    '${num2(int.parse(iso.split('-')[2]), lang)} ${monthName(iso.substring(0, 7), lang)}';

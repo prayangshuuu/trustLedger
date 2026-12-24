@@ -7,7 +7,7 @@ import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'scaffold.dart';
 
-const consentSources = ['sms', 'bills', 'recharge', 'ocr', 'bhorsha'];
+const consentSources = ['sms', 'bills', 'recharge', 'ocr', 'bhorsha', 'farm'];
 
 class ConsentScreen extends StatefulWidget {
   const ConsentScreen({super.key, required this.state});
@@ -34,7 +34,11 @@ class _ConsentScreenState extends State<ConsentScreen> {
     try {
       await s.saveConsents(_selected);
       if (!mounted) return;
-      final hasData = _selected.contains('sms') || _selected.contains('ocr') || _selected.contains('bills');
+      final hasData =
+          _selected.contains('sms') ||
+          _selected.contains('ocr') ||
+          _selected.contains('bills') ||
+          _selected.contains('farm');
       context.push(hasData ? Routes.connect : Routes.processing);
     } catch (e) {
       if (mounted) showError(context, s, e, onRetry: _continue);

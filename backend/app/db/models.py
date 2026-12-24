@@ -82,7 +82,7 @@ class Consent(Base):
     )
     source: Mapped[str] = mapped_column(
         String(20), nullable=False
-    )  # sms | bills | recharge | ocr | bhorsha | farm
+    )  # sms | bills | recharge | ocr | bhorsha | farm | bank
     granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utc_now)
     revoked_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None

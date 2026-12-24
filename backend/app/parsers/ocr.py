@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.llm.client import get_llm_client, is_live, live_provider
-from app.parsers import printed_text
+from app.parsers import khata_grid, printed_text
 from app.privacy.redaction import redact_pii
 from app.storage import store_document
 
@@ -294,8 +294,14 @@ def process_document(
         resolved_type = detect_document_type(norm_bytes, filename)
     schema_cls = SCHEMAS[resolved_type]
 
+    lines = (
+        khata_grid.read_page(norm_bytes) if resolved_type == "khata_page" and is_live() else None
+    )
+
     if text:
         extracted_data = extract_from_text(text, schema_cls)
+    elif lines:
+        extracted_data = {"document_type": "khata_page", "entries": lines, "confidence": 0.5}
     elif active_backend == "tesseract":
         resolved_type, extracted_data = extract_via_tesseract(norm_bytes, document_type)
     else:

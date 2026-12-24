@@ -5,9 +5,16 @@ from sqlalchemy import select
 
 from app.api.deps import DbSession, authorize_user_access
 from app.config import get_settings
-from app.db.models import Application, AuditLog, Repayment
+from app.core.schedule import build_schedule
+from app.db.models import Application, AuditLog, DecisionRecord, Repayment
 from app.portal_auth import AuthHeader, KeyHeader
-from app.schemas.loans import LimitUpgradeRequest, LoanResponse, RepaymentItem, RepaymentRequest
+from app.schemas.loans import (
+    Installment,
+    LimitUpgradeRequest,
+    LoanResponse,
+    RepaymentItem,
+    RepaymentRequest,
+)
 
 router = APIRouter(prefix="/loans", tags=["Loans"])
 
@@ -21,11 +28,31 @@ def _limit(db: DbSession, app: Application) -> float:
     return float(last.details["new_limit_bdt"]) if last else float(app.amount_bdt)
 
 
+def _harvest_month(db: DbSession, app: Application) -> str | None:
+    """Harvest the decision relied on; frozen in its audit entry, so due dates never move."""
+    decision = db.scalars(
+        select(DecisionRecord).where(DecisionRecord.application_id == app.id)
+    ).first()
+    if decision is None:
+        return None
+    entry = db.scalars(
+        select(AuditLog).where(
+            AuditLog.entity_type == "decision", AuditLog.entity_id == decision.id
+        )
+    ).first()
+    farm = ((entry.details if entry else {}).get("insights") or {}).get("farm") or {}
+    month = farm.get("repay_after")
+    return str(month) if month else None
+
+
 def _loan(db: DbSession, app: Application) -> LoanResponse:
     reps = list(
         db.scalars(
             select(Repayment).where(Repayment.application_id == app.id).order_by(Repayment.paid_at)
         )
+    )
+    schedule, after_harvest = build_schedule(
+        app.amount_bdt, app.created_at.date(), _harvest_month(db, app)
     )
     return LoanResponse(
         application_id=app.id,
@@ -39,6 +66,8 @@ def _loan(db: DbSession, app: Application) -> LoanResponse:
             RepaymentItem(id=r.id, amount_bdt=r.amount_bdt, on_time=r.on_time, paid_at=r.paid_at)
             for r in reps
         ],
+        schedule=[Installment(**item) for item in schedule],
+        after_harvest=after_harvest,
     )
 
 

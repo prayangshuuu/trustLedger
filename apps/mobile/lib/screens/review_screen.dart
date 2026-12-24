@@ -6,6 +6,7 @@ import '../l10n.dart';
 import '../router.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/khata_sheet.dart';
 import 'scaffold.dart';
 
 class ReviewScreen extends StatefulWidget {
@@ -68,18 +69,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
               TextField(
                 controller: amtCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: s.t('amount'),
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(labelText: s.t('amount'), border: const OutlineInputBorder()),
               ),
               const SizedBox(height: TSpace.sm),
               DropdownButtonFormField<String>(
                 initialValue: selectedType,
-                decoration: InputDecoration(
-                  labelText: s.t('type'),
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(labelText: s.t('type'), border: const OutlineInputBorder()),
                 items: const [
                   DropdownMenuItem(value: 'income', child: Text('আয় (Income)')),
                   DropdownMenuItem(value: 'bill', child: Text('বিল (Bill)')),
@@ -95,10 +90,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               const SizedBox(height: TSpace.sm),
               TextField(
                 controller: counterCtrl,
-                decoration: InputDecoration(
-                  labelText: s.t('provider'),
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(labelText: s.t('provider'), border: const OutlineInputBorder()),
               ),
               const SizedBox(height: TSpace.md),
               FilledButton(
@@ -126,6 +118,18 @@ class _ReviewScreenState extends State<ReviewScreen> {
       s.extractedTransactions.removeAt(index);
     });
   }
+
+  bool _isKhata(Map<String, dynamic> b) => b['document_type'] == 'khata_page';
+
+  String _billTitle(Map<String, dynamic> b) => _isKhata(b)
+      ? '${b['shop_name'] ?? s.t('khata')} · ${num2(((b['entries'] as List?) ?? []).length, s.lang)} ${s.t('khata_entries')}'
+      : '${b['provider'] ?? b['merchant_or_platform'] ?? 'Utility'} · ৳${num2(b['amount_bdt'] ?? 0, s.lang)}';
+
+  void _editKhata(Map<String, dynamic> page) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => KhataSheet(state: s, page: page, onSaved: () => setState(() {})),
+  );
 
   void _deleteBill(int index) {
     setState(() {
@@ -159,17 +163,32 @@ class _ReviewScreenState extends State<ReviewScreen> {
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.receipt_long, color: TColor.teal),
-                  title: Text(
-                    '${bills[i]['provider'] ?? bills[i]['merchant_or_platform'] ?? 'Utility'} · ৳${num2(bills[i]['amount_bdt'] ?? 0, s.lang)}',
-                    style: const TextStyle(fontWeight: TFont.semibold),
-                  ),
+                  title: Text(_billTitle(bills[i]), style: const TextStyle(fontWeight: TFont.semibold)),
                   subtitle: Text(
-                    '${bills[i]['due_date'] ?? bills[i]['bill_month'] ?? ''}',
+                    _isKhata(bills[i])
+                        ? ((bills[i]['confidence'] as num?) ?? 1) < 0.8
+                              ? s.t('khata_unchecked')
+                              : ''
+                        : '${bills[i]['due_date'] ?? bills[i]['bill_month'] ?? ''}',
                     style: const TextStyle(fontSize: TType.bodySmall),
                   ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline, color: TColor.bad),
-                    onPressed: () => _deleteBill(i),
+                  onTap: _isKhata(bills[i]) ? () => _editKhata(bills[i]) : null,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_isKhata(bills[i]))
+                        IconButton(
+                          key: Key('edit_bill_$i'),
+                          tooltip: s.t('edit'),
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => _editKhata(bills[i]),
+                        ),
+                      IconButton(
+                        tooltip: s.t('delete'),
+                        icon: const Icon(Icons.delete_outline, color: TColor.bad),
+                        onPressed: () => _deleteBill(i),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -184,10 +203,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(TSpace.md),
-                child: Text(
-                  s.t('sms_loaded'),
-                  style: const TextStyle(color: TColor.lightTextMuted),
-                ),
+                child: Text(s.t('sms_loaded'), style: const TextStyle(color: TColor.lightTextMuted)),
               ),
             )
           else
@@ -259,7 +275,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
         key: const Key('confirm_review'),
         onPressed: _busy ? null : _confirm,
         child: _busy
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              )
             : Text(s.t('confirm_data')),
       ),
     );

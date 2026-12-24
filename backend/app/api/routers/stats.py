@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from app.api.deps import DbSession
 from app.db.models import Application, AuditLog, DecisionRecord, Repayment, User
 from app.portal_auth import decision_access, report_access
+from app.services.reach import reach_by_division
 from app.services.reports import fairness_report, inclusion_lift
 
 router = APIRouter(tags=["Dashboard"])
@@ -89,6 +90,15 @@ def divisions(db: DbSession) -> list[dict[str, Any]]:
         {"division": d, "applications": a, "approvals": k, "approval_rate": round(k / a, 4)}
         for d, (a, k) in sorted(agg.items())
     ]
+
+
+@router.get(
+    "/stats/reach",
+    summary="Approvals against adults without an account (WorldPop, Findex)",
+    dependencies=[Depends(report_access)],
+)
+def reach(db: DbSession) -> dict[str, Any]:
+    return reach_by_division(db)
 
 
 def _decision_row(d: DecisionRecord, division: str | None = None) -> dict[str, Any]:

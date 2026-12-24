@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { useApi } from "../api/hooks";
 import { Card, ErrorBox, Loading } from "../components/ui";
-import { pct } from "../lib/format";
+import { pct, num } from "../lib/format";
 
 type Geo = FeatureCollection<Geometry, { name: string }>;
 
@@ -18,6 +18,7 @@ function color(rate: number | undefined, lo = 0, hi = 1): string {
 
 export default function MapPage() {
   const stats = useApi(api.divisions, [], 15000);
+  const reach = useApi(api.reach);
   const [geo, setGeo] = useState<Geo | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number; name: string } | null>(null);
 
@@ -93,6 +94,32 @@ export default function MapPage() {
           </table>
         </Card>
       </div>
+      {reach.data && (
+        <div style={{ marginTop: 16 }} data-testid="reach">
+          <Card title="Reach: adults without an account">
+            <p className="subtitle">
+              About {(reach.data.adults_without_account / 1e6).toFixed(1)} million adults have no financial account.
+              TrustLedger has approved {num(reach.data.approved_without_account)} people without a bank account so far.
+            </p>
+            <table>
+              <thead><tr><th>Division</th><th>Adults without an account</th><th>Applied</th><th>Approved</th></tr></thead>
+              <tbody>
+                {reach.data.divisions.map((d) => (
+                  <tr key={d.division}>
+                    <td>{d.division}</td>
+                    <td>{(d.adults_without_account / 1e6).toFixed(1)} million</td>
+                    <td>{num(d.applicants_without_account)}</td>
+                    <td>{num(d.approved_without_account)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="subtitle" style={{ fontSize: 12 }}>
+              Applied and Approved count people without a bank account. {reach.data.note} Sources: {reach.data.sources.join("; ")}.
+            </p>
+          </Card>
+        </div>
+      )}
     </>
   );
 }

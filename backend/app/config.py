@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     # Crop greenness (NASA MODIS via ORNL DAAC, no key). Empty turns the farm forecast off.
     NDVI_BASE_URL: str = "https://modis.ornl.gov/rst/api/v1"
 
+    # Open Bank Project server. Empty turns open banking off.
+    OBP_BASE_URL: str = ""
+
+    # True approves everyone at one cut-off instead of the group-calibrated ones.
+    SINGLE_CUTOFF: bool = False
+
     # RAG
     EMBEDDINGS_MODE: str = "hash"  # hash | bge-m3
     RERANKER_MODE: str = "lexical"  # lexical | bge

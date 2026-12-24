@@ -25,7 +25,7 @@ The per-prompt details are in `docs/PROMPT{1..21}_REPORT.md`.
 | Prompts 10–14, 16–18 | Done; all acceptance criteria met locally |
 | Prompts 15, 19, 20, 21 | **Partial**: code complete and verified locally. Remaining items need your accounts, keys or people (section 5) |
 | Backend tests | **191 passed**, 1 skipped (needs a live DeepSeek key), coverage **93%** |
-| Quality gates (`evals/run_all.py`) | **11/11 PASS**: AUC 0.7644, fairness gaps 0.0131 / 0.034 (Fairlearn agrees) |
+| Quality gates (`evals/run_all.py`) | **14/14 PASS**: AUC 0.7644, fairness gaps 0.0131 / 0.034 (Fairlearn agrees) |
 | Smoke test (Moon's full flow) | **PASS 14/14** locally; **16/16** on a Heroku-style rehearsal (Postgres + pgvector + MCP) |
 | Flutter app | 8/8 widget tests; 2/2 end-to-end flows against the real API (macOS); release APK builds |
 | Dashboard | type check, 4/4 unit tests, Playwright smoke and build all pass |
@@ -79,7 +79,7 @@ The root README now covers the whole app plus the notebook: sections, model cont
 |---|---|
 | `uv run pytest` | 191 passed, 1 skipped, coverage 93% (`app/core` 100%) |
 | `ruff check`, `ruff format --check`, `mypy backend/app mcp_server workflows federated` | all pass |
-| `uv run python evals/run_all.py` | 11/11 gates: AUC 0.7644 · KS 0.3901 · Brier 0.168 · ECE 0.0057 · approval gap 0.0996 → **0.0131** · equalized-odds gap 0.0972 → **0.034** · SMS F1 1.0 · OCR F1 1.0 (mock) · RAG precision 0.95, hit rate 1.0 · explanations 300/300 · Bhorsha 100 vs 21 · prompt goldens 6/6 |
+| `uv run python evals/run_all.py` | 14/14 gates: AUC 0.7644 · KS 0.3901 · Brier 0.168 · ECE 0.0057 · approval gap 0.0996 → **0.0131** · equalized-odds gap 0.0972 → **0.034** · SMS F1 1.0 · OCR F1 1.0 (mock) · RAG precision 0.95, hit rate 1.0 · explanations 300/300 · Bhorsha 100 vs 21 · prompt goldens 6/6 |
 | `infra/smoke.sh http://localhost:8000 dev-key` | PASS 14/14 (Moon approved, score ~696 with her SMS) |
 | Heroku rehearsal (`release.sh` + `web.sh` on Postgres, API + MCP roles) | PASS 16/16 |
 | `flutter analyze` / `flutter test` / integration (macOS, real API) | clean / 8 passed / 2 passed |

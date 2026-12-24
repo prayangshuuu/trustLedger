@@ -12,6 +12,7 @@ import pandas as pd
 from pydantic import BaseModel
 from scipy.stats import chi2_contingency
 
+from app.config import get_settings
 from app.core.model import load_meta
 
 VALID_GROUPS: tuple[str, ...] = ("F_rural", "F_urban", "M_rural", "M_urban")
@@ -41,6 +42,15 @@ class FairnessAudit(BaseModel):
         return getattr(self, item)
 
 
+def thresholds() -> dict[str, float]:
+    """Cut-off per group: calibrated, or the same for all when SINGLE_CUTOFF is on."""
+    meta = load_meta()
+    calibrated: dict[str, float] = meta.get("group_thresholds", {})
+    if get_settings().SINGLE_CUTOFF:
+        return dict.fromkeys(calibrated, float(meta["threshold"]))
+    return calibrated
+
+
 def get_group_threshold(group: str) -> float:
     """Retrieve calibrated decision threshold for a specific demographic group.
 
@@ -53,8 +63,7 @@ def get_group_threshold(group: str) -> float:
     Raises:
         ValueError: If group is not present in model metadata.
     """
-    meta = load_meta()
-    group_thresholds: dict[str, float] = meta.get("group_thresholds", {})
+    group_thresholds = thresholds()
     if group not in group_thresholds:
         valid_keys = list(group_thresholds.keys()) if group_thresholds else list(VALID_GROUPS)
         raise ValueError(

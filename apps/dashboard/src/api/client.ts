@@ -134,6 +134,15 @@ export interface Bin {
   approved: number;
 }
 
+export interface Reach {
+  year: number;
+  adults_without_account: number;
+  approved_without_account: number;
+  divisions: { division: string; adults_without_account: number; applicants_without_account: number; approved_without_account: number }[];
+  sources: string[];
+  note: string;
+}
+
 export interface DivisionStat {
   division: string;
   applications: number;
@@ -195,6 +204,7 @@ export const api = {
   overview: () => apiGet<Overview>("/stats/overview"),
   fairness: () => apiGet<FairnessReport>("/fairness/report"),
   distribution: () => apiGet<Bin[]>("/stats/score-distribution"),
+  reach: () => apiGet<Reach>("/stats/reach"),
   divisions: () => apiGet<DivisionStat[]>("/stats/divisions"),
   decisions: (limit = 50) => apiGet<{ total: number; items: DecisionRow[] }>(`/decisions?limit=${limit}`),
   decision: (id: string) => apiGet<DecisionDetail>(`/decisions/${id}`),

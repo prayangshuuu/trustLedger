@@ -163,7 +163,7 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
     features: dict[str, Any]
     needs_bhorsha = False
     if state.get("input_features"):
-        if not consents & {"sms", "bills", "recharge", "bhorsha"}:
+        if not consents & {"sms", "bills", "recharge", "bhorsha", "bank"}:
             return {
                 "error": "CONSENT_MISSING: no active data consent",
                 "_detail": {"consents": sorted(consents)},

@@ -48,7 +48,7 @@ curl -X POST $API/score -H "$H" -d '{"group":"F_urban","features":{"bills_on_tim
 | Method | Path | Summary | Notes |
 |---|---|---|---|
 | `POST` | `/auth/session` | Issue a borrower session | Issue a signed 12-hour borrower token. Requires the app's API key; in production this |
-| `POST` | `/consent` | Grant Data Source Consent | Grant or reactivate consent for one source (sms, bills, recharge, ocr, bhorsha, farm). |
+| `POST` | `/consent` | Grant Data Source Consent | Grant or reactivate consent for one source (sms, bills, recharge, ocr, bhorsha, farm, bank). |
 | `DELETE` | `/consent/{source}` | Revoke Data Source Consent | Revoke consent for a data source. Scoring stops using it immediately. |
 | `GET` | `/me` | Borrower profile, consents and latest decision |  |
 | `DELETE` | `/me` | Delete All User Data (Right to be Forgotten) | Permanently delete the user and every related record and stored document image. |
@@ -57,6 +57,8 @@ curl -X POST $API/score -H "$H" -d '{"group":"F_urban","features":{"bills_on_tim
 
 | Method | Path | Summary | Notes |
 |---|---|---|---|
+| `POST` | `/connect/open-bank` | Read Bank Transactions | Fetch transactions from an Open Bank Project account for review. Needs `bank` consent and `OBP_BASE_URL`. |
+| `GET` | `/stats/reach` | Reach by Division | Approved borrowers without a bank account against adults who have none. |
 | `POST` | `/farm/assess` | Check a Rice Field | Check recent seasons on satellite NDVI and return a 12-month cash-flow forecast. Needs `farm` consent. 503 if the satellite service is down. |
 | `POST` | `/bhorsha/start` | Start Bhorsha Assessment Session | Initialize a psychometric dialogue for zero-history borrowers. |
 | `POST` | `/bhorsha/{session_id}/answer` | Submit Scenario Answer | Record an answer to the current scenario and return next question or completion notification. |

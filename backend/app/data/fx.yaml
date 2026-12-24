@@ -1,0 +1,8 @@
+# Taka per unit, open.er-api.com, 2026-12-24. Used for M-Pesa messages and open-banking records.
+# These are market rates, not price-level adjusted, so foreign incomes are only roughly comparable
+# with the Bangladeshi borrowers the model was trained on. Update before using this for real loans.
+KES: 0.9604
+EUR: 133.49
+GBP: 159.49
+USD: 125.08
+INR: 1.3459

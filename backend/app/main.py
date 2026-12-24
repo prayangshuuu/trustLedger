@@ -27,6 +27,7 @@ from app.api.routers import (
     upload_router,
 )
 from app.api.routers.assistant import router as assistant_router
+from app.api.routers.connect import router as connect_router
 from app.api.routers.farm import router as farm_router
 from app.api.routers.portal import router as portal_router
 from app.config import get_settings
@@ -201,6 +202,7 @@ def create_app() -> FastAPI:
     application.include_router(stats_router)
     application.include_router(upload_router)
     application.include_router(farm_router)
+    application.include_router(connect_router)
     application.include_router(portal_router)
     application.include_router(assistant_router)
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { num2 } from "../lib/l10n";
+import { num2, shortDate } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { Icon, Spinner, TLScaffold, useShowError } from "../ui";
 
@@ -71,6 +71,8 @@ export default function Repay() {
               {[0, 1, 2].map((i) => <span key={i} className={i < onTime ? "paid" : ""} />)}
             </div>
             <p className="muted" data-testid="paid_count">{`${num2(onTime, s.lang)}/${num2(3, s.lang)} ${s.t("paid_on_time")}`}</p>
+            {loan.schedule?.[onTime] && <p data-testid="next_due">{`${s.t("next_due")} ${shortDate(loan.schedule[onTime].due_date, s.lang)}`}</p>}
+            {loan.after_harvest && <p className="muted">{s.t("after_harvest")}</p>}
           </section>
           <section className="source-panel ladder">
             <h2>{s.t("limit_ladder")}</h2>

@@ -31,7 +31,7 @@ TrustLedger transforms everyday digital phone habits (mobile wallet transactions
 | **Repayment Rate (Newly Included)** | 80.6% *(bank-approved)* | **83.6%** | Higher repayment reliability than traditional criteria |
 | **Model Discrimination** | — | **0.764 AUC** | KS: 0.390 · Brier: 0.168 · ECE: 0.006 |
 | **Privacy-Preserving Federated AUC** | — | **0.759 AUC** | 8 administrative divisions via Flower DP-FedAvg, ε = 1 per borrower |
-| **CI Quality Gates** | — | **11 / 11 Pass** | Automated regression, fairness, and quality suites |
+| **CI Quality Gates** | — | **14 / 14 Pass** | Automated regression, fairness, and quality suites |
 
 ---
 
@@ -175,6 +175,12 @@ uv run python -m app.provision_staff operator   # first run, in a second termina
 - To use DeepSeek instead, set `DEEPSEEK_API_KEY` in `.env`. Text then goes to DeepSeek after identifiers are redacted. Photos are still read on your own server by the bundled Tesseract; `OCR_BACKEND=deepseek-vision` sends the photos themselves instead. This route is unit-tested but has not been run against the live DeepSeek API.
 - `LLM_MODE=local` runs scoring and SMS rules with no generative AI.
 - The rice-farming check sends the field's coordinates (rounded to about 100 m, no identity) to a NASA data service at ORNL. Set `NDVI_BASE_URL=` to turn it off.
+- `POST /connect/open-bank` reads bank transactions through an Open Bank Project server, using the borrower's own token once. Set `OBP_BASE_URL` to turn it on. It is tested against the documented format, not a live account, and has no screen yet.
+- M-Pesa messages from Kenya are understood and converted to taka at the fixed rates in `backend/app/data/fx.yaml`.
+- Loans to rice farmers fall due after the forecast harvest when one is within about 7 months.
+- `SINGLE_CUTOFF=true` approves everyone at one cut-off. Group is then never used, but the approval gap is about 10 points instead of 1.3.
+- The dashboard map page compares approvals with the 70 million adults who have no account (WorldPop population, national Findex rate).
+- The khata digit reader is trained on [CMATERdb](https://github.com/prabhuomkar/CMATERdb), which is free for non-commercial use only. Retrain it before a commercial launch.
 - The app does not transfer funds or confirm payments on a borrower's behalf.
 
 #### What the AI does
@@ -183,7 +189,7 @@ uv run python -m app.provision_staff operator   # first run, in a second termina
 |---|---|---|
 | SMS import | Reads message formats the rules do not know | The amount must appear in the message; dates and IDs are copied by rule |
 | Bill and receipt photos | Identifies the document and its paid stamp; Tesseract reads the numbers | Unrelated photos are refused; a total or due date that is not confirmed by the printed text is flagged for the borrower, who can correct it |
-| Khata pages | Pre-fills customer credit and payments | Often misread, so a page counts only after the borrower checks and saves every line; customer names are not kept in the shop summary |
+| Khata pages | A digit reader pre-fills ruled pages with printed headings; the vision model tries the rest | About 1 in 4 handwritten amounts is misread, so a page counts only after the borrower checks and saves every line; customer names are not kept in the shop summary |
 | Bhorsha interview | Acknowledges and rates each answer | Attempts to steer the rating score zero; if the AI is down the interview pauses |
 | Score explanation | Writes the Bangla summary | May mention only verified SHAP factors, otherwise a template is used |
 | Borrower assistant | Answers questions about the borrower's own result | Never sees gender, region or division, and says plainly that approval cut-offs differ by group; approval promises are blocked |
@@ -205,7 +211,7 @@ Use a separate database, set `DEMO_MODE=true LLM_MODE=mock API_KEYS=dev-key`, th
 |---|---|---|
 | **Run Tests** | `make test` | Executes backend test suite with 93% code coverage |
 | **Lint & Format** | `make lint` | Validates Ruff styling and Mypy strict typing |
-| **Quality Gates** | `uv run python evals/run_all.py` | Runs all 11 automated model and CI quality gates |
+| **Quality Gates** | `uv run python evals/run_all.py` | Runs all 14 automated model and CI quality gates |
 | **Lender Dashboard** | `cd apps/dashboard && npm install && npm run dev` | Runs the React dashboard on `http://localhost:5173` |
 | **Borrower App (Mobile)** | `cd apps/mobile && flutter run` | Runs Flutter on Android, iOS, or desktop |
 | **Borrower Web App** | `make web` or `make web-serve` | Builds the React portal at `http://localhost:8000/app/` |
@@ -278,7 +284,7 @@ Sensitive protected attributes (gender, religion, geographic division) are **nev
 
 ## Automated Quality Gates & CI
 
-Every build and pull request is audited against 11 quality gates via `uv run python evals/run_all.py`:
+Every build and pull request is audited against 14 quality gates via `uv run python evals/run_all.py`:
 
 | # | Quality Gate | Target / Threshold | Observed Result | Status |
 |:---:|---|:---:|:---:|:---:|
@@ -293,6 +299,9 @@ Every build and pull request is audited against 11 quality gates via `uv run pyt
 | 9 | **Bhorsha Conversation Consistency** | Responsible score > Careless score | **100.0 vs. 21.0** | ✅ PASS |
 | 10 | **Division Approval Gap** | Gap across 8 divisions ≤ 0.05 | **0.017** | ✅ PASS |
 | 11 | **Federated Privacy Budget** | ε ≤ 1 per borrower | **1.0** | ✅ PASS |
+| 12 | **Khata Columns** | Credit and payment columns told apart ≥ 0.95 | **1.000** | ✅ PASS |
+| 13 | **Khata Amounts, Printed** | ≥ 0.95 | **1.000** | ✅ PASS |
+| 14 | **Khata Amounts, Handwritten** | ≥ 0.70 | **0.746** | ✅ PASS |
 
 These gates run offline on canned AI replies, so they catch regressions but do not measure the AI. The accuracy of the real models is in [evals/live/EVAL_REPORT.md](evals/live/EVAL_REPORT.md).
 

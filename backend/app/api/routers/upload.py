@@ -87,7 +87,7 @@ async def upload_sms(
         )
 
     # Granular consent check
-    if not (has_consent(db, user_id, "sms") or has_consent(db, user_id, "financial_sms")):
+    if not has_consent(db, user_id, "sms"):
         raise ConsentMissingError(
             f"Applicant '{user_id}' lacks active consent for SMS processing (sms)."
         )
@@ -166,7 +166,7 @@ def confirm_upload(
     if (
         payload.transactions
         and not has_consent(db, user.id, "sms")
-        and not has_consent(db, user.id, "financial_sms")
+        and not has_consent(db, user.id, "bank")
     ):
         raise ConsentMissingError("Transaction consent is required")
     if payload.bill_records and not (

@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.prompts import load_prompt
+from app.config import get_settings
 from app.core.validation import APPROVAL_PROMISE_RE
 from app.db.models import Application, AuditLog, DecisionRecord
 from app.llm.client import AIUnavailableError, get_llm_client, register_mock_task
@@ -76,6 +77,16 @@ FAIRNESS_ANSWER = {
     "bn": "আপনার লিঙ্গ বা এলাকা স্কোর বদলায় না। তবে অনুমোদনের ন্যূনতম স্কোর গ্রাম ও শহরের নারী ও পুরুষের জন্য আলাদাভাবে ঠিক করা হয়, যাতে প্রতিটি দল ন্যায্য সুযোগ পায়। তাই এগুলো অনুমোদনের সিদ্ধান্তে প্রভাব ফেলতে পারে। আপনার ক্ষেত্রে ফল বদলেছে কি না, তা আমি বলতে পারি না।",
     "en": "Your gender and area do not change your score. The minimum score for approval is set separately for women and men in rural and urban areas, so that each group gets a fair chance. That means they can affect the approval decision. I can't tell whether they changed your result.",
 }
+SINGLE_CUTOFF_ANSWER = {
+    "bn": "আপনার লিঙ্গ বা এলাকা স্কোর বদলায় না, আর অনুমোদনের ন্যূনতম স্কোর সবার জন্য একই।",
+    "en": "Your gender and area do not change your score, and the minimum score for approval is the same for everyone.",
+}
+
+
+def fairness_answer(lang: str) -> str:
+    return (SINGLE_CUTOFF_ANSWER if get_settings().SINGLE_CUTOFF else FAIRNESS_ANSWER)[lang]
+
+
 _GROUP_RE = re.compile(
     r"\b(gender|sex|wom[ae]n|female|male|m[ae]n|girl|rural|urban|village|city|area)\b"
     r"|নারী|মহিলা|পুরুষ|মেয়ে(?!র)|লিঙ্গ|গ্রাম(?!ীণ ?(ব্যাংক|ফোন))|শহর|এলাকা",
@@ -202,7 +213,7 @@ def answer_borrower(
 ) -> AssistantReply:
     """Answer a borrower's question from their latest assessment and the knowledge base."""
     if is_fairness_question(question):
-        return AssistantReply(answer=FAIRNESS_ANSWER[lang])
+        return AssistantReply(answer=fairness_answer(lang))
     decision = db.scalars(
         select(DecisionRecord)
         .where(DecisionRecord.user_id == user_id)
@@ -219,7 +230,14 @@ def answer_borrower(
     )
     db.rollback()  # end the read transaction before a slow model call
 
-    messages = [{"role": "system", "content": load_prompt("borrower_assistant")}]
+    prompt = load_prompt("borrower_assistant")
+    if get_settings().SINGLE_CUTOFF:
+        prompt = re.sub(
+            r"(?m)^- If asked about gender or area:.*$",
+            f"- If asked about gender or area: {SINGLE_CUTOFF_ANSWER['en']}",
+            prompt,
+        )
+    messages = [{"role": "system", "content": prompt}]
     messages += [{"role": t.role, "content": redact_pii(_escape(t.content))} for t in history[-4:]]
     messages.append(
         {
@@ -240,7 +258,7 @@ def answer_borrower(
     if APPROVAL_PROMISE_RE.search(reply.answer):
         return AssistantReply(answer=SAFE_ANSWER[lang])
     if is_fairness_question(reply.answer):
-        return AssistantReply(answer=FAIRNESS_ANSWER[lang])
+        return AssistantReply(answer=fairness_answer(lang))
     used = [hits[i - 1] for i in reply.used_sources if 1 <= i <= len(hits)]
     sources = {h.title: Source(title=h.title, url=h.source_url) for h in used}
     return AssistantReply(

@@ -166,6 +166,22 @@
     "field_f1": 1.0,
     "note": "mock mode returns labelled fields; measures the pipeline, not OCR accuracy"
   },
+  "khata": {
+    "printed": {
+      "lines": 15,
+      "amount_accuracy": 1.0,
+      "column_accuracy": 1.0,
+      "dates_read": 1.0,
+      "dates_correct_when_read": 1.0
+    },
+    "handwritten": {
+      "lines": 63,
+      "amount_accuracy": 0.746,
+      "column_accuracy": 1.0,
+      "dates_read": 0.3492,
+      "dates_correct_when_read": 0.8636
+    }
+  },
   "rag": {
     "mode": "mock",
     "k": 3,
@@ -205,7 +221,10 @@
     "rag_hit_rate_ge_0.90": true,
     "explanations_only_shap_features": true,
     "bhorsha_stable_and_ordered": true,
-    "prompt_regression": true
+    "prompt_regression": true,
+    "khata_columns_ge_0.95": true,
+    "khata_printed_amounts_ge_0.95": true,
+    "khata_handwritten_amounts_ge_0.70": true
   },
   "all_gates_pass": true
 }

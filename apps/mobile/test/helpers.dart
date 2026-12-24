@@ -47,6 +47,18 @@ class FakeBackend {
         'english_translation': 'Do you have a regular habit of setting aside money each month for emergencies?',
       });
     }
+    if (path == '/farm/assess') {
+      return _json({
+        'seasons': [
+          {'crop': 'aman', 'season_year': 2025, 'status': 'seen', 'yield_index': 1.0},
+        ],
+        'months': [
+          {'month': '2027-07', 'income_bdt': 0, 'cost_bdt': 40300},
+          {'month': '2027-12', 'income_bdt': 163084, 'cost_bdt': 0},
+        ],
+        'repay_after': '2027-12',
+      });
+    }
     if (path == '/me' && req.method == 'DELETE') return _json({'status': 'deleted'});
     return _json({'detail': 'not found'}, 404);
   }

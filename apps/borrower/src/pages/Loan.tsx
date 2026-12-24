@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { num2 } from "../lib/l10n";
+import { Json } from "../lib/api";
+import { num2, shortDate } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { Icon, Spinner, TLScaffold, useShowError } from "../ui";
 
@@ -9,6 +10,10 @@ export default function Loan() {
   const navigate = useNavigate();
   const showError = useShowError(s);
   const [busy, setBusy] = useState(false);
+  const schedule = (s.loan?.schedule ?? []) as Json[];
+  useEffect(() => {
+    if (s.loan == null && s.applicationId) s.refreshLoan().catch(() => {}); // the page still works without the dates
+  }, [s]);
   const demo = s.demoEnabled && s.personaKey !== "real_user";
 
   const accept = async () => {
@@ -44,7 +49,11 @@ export default function Loan() {
         {demo && <dl className="detail-list">
           <div><dt>{s.t("installment_amount")}</dt><dd>{`৳ ${num2(s.amount / 3, s.lang)}`}</dd></div>
           <div><dt>{s.t("repayment_schedule")}</dt><dd>{s.t("installments")}</dd></div>
+          {schedule.map((i, n) => (
+            <div key={i.due_date} data-testid={`due_${n}`}><dt>{shortDate(i.due_date, s.lang)}</dt><dd>{`৳ ${num2(i.amount_bdt, s.lang)}`}</dd></div>
+          ))}
         </dl>}
+        {demo && s.loan?.after_harvest && <p className="muted">{s.t("after_harvest")}</p>}
       </section>
     </TLScaffold>
   );

@@ -7,10 +7,12 @@ import 'package:go_router/go_router.dart';
 
 import '../design/theme.dart';
 import '../l10n.dart';
+import '../platform/device.dart';
 import '../platform/web_bridge.dart';
 import '../router.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/farm_panel.dart';
 import 'scaffold.dart';
 
 class ConnectDataScreen extends StatefulWidget {
@@ -90,14 +92,19 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
   }
 
   Future<void> _pickPhoto({required bool camera}) async {
-    final f = await pickFile(accept: 'image/jpeg,image/png,image/webp,application/pdf', camera: camera);
+    final f = await pickPhoto(camera: camera);
     if (f != null) await _upload(f.bytes, f.name, detect: true);
   }
 
   Future<void> _upload(List<int> bytes, String name, {bool detect = false}) async {
     setState(() => _uploading = true);
     try {
-      final doc = await s.api.uploadDocument(s.userId!, bytes, name, documentType: detect ? null : 'utility_bill');
+      final doc = await s.api.uploadDocument(
+        s.userId!,
+        bytes,
+        name,
+        documentType: detect ? null : 'utility_bill',
+      );
       setState(() {
         s.lastDocument = doc;
         if (doc['extracted_fields'] != null) {
@@ -144,7 +151,7 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
                   onTap: _importSampleSms,
                 ),
               ),
-              if (kIsWeb)
+              if (kIsWeb || s.personaKey == 'real_user')
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(TSpace.md),
@@ -172,12 +179,13 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
                               onPressed: () => _usePasted(_paste.text),
                               child: Text(s.t('use_pasted')),
                             ),
-                            OutlinedButton.icon(
-                              key: const Key('sms_txt'),
-                              onPressed: _pickSmsFile,
-                              icon: const Icon(Icons.upload_file),
-                              label: Text(s.t('upload_txt')),
-                            ),
+                            if (kIsWeb)
+                              OutlinedButton.icon(
+                                key: const Key('sms_txt'),
+                                onPressed: _pickSmsFile,
+                                icon: const Icon(Icons.upload_file),
+                                label: Text(s.t('upload_txt')),
+                              ),
                           ],
                         ),
                       ],
@@ -193,38 +201,43 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
                   title: Text(s.t('upload_bill')),
                   subtitle: docLabel == null ? null : Text(docLabel),
                   trailing: _uploading
-                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : _status(fields != null),
                   onTap: _uploading ? null : _uploadSample,
                 ),
               ),
-              if (kIsWeb)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: TSpace.xs),
-                  child: Wrap(
-                    spacing: TSpace.sm,
-                    runSpacing: TSpace.sm,
-                    children: [
-                      OutlinedButton.icon(
-                        key: const Key('pick_photo'),
-                        onPressed: _uploading ? null : () => _pickPhoto(camera: false),
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: Text(s.t('choose_photo')),
-                      ),
-                      OutlinedButton.icon(
-                        key: const Key('camera_photo'),
-                        onPressed: _uploading ? null : () => _pickPhoto(camera: true),
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: Text(s.t('take_photo')),
-                      ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: TSpace.xs),
+                child: Wrap(
+                  spacing: TSpace.sm,
+                  runSpacing: TSpace.sm,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('pick_photo'),
+                      onPressed: _uploading ? null : () => _pickPhoto(camera: false),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: Text(s.t('choose_photo')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('camera_photo'),
+                      onPressed: _uploading ? null : () => _pickPhoto(camera: true),
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: Text(s.t('take_photo')),
+                    ),
+                    if (kIsWeb)
                       Text(
                         s.t('drop_hint'),
                         style: const TextStyle(color: TColor.lightTextMuted, fontSize: TType.bodySmall),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
+              ),
             ],
+            if (s.consents.contains('farm')) FarmPanel(state: s),
           ],
         ),
         bottom: FilledButton(
@@ -238,8 +251,7 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
             }
           },
           child: Text(
-            s.personaKey == 'real_user' &&
-                    (s.extractedTransactions.isNotEmpty || s.extractedBills.isNotEmpty)
+            s.personaKey == 'real_user' && (s.extractedTransactions.isNotEmpty || s.extractedBills.isNotEmpty)
                 ? s.t('review_title')
                 : s.t('get_score'),
           ),

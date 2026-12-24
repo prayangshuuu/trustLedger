@@ -13,6 +13,7 @@ switch it off or erase it at any time.
 | Transaction SMS (wallet, bank, utility) | Phone or upload (.txt, .csv, .xml, paste) with `sms` consent | Derive 10 habit features | **No.** Parsed on-device or processed in-memory for user uploads; raw SMS text is **never stored** in PostgreSQL or persistent logs | Derived features until deletion |
 | Bill / receipt / khata photos | Upload (JPEG, PNG, WebP, HEIC, PDF) with `ocr` or `bills` consent | Read due dates, amounts and paid stamps | Encrypted image (Fernet) in R2/MinIO, **never in Postgres**; extracted fields in `documents` | Image **30 days** (bucket lifecycle + nightly purge); fields until deletion |
 | Rice field location, size and crops | App, with `farm` consent | Check on satellite images that a crop grew; estimate seasonal income | Coordinates are **not** stored. Rounded to 3 decimals (about 100 m), they are sent without identity to the NASA MODIS service at ORNL (USA) | Size, crops and forecast until deletion |
+| Bank transactions | `POST /connect/open-bank`, with `bank` consent | Same 10 habit features as SMS | The access token is used once and **not** stored; names and descriptions are dropped after classification | Derived features until deletion |
 | Bhorsha chat answers | App, with `bhorsha` consent | 0–100 `bhorsha_score` for people with no history | **No** transcript is stored, only the score and dimension scores | Score until deletion |
 | Derived features | Computed | Model input | `feature_snapshots` (numbers only) | Until deletion |
 | Decisions | Computed | Explain and audit every decision | `decisions` + `audit_log` (score, SHAP reasons, group, threshold, fairness checks, model and prompt versions) | Until deletion |
@@ -32,7 +33,7 @@ When a real user connects their data (`POST /upload/sms`, `POST /documents`, `PO
 
 ## Consent
 
-- One consent record per source: `sms`, `bills`, `recharge`, `ocr`, `bhorsha`, `farm` (`consents` table).
+- One consent record per source: `sms`, `bills`, `recharge`, `ocr`, `bhorsha`, `farm`, `bank` (`consents` table).
 - Every data path checks consent first. `/score`, `/apply`, `/documents` and `/bhorsha` return **403 CONSENT_MISSING** without it.
 - Revoking (`DELETE /consent/{source}`, or the switch in app Settings) takes effect immediately, and the source is no longer used.
 - Consent calls need the borrower's own signed session token, or a lender API key acting for that borrower.

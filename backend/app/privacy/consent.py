@@ -1,7 +1,7 @@
 """Consent management and verification services.
 
 Implements strict consent checks:
-- Tracks consent per source: sms | bills | recharge | ocr | bhorsha | farm
+- Tracks consent per source: sms | bills | recharge | ocr | bhorsha | farm | bank
 - Enforces consent verification before scoring or data processing
 - Supports granting, revoking, and querying active consents
 """
@@ -13,7 +13,15 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Consent, get_utc_now
 
-VALID_CONSENT_SOURCES: tuple[str, ...] = ("sms", "bills", "recharge", "ocr", "bhorsha", "farm")
+VALID_CONSENT_SOURCES: tuple[str, ...] = (
+    "sms",
+    "bills",
+    "recharge",
+    "ocr",
+    "bhorsha",
+    "farm",
+    "bank",
+)
 
 
 class ConsentMissingError(PermissionError):

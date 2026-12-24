@@ -21,6 +21,7 @@ from xml.sax.saxutils import unescape
 
 from pydantic import BaseModel, Field
 
+from app.core.fx import to_bdt
 from app.llm.client import AIUnavailableError, get_llm_client
 from app.privacy.redaction import redact_pii
 
@@ -192,11 +193,56 @@ _NOT_DONE_RE = re.compile(
 )
 
 
+_MPESA_RE = re.compile(r"^\s*[A-Z0-9]{10}\s+confirmed\b", re.IGNORECASE)
+_KSH_RE = re.compile(r"\bKsh\.?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", re.IGNORECASE)
+# first match wins; names in the message are never kept
+_MPESA_KINDS: tuple[tuple[str, TransactionDirection, TransactionType, str], ...] = (
+    (r"revers|fuliza m-?pesa amount", "out", "other", "M-Pesa"),
+    (r"received\b.*\bfrom\b.*\b(?:western union|moneygram|remit)", "in", "remittance", "Foreign Remittance"),
+    (r"you have received", "in", "income", "Money Received"),
+    (r"\bgive\b.*\bcash to\b", "in", "transfer", "Cash deposit"),
+    (r"airtime", "out", "recharge", "Mobile Airtime"),
+    (r"m-?shwari|kcb m-?pesa|\block savings\b|ziidi", "out", "savings", "Savings"),
+    (r"\bwithdraw", "out", "transfer", CASH_OUT),
+    (r"kplc|water|\bdstv\b|gotv|zuku|nhif|\bsha\b", "out", "bill", "Utility Bill"),
+    (r"\bpaid to\b", "out", "transfer", SHOP_PAYMENT),
+    (r"\bsent to\b.*\bfor account\b", "out", "transfer", SHOP_PAYMENT),
+    (r"\bsent to\b", "out", "transfer", "Send Money"),
+)  # fmt: skip
+
+
+def parse_mpesa(text: str, raw_hash: str) -> Transaction | None:
+    """Safaricom M-Pesa confirmation, converted from shillings to taka."""
+    amount = _KSH_RE.search(text)
+    if not _MPESA_RE.search(text) or not amount:
+        return None
+    # the balance and marketing lines that follow name other services
+    body = re.split(r"new m-?pesa balance|new business balance", text, flags=re.IGNORECASE)[0]
+    for pattern, direction, kind, party in _MPESA_KINDS:
+        if re.search(pattern, body, re.IGNORECASE | re.DOTALL):
+            if party == "Savings" and re.search(
+                r"\bfrom\b.*(?:shwari|kcb|ziidi)", body, re.IGNORECASE
+            ):
+                direction, kind = "in", "transfer"  # taking savings out is not income
+            return Transaction(
+                date=extract_date(text),
+                amount_bdt=to_bdt(float(amount.group(1).replace(",", "")), "KES"),
+                direction=direction,
+                type=kind,
+                counterparty=party,
+                txn_id=text.split()[0].upper(),
+                raw_hash=raw_hash,
+            )
+    return None
+
+
 def is_notice(text: str) -> bool:
     """Adverts, bill reminders and OTPs mention money but moved none.
 
     Counting a reminder as a paid bill would improve a borrower's payment record for nothing.
     """
+    if _MPESA_RE.search(text):  # confirmations often end with an advert
+        return False
     if _NOT_DONE_RE.search(text):
         return True
     return bool(_NOTICE_RE.search(text)) and not _DONE_RE.search(text)
@@ -205,6 +251,9 @@ def is_notice(text: str) -> bool:
 def parse_regex_stage(text: str, raw_hash: str) -> Transaction | None:
     """Stage 1: High-speed regex parsing for known Bangladeshi MFS and banking SMS formats."""
     norm_text = normalize_bangla_digits(text)
+    mpesa = parse_mpesa(norm_text, raw_hash)
+    if mpesa:
+        return mpesa
     lower = norm_text.lower()
 
     # Check for failed transactions -> classify as other/failed

@@ -347,6 +347,9 @@ def quiet(fn: Any, *args: Any) -> Any:
 
 
 def run(update_golden: bool = False) -> dict[str, Any]:
+    from app.parsers import printed_text
+
+    from evals.khata.evaluate import run_evaluation as khata_eval
     from evals.ocr.evaluate import run_evaluation as ocr_eval
     from evals.rag.evaluate import run as rag_eval
     from evals.sms.evaluate import run as sms_eval
@@ -359,6 +362,7 @@ def run(update_golden: bool = False) -> dict[str, Any]:
         "field_f1": round(float(quiet(ocr_eval)), 4),
         "note": "mock mode returns labelled fields; measures the pipeline, not OCR accuracy",
     }
+    report["khata"] = khata_eval() if printed_text.available() else None
     report["rag"] = rag_eval()
     report["explanations"] = explanation_eval()
     report["bhorsha"] = bhorsha_eval()
@@ -388,6 +392,13 @@ def run(update_golden: bool = False) -> dict[str, Any]:
         and report["bhorsha"]["ordering_ok"],
         "prompt_regression": report["prompt_regression"].get("ok", True),
     }
+    khata = report["khata"]
+    if khata:  # needs Tesseract
+        gates["khata_columns_ge_0.95"] = (
+            min(khata[k]["column_accuracy"] for k in ("printed", "handwritten")) >= 0.95
+        )
+        gates["khata_printed_amounts_ge_0.95"] = khata["printed"]["amount_accuracy"] >= 0.95
+        gates["khata_handwritten_amounts_ge_0.70"] = khata["handwritten"]["amount_accuracy"] >= 0.70
     report["gates"] = gates
     report["all_gates_pass"] = all(gates.values())
     return report
@@ -451,6 +462,10 @@ def write_markdown(r: dict[str, Any]) -> str:
         "|---|---|---|",
         f"| SMS parser ({s['fixtures']} fixtures) | type macro-F1 / direction / amount | {s['type_macro_f1']} / {s['direction_accuracy']} / {s['amount_accuracy']} |",
         f"| OCR (10 synthetic images) | field F1 | {o['field_f1']} ({o['note']}) |",
+        *(
+            f"| Khata tables, {kind} ({k['lines']} lines) | amount / column / dates read | {k['amount_accuracy']} / {k['column_accuracy']} / {k['dates_read']} |"
+            for kind, k in (r["khata"] or {}).items()
+        ),
         f"| RAG (30 questions, k={g['k']}) | context precision / recall / hit rate / faithfulness | {g['context_precision']} / {g['context_recall']} / {g['hit_rate']} / {g['faithfulness']} |",
         f"| Explanations ({e['checked']} test applicants) | summary mentions only SHAP features | {e['summary_mentions_only_shap_features']}/{e['checked']} |",
         f"| Explanations | LLM-as-judge | {e['llm_judge']} |",

@@ -47,6 +47,7 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
         final loan = s.loan ?? {};
         final onTime = (loan['on_time_repayments'] as int?) ?? 0;
         final limit = (loan['credit_limit_bdt'] as num?)?.toDouble() ?? s.amount;
+        final schedule = (loan['schedule'] as List?) ?? [];
         final upgraded = limit > s.amount + 1;
         final ladder = [s.amount, s.amount * 1.2, s.amount * 1.44];
 
@@ -75,12 +76,21 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
                         child: CircleAvatar(
                           radius: TSpace.lg + 2,
                           backgroundColor: i < onTime ? TColor.good : TColor.lightTrack,
-                          child: Text(num2(i + 1, s.lang), style: const TextStyle(color: TColor.lightOnBrand)),
+                          child: Text(
+                            num2(i + 1, s.lang),
+                            style: const TextStyle(color: TColor.lightOnBrand),
+                          ),
                         ),
                       ),
                   ],
                 ),
                 Text('${num2(onTime, s.lang)}/৩ ${s.t('paid_on_time')}', key: const Key('paid_count')),
+                if (onTime < schedule.length)
+                  Text(
+                    '${s.t('next_due')} ${shortDate(schedule[onTime]['due_date'] as String, s.lang)}',
+                    key: const Key('next_due'),
+                  ),
+                if (loan['after_harvest'] == true) Text(s.t('after_harvest')),
               ],
             ),
           ),
@@ -160,10 +170,7 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.all(TSpace.lg),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: ladderList,
-                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: ladderList),
                     ),
                   ),
                 ),

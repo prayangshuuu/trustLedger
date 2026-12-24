@@ -111,7 +111,8 @@ function EditKhataSheet({ page, onSave, onClose }: { page: Json; onSave: (b: Jso
             </label>
             <label className="field">
               <span>{s.t("amount")}</span>
-              <input className="input" inputMode="decimal" value={r.amount_bdt} onChange={(e) => change(i, { amount_bdt: e.target.value })} />
+              <input className="input" inputMode="decimal" value={r.amount_bdt} onChange={(e) => change(i, { amount_bdt: e.target.value, sure: 1 })} />
+              {(r.sure ?? 1) < 0.97 && <small className="chip-warn">{s.t("khata_unsure")}</small>}
             </label>
             <label className="field">
               <span>{s.t("type")}</span>

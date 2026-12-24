@@ -14,6 +14,7 @@ from 0.097 to 0.034. CI fails if either exceeds 0.05. The Fairness Agent can blo
 **3. Isn't using group thresholds itself discrimination?**
 It is a correction for unequal historical access, applied transparently and audited. Balanced accuracy is
 unchanged (0.694 → 0.691). The thresholds are in `models/trustledger_meta.json`, and every decision logs the threshold it used.
+A lender that must not use group at all can set `SINGLE_CUTOFF=true`. The approval gap then returns to about 10 points and our fairness gate fails, which is the trade-off to discuss.
 
 **4. What about privacy? You read people's SMS.**
 The messages a borrower chooses to upload are read once in server memory, turned into 10 numbers and discarded;
@@ -51,7 +52,7 @@ the official circulars: the knowledge base holds summaries of news reports, labe
 
 **11. How accurate is the model, and how do you know it stays accurate?**
 AUC 0.764, KS 0.390, Brier 0.168, ECE 0.006 on held-out data. A nightly PSI drift check compares live features with
-training distributions. `evals/run_all.py` enforces 11 quality gates in CI.
+training distributions. `evals/run_all.py` enforces 14 quality gates in CI.
 
 **12. What if the model is wrong about someone?**
 Cases within 0.03 of the threshold go to human review, not auto-decline. Declines come with concrete tips, small first

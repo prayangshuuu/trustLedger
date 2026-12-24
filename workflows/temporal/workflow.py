@@ -3,7 +3,7 @@ repayments -> +20% limit after 3 on-time payments."""
 
 import functools
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from temporalio import workflow
@@ -105,6 +105,9 @@ class LoanWorkflow:
         start = workflow.now()
         for i in range(inp.installments):
             due = start + timedelta(days=inp.interval_days * (i + 1))
+            if inp.interval_days == 30 and len(result.due_dates) == inp.installments:
+                planned = datetime.fromisoformat(result.due_dates[i]).replace(tzinfo=UTC)
+                due = max(due, planned)  # after harvest; never earlier than monthly
             remind_at = due - timedelta(days=inp.reminder_days_before)
             await workflow.sleep(max(timedelta(0), remind_at - workflow.now()))
             await self._act(

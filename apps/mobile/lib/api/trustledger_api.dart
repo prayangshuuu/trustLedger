@@ -23,7 +23,8 @@ class TrustLedgerApi {
   Future<Map<String, dynamic>> me() async => await client.get('/me') as Map<String, dynamic>;
 
   Future<Map<String, dynamic>> apply(String userId, double amount, {List<String>? sms}) async =>
-      await client.post('/apply', {'user_id': userId, 'amount_bdt': amount, 'sms': ?sms}) as Map<String, dynamic>;
+      await client.post('/apply', {'user_id': userId, 'amount_bdt': amount, 'sms': ?sms})
+          as Map<String, dynamic>;
 
   /// [documentType] null lets the server detect the type (bill, receipt or khata page).
   Future<Map<String, dynamic>> uploadDocument(
@@ -32,7 +33,28 @@ class TrustLedgerApi {
     String filename, {
     String? documentType = 'utility_bill',
   }) async =>
-      await client.postFile('/documents', {'user_id': userId, 'document_type': ?documentType}, bytes, filename)
+      await client.postFile(
+            '/documents',
+            {'user_id': userId, 'document_type': ?documentType},
+            bytes,
+            filename,
+          )
+          as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> assessFarm(
+    String userId,
+    double latitude,
+    double longitude,
+    double areaDecimal,
+    List<String> crops,
+  ) async =>
+      await client.post('/farm/assess', {
+            'user_id': userId,
+            'latitude': latitude,
+            'longitude': longitude,
+            'area_decimal': areaDecimal,
+            'crops': crops,
+          })
           as Map<String, dynamic>;
 
   Future<Map<String, dynamic>> bhorshaStart(String userId) async =>
@@ -71,12 +93,14 @@ class TrustLedgerApi {
     String region = 'urban',
     String division = 'Dhaka',
   }) async {
-    final resp = await client.post('/auth/register', {
-      'phone': ?phone,
-      'gender': gender,
-      'region': region,
-      'division': division,
-    }) as Map<String, dynamic>;
+    final resp =
+        await client.post('/auth/register', {
+              'phone': ?phone,
+              'gender': gender,
+              'region': region,
+              'division': division,
+            })
+            as Map<String, dynamic>;
     client.token = resp['token'] as String;
     return resp;
   }
@@ -102,15 +126,15 @@ class TrustLedgerApi {
     double requestedAmount = 15000,
   }) async {
     return await client.post('/upload/confirm', {
-      'user_id': userId,
-      'transactions': transactions,
-      'bill_records': billRecords ?? [],
-      'requested_amount_bdt': requestedAmount,
-    }) as Map<String, dynamic>;
+          'user_id': userId,
+          'transactions': transactions,
+          'bill_records': billRecords ?? [],
+          'requested_amount_bdt': requestedAmount,
+        })
+        as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> aiHealth() async =>
-      await client.get('/health/ai') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> aiHealth() async => await client.get('/health/ai') as Map<String, dynamic>;
 
   Future<void> deleteMe() => client.delete('/me');
 }

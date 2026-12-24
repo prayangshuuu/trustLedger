@@ -168,6 +168,9 @@ const strings: Record<string, { bn: string; en: string }> = {
   'khata_unchecked': {bn: 'মিলিয়ে না নিলে গণনা হবে না', en: 'Won’t count until you check it'},
   'khata_customer': {bn: 'ক্রেতার নাম', en: 'Customer'},
   'khata_add': {bn: 'লাইন যোগ করুন', en: 'Add a line'},
+  'khata_unsure': {bn: 'এই সংখ্যাটি অস্পষ্ট', en: 'This number was unclear'},
+  'after_harvest': {bn: 'কিস্তি শুরু হবে আপনার ফসল তোলার পর।', en: 'Repayments start after your harvest.'},
+  'next_due': {bn: 'পরের কিস্তি:', en: 'Next payment:'},
   'khata_entries': {bn: 'টি হিসাব', en: 'entries'},
   'khata_in': {bn: 'পেয়েছি', en: 'Received'},
   'khata_out': {bn: 'বাকি দিয়েছি', en: 'Given on credit'},
@@ -334,3 +337,6 @@ export function personaName(key: string, lang: Lang) {
   if (lang === "bn") return bn[key] ?? "মিতু — নতুন (কোনো ইতিহাস নেই)";
   return en[key] ?? "Mitu — newcomer (no history)";
 }
+
+export const shortDate = (iso: string, lang: "bn" | "en") =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
