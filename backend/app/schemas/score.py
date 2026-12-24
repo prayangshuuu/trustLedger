@@ -106,3 +106,5 @@ class ExplainResponse(BaseModel):
     reasons: list[ReasonItem]
     model_version: str
     timestamp: datetime
+    summary_bn: str | None = None
+    grounded_tips: list[dict[str, Any]] = Field(default_factory=list)

@@ -30,8 +30,8 @@ TrustLedger transforms everyday digital phone habits (mobile wallet transactions
 | **Equalized Odds Difference** | 0.097 | **0.034** | Strict demographic parity and fair opportunity |
 | **Repayment Rate (Newly Included)** | 80.6% *(bank-approved)* | **83.6%** | Higher repayment reliability than traditional criteria |
 | **Model Discrimination** | — | **0.764 AUC** | KS: 0.390 · Brier: 0.168 · ECE: 0.006 |
-| **Privacy-Preserving Federated AUC** | — | **0.756 AUC** | 8 administrative divisions via Flower DP-FedAvg |
-| **CI Quality Gates** | — | **9 / 9 Pass** | Automated regression, fairness, and quality suites |
+| **Privacy-Preserving Federated AUC** | — | **0.759 AUC** | 8 administrative divisions via Flower DP-FedAvg, ε = 1 per borrower |
+| **CI Quality Gates** | — | **11 / 11 Pass** | Automated regression, fairness, and quality suites |
 
 ---
 
@@ -42,7 +42,7 @@ In Bangladesh, only **43% of adults** hold a formal financial account (**33% of 
 > **Meet Moon:** A 24-year-old garment worker in Ashulia. She earns a consistent income and pays all utility bills on time through mobile financial services (bKash/Nagad), but lacks a formal salary slip or traditional bank account.
 >
 > 1. **Granular Consent:** In the TrustLedger app, Moon grants selective consent for wallet transaction history and uploads a DESCO utility bill photo.
-> 2. **Privacy-Preserving Analysis:** SMS messages are parsed client-side (raw SMS never leave the device), and the bill photo is parsed via OCR.
+> 2. **Privacy-Preserving Analysis:** SMS messages are read once in server memory and never stored, and the bill photo is read by a vision model. With the default local model, neither goes to an outside AI service.
 > 3. **Fair Evaluation:** The multi-agent pipeline scores her **691 (Good)** and qualifies her for a **15,000 BDT** micro-loan.
 > 4. **Bangla Explanations & Actionable Advice:** She receives transparent explanations in native Bangla (*"বিল সময়মতো পরিশোধ"*, *"নিয়মিত মোবাইল রিচার্জ"*) along with a personalized financial tip: *"প্রতি মাসে আয়ের অন্তত ৫% সঞ্চয় করুন।"*
 > 5. **Thin-File Support:** Applicants without mobile wallet history converse with **Bhorsha**, an interactive conversational agent that assesses financial habits fairly.
@@ -51,9 +51,9 @@ In Bangladesh, only **43% of adults** hold a formal financial account (**33% of 
 
 ## Product Previews
 
-### Borrower Mobile App & Responsive Web App (Flutter · Bangla-First)
+### Borrower Mobile App & Responsive Web App (Bangla-First)
 
-Available as native Android mobile app and responsive web app at [`http://localhost:8000/app/`](http://localhost:8000/app/) (public URL `https://app.trustledger.com`). Both targets are built from the exact same codebase in `apps/mobile` and share design tokens with the dashboard.
+The Android app is built with Flutter in `apps/mobile`. The React borrower portal in `apps/borrower` is served at [`http://localhost:8000/app/`](http://localhost:8000/app/).
 
 | 1. Granular Consent | 2. Transparent Score | 3. Bangla Explanations |
 |:---:|:---:|:---:|
@@ -98,7 +98,7 @@ Available as native Android mobile app and responsive web app at [`http://localh
 
 ```mermaid
 flowchart LR
-    A["📱 Borrower App<br/>Granular consent"] --> B["Data Agent<br/>Local SMS · DeepSeek-OCR<br/>→ 10 Features"]
+    A["📱 Borrower App<br/>Granular consent"] --> B["Data Agent<br/>SMS parser · bill vision model<br/>→ 10 Features"]
     B --> C{"Wallet history<br/>≥ 3 months?"}
     C -- No --> D["Bhorsha Agent<br/>Bangla Interview<br/>→ bhorsha_score"]
     C -- Yes --> E
@@ -158,29 +158,46 @@ flowchart TB
 - **Flutter 3.24+** *(optional, for mobile/web client)*
 - **Docker** *(optional, for full compose stack)*
 
-### Local Setup in 4 Steps
+### Run it for real (local AI, no API key)
+
+Install [Ollama](https://ollama.com), then:
 
 ```bash
-# 1. Install Python dependencies and tools
 uv sync
-
-# 2. Configure environment (runs fully offline by default with deterministic mocks)
-cp .env.example .env
-export DATABASE_URL=sqlite:///./trustledger.db DEMO_MODE=true API_KEYS=dev-key
-
-# 3. Initialize SQLite database, seed 4 personas & 4,000 applicants, and ingest RAG docs
-make seed
-make ingest
-
-# 4. Start the FastAPI backend
-make api
-# Backend API available at: http://localhost:8000/api/docs
+make start
+uv run python -m app.provision_staff operator   # first run, in a second terminal
 ```
 
-Verify Moon's end-to-end evaluation with the automated smoke test:
-```bash
-infra/smoke.sh http://localhost:8000 dev-key
-```
+`make start` writes a `.env` with fresh secrets (it never overwrites yours), downloads the `gemma3:12b` model on first use (about 8 GB; 16 GB of memory recommended), migrates the database, loads the knowledge base, builds both web apps and starts the API. If port 8000 is taken, it stops and suggests a free one (`make start PORT=9000`).
+
+- [Borrower portal](http://localhost:8000/app/): accounts, applications, scoring and the AI assistant.
+- [Staff portal](http://localhost:8000/admin): cases, AI briefs, staff accounts, audit history and portfolio reports. Review notes do not change the model's decision.
+- To use DeepSeek instead, set `DEEPSEEK_API_KEY` in `.env`. Text then goes to DeepSeek after identifiers are redacted. Photos are still read on your own server by the bundled Tesseract; `OCR_BACKEND=deepseek-vision` sends the photos themselves instead. This route is unit-tested but has not been run against the live DeepSeek API.
+- `LLM_MODE=local` runs scoring and SMS rules with no generative AI.
+- The rice-farming check sends the field's coordinates (rounded to about 100 m, no identity) to a NASA data service at ORNL. Set `NDVI_BASE_URL=` to turn it off.
+- The app does not transfer funds or confirm payments on a borrower's behalf.
+
+#### What the AI does
+
+| Where | What it does | Guardrail |
+|---|---|---|
+| SMS import | Reads message formats the rules do not know | The amount must appear in the message; dates and IDs are copied by rule |
+| Bill and receipt photos | Identifies the document and its paid stamp; Tesseract reads the numbers | Unrelated photos are refused; a total or due date that is not confirmed by the printed text is flagged for the borrower, who can correct it |
+| Khata pages | Pre-fills customer credit and payments | Often misread, so a page counts only after the borrower checks and saves every line; customer names are not kept in the shop summary |
+| Bhorsha interview | Acknowledges and rates each answer | Attempts to steer the rating score zero; if the AI is down the interview pauses |
+| Score explanation | Writes the Bangla summary | May mention only verified SHAP factors, otherwise a template is used |
+| Borrower assistant | Answers questions about the borrower's own result | Never sees gender, region or division, and says plainly that approval cut-offs differ by group; approval promises are blocked |
+| Reviewer brief, portfolio insights | Summarises a case or the portfolio | Every figure is checked against the source data |
+
+The credit score itself comes from the audited XGBoost model. In a Bhorsha application, the interview rating is one of its inputs.
+
+#### Synthetic demo
+
+For one-click sample borrowers on the normal sign-in page, set `DEMO_LOGINS=true` in `.env` and restart the API. They need no password and their records appear in staff reports, so leave this off in real deployments.
+
+For the fully scripted demo:
+
+Use a separate database, set `DEMO_MODE=true LLM_MODE=mock API_KEYS=dev-key`, then run `make seed`, `make ingest` and `make api`. Demo AI replies are canned.
 
 ### Common Commands
 
@@ -188,10 +205,10 @@ infra/smoke.sh http://localhost:8000 dev-key
 |---|---|---|
 | **Run Tests** | `make test` | Executes backend test suite with 93% code coverage |
 | **Lint & Format** | `make lint` | Validates Ruff styling and Mypy strict typing |
-| **Quality Gates** | `uv run python evals/run_all.py` | Runs all 9 automated model and CI quality gates |
+| **Quality Gates** | `uv run python evals/run_all.py` | Runs all 11 automated model and CI quality gates |
 | **Lender Dashboard** | `cd apps/dashboard && npm install && npm run dev` | Runs the React dashboard on `http://localhost:5173` |
 | **Borrower App (Mobile)** | `cd apps/mobile && flutter run` | Runs Flutter on Android, iOS, or desktop |
-| **Borrower Web App** | `make web` & `make web-serve` | Builds & serves Flutter web app at `http://localhost:8000/app/` |
+| **Borrower Web App** | `make web` or `make web-serve` | Builds the React portal at `http://localhost:8000/app/` |
 | **MCP Server** | `make mcp` *(stdio)* · `make mcp-http` *(HTTP)* | Starts Model Context Protocol server for LLM tools |
 | **Federated Simulation** | `uv run python -m federated.simulate` | Simulates DP-FedAvg training across 8 divisions |
 | **Full Compose Stack** | `make compose-up` | Starts Postgres, pgvector, Redis, MinIO, and Temporal |
@@ -222,7 +239,9 @@ Sensitive protected attributes (gender, religion, geographic division) are **nev
   $$\text{Score} = 600 + \frac{50}{\ln 2} \cdot \ln \left( \frac{p / (1 - p)}{4} \right)$$
   *(600 points corresponds to 4:1 odds of on-time repayment; every 50-point increase doubles the odds).*
 - **Score Tiers:** **Excellent** (≥ 750), **Good** (≥ 650), **Fair** (≥ 550), **Building** (< 550).
-- **Federated Training:** Evaluated across 8 division clients using Flower DP-FedAvg (AUC 0.756), ensuring user training data never leaves its region.
+- **Federated Training:** Evaluated across 8 division clients using Flower. Each division clips and noises every borrower's gradient before sharing weights, giving ε = 1, δ = 1e-5 per borrower (AUC 0.759). See [federated/README.md](federated/README.md).
+- **Second Opinion:** The federated model also scores each application that goes through `/apply`. It never changes the score; a clear disagreement with the main model sends the case to a reviewer (0.3% of the test set).
+- **Khata and Farm Income:** Khata collections and forecast rice income count at half value, never add to wallet income, and always need human review.
 
 <details>
 <summary><b>View Research & Model Training Figures (11 Evaluation Plots)</b></summary>
@@ -259,7 +278,7 @@ Sensitive protected attributes (gender, religion, geographic division) are **nev
 
 ## Automated Quality Gates & CI
 
-Every build and pull request is audited against 9 strict quality gates via `uv run python evals/run_all.py`:
+Every build and pull request is audited against 11 quality gates via `uv run python evals/run_all.py`:
 
 | # | Quality Gate | Target / Threshold | Observed Result | Status |
 |:---:|---|:---:|:---:|:---:|
@@ -268,17 +287,21 @@ Every build and pull request is audited against 9 strict quality gates via `uv r
 | 3 | **Equalized Odds Gap** | TPR/FPR gap ≤ 0.05 | **0.0340** | ✅ PASS |
 | 4 | **Independent Fairlearn Audit** | Demographic Parity Diff ≤ 0.05 | **0.0132** | ✅ PASS |
 | 5 | **SMS Parsing Accuracy** | Classification F1 ≥ 0.95 | **1.000** | ✅ PASS |
-| 6 | **Document OCR Accuracy** | Field extraction F1 ≥ 0.90 | **1.000** | ✅ PASS |
+| 6 | **Document Pipeline (mock AI)** | Field extraction F1 ≥ 0.90 | **1.000** | ✅ PASS |
 | 7 | **RAG Retrieval Quality** | Knowledge hit rate ≥ 0.90 | **1.000** (Precision 0.95) | ✅ PASS |
 | 8 | **Faithful SHAP Explanations** | Explanations match verified factors | **300 / 300** (100%) | ✅ PASS |
 | 9 | **Bhorsha Conversation Consistency** | Responsible score > Careless score | **100.0 vs. 21.0** | ✅ PASS |
+| 10 | **Division Approval Gap** | Gap across 8 divisions ≤ 0.05 | **0.017** | ✅ PASS |
+| 11 | **Federated Privacy Budget** | ε ≤ 1 per borrower | **1.0** | ✅ PASS |
+
+These gates run offline on canned AI replies, so they catch regressions but do not measure the AI. The accuracy of the real models is in [evals/live/EVAL_REPORT.md](evals/live/EVAL_REPORT.md).
 
 ---
 
 ## Privacy, Security & Responsible AI
 
-- **Granular Consent:** Borrowers select which data sources to share (SMS, utility bills, recharges). Consent is revocable at any time.
-- **Client-Side SMS Processing:** Raw SMS messages are parsed entirely on the borrower's device; only aggregated numerical features are transmitted.
+- **Granular Consent:** Borrowers select which data sources to share (SMS, utility bills, recharges, rice farming). Consent is revocable at any time.
+- **In-Memory SMS Processing:** Messages the borrower chooses to upload are parsed in server memory and discarded; raw text is never stored. Only messages the rules cannot read go to the language model, after redaction. Parsing on the phone itself is not built yet.
 - **Encrypted Document Storage & Automated Purge:** Bill photos and proof documents are Fernet-encrypted and automatically purged after 30 days. Full compliance with `DELETE /me` erases all user profile records, files, and credit decisions.
 - **PII Redaction:** Microsoft Presidio automatically redacts personal identifiable information (names, mobile numbers, NID numbers) before any prompt reaches an LLM.
 - **Protected Attributes Never Scored:** Gender, religion, and location are never inputs to the model. They are used post-scoring to guarantee equal approval opportunities across demographic groups.
@@ -295,7 +318,7 @@ trustledger/
 ├── backend/
 │   ├── app/                # FastAPI backend: agents, core ML, API routers, RAG, privacy
 │   ├── alembic/            # Database schema migrations (pgvector)
-│   └── tests/              # Backend test suite (190+ unit and integration tests)
+│   └── tests/              # Backend test suite (300+ unit and integration tests)
 ├── mcp_server/             # Model Context Protocol (MCP) server (stdio and HTTP)
 ├── evals/                  # Evaluation scripts, golden test fixtures, and CI quality gates
 ├── federated/              # Flower DP-FedAvg multi-division simulation

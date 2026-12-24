@@ -30,18 +30,18 @@
       "value": "api"
     },
     "DEMO_MODE": {
-      "value": "true"
+      "value": "false"
     },
     "LLM_MODE": {
-      "value": "mock",
-      "description": "Set to live once DEEPSEEK_API_KEY is configured"
+      "value": "local",
+      "description": "Use the local scoring model. Set to live to enable configured DeepSeek providers."
     },
     "DEEPSEEK_API_KEY": {
       "required": false
     },
     "API_KEYS": {
       "generator": "secret",
-      "description": "Comma-separated lender/app/partner keys"
+      "description": "Comma-separated server-to-server lender and partner keys"
     },
     "SESSION_SECRET": {
       "generator": "secret"

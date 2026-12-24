@@ -1,13 +1,14 @@
 """Agent pipeline endpoint: one call from raw inputs to a fair, explained decision."""
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.agents.graph import run_pipeline
-from app.api.deps import ApiKeyAuth, DbSession
+from app.api.deps import ApiKeyAuth, DbSession, authorize_user_access
 from app.core.validation import DataQualityBlock
-from app.db.models import AuditLog, DecisionRecord, User
+from app.db.models import Application, AuditLog, DecisionRecord, User
 from app.parsers.ocr import get_active_ocr_backend
+from app.portal_auth import AuthHeader, KeyHeader
 from app.schemas.apply import ApplyDecision, ApplyRequest, ApplyResponse, TraceResponse
 from app.schemas.score import ReasonItem
 
@@ -15,19 +16,67 @@ router = APIRouter(tags=["Agent Pipeline"])
 
 
 @router.post("/apply", response_model=ApplyResponse, summary="Run the multi-agent pipeline")
-def apply(payload: ApplyRequest, db: DbSession, _api_key: ApiKeyAuth = None) -> ApplyResponse:
+def apply(
+    payload: ApplyRequest,
+    db: DbSession,
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
+) -> ApplyResponse:
     """Data -> Bhorsha router -> Scoring -> Explainer -> Fairness. Returns the decision and trace id.
 
     Status ``bhorsha_required`` means the user has no wallet history: run /bhorsha first.
     ``needs_review`` means p_repay is within 0.03 of the group threshold.
     """
+    authorize_user_access(payload.user_id, authorization, x_api_key)
+    if authorization and payload.features is not None:
+        raise HTTPException(403, "Borrower applications must use reviewed source data")
     user = db.get(User, payload.user_id)
     if user is None:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, f"Applicant user '{payload.user_id}' not found"
         )
 
-    state = run_pipeline(db, user, payload.amount_bdt, sms=payload.sms, features=payload.features)
+    draft = None
+    amount = payload.amount_bdt
+    if payload.application_id:
+        claimed = db.execute(
+            update(Application)
+            .where(
+                Application.id == payload.application_id,
+                Application.user_id == user.id,
+                Application.status == "draft",
+            )
+            .values(status="processing")
+            .returning(Application.id)
+        ).scalar_one_or_none()
+        if not claimed:
+            raise HTTPException(409, "This draft is no longer available")
+        draft = db.get(Application, claimed)
+        if draft is None:
+            raise HTTPException(409, "This draft is no longer available")
+        amount = draft.amount_bdt
+        db.commit()  # release the write lock before the model calls
+
+    draft_id = draft.id if draft else None
+    try:
+        state = run_pipeline(
+            db,
+            user,
+            amount,
+            sms=payload.sms,
+            features=payload.features,
+            application_id=draft_id,
+        )
+    except Exception:
+        db.rollback()
+        if draft_id:  # let the borrower try again
+            db.execute(
+                update(Application)
+                .where(Application.id == draft_id, Application.status == "processing")
+                .values(status="draft")
+            )
+            db.commit()
+        raise
     decision_out: ApplyDecision | None = None
     if state.get("decision"):
         d = state["decision"] or {}

@@ -5,19 +5,20 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 
-from app.api.deps import ApiKeyAuth, DbSession
+from app.api.deps import DbSession
 from app.db.models import Application, AuditLog, DecisionRecord, Repayment, User
+from app.portal_auth import decision_access, report_access
 from app.services.reports import fairness_report, inclusion_lift
 
 router = APIRouter(tags=["Dashboard"])
 ROOT = Path(__file__).resolve().parents[4]
 
 
-@router.get("/stats/overview", summary="Dashboard KPIs")
-def overview(db: DbSession, _api_key: ApiKeyAuth = None) -> dict[str, Any]:
+@router.get("/stats/overview", summary="Dashboard KPIs", dependencies=[Depends(report_access)])
+def overview(db: DbSession) -> dict[str, Any]:
     decisions = list(db.scalars(select(DecisionRecord)))
     n = len(decisions)
     approved = sum(d.approved for d in decisions)
@@ -25,7 +26,10 @@ def overview(db: DbSession, _api_key: ApiKeyAuth = None) -> dict[str, Any]:
     lift = inclusion_lift(db)
     fair = fairness_report(db)
     return {
-        "applications": db.scalar(select(func.count()).select_from(Application)) or 0,
+        "applications": db.scalar(
+            select(func.count()).select_from(Application).where(Application.status != "draft")
+        )
+        or 0,
         "decisions": n,
         "approval_rate": round(approved / n, 4) if n else 0.0,
         "repayments": len(reps),
@@ -44,9 +48,13 @@ def overview(db: DbSession, _api_key: ApiKeyAuth = None) -> dict[str, Any]:
     }
 
 
-@router.get("/stats/score-distribution", summary="Histogram of scores")
+@router.get(
+    "/stats/score-distribution",
+    summary="Histogram of scores",
+    dependencies=[Depends(report_access)],
+)
 def score_distribution(
-    db: DbSession, bin_width: Annotated[int, Query(ge=10, le=100)] = 25, _api_key: ApiKeyAuth = None
+    db: DbSession, bin_width: Annotated[int, Query(ge=10, le=100)] = 25
 ) -> list[dict[str, Any]]:
     counts: dict[int, list[int]] = defaultdict(lambda: [0, 0])
     for d in db.scalars(select(DecisionRecord)):
@@ -64,8 +72,12 @@ def score_distribution(
     ]
 
 
-@router.get("/stats/divisions", summary="Approvals by division (aggregate only)")
-def divisions(db: DbSession, _api_key: ApiKeyAuth = None) -> list[dict[str, Any]]:
+@router.get(
+    "/stats/divisions",
+    summary="Approvals by division (aggregate only)",
+    dependencies=[Depends(report_access)],
+)
+def divisions(db: DbSession) -> list[dict[str, Any]]:
     rows = db.execute(
         select(User.division, DecisionRecord.approved).join(User, DecisionRecord.user_id == User.id)
     ).all()
@@ -98,12 +110,11 @@ def _decision_row(d: DecisionRecord, division: str | None = None) -> dict[str, A
     }
 
 
-@router.get("/decisions", summary="Live decision feed")
+@router.get("/decisions", summary="Live decision feed", dependencies=[Depends(decision_access)])
 def list_decisions(
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-    _api_key: ApiKeyAuth = None,
 ) -> dict[str, Any]:
     total = db.scalar(select(func.count()).select_from(DecisionRecord)) or 0
     rows = db.execute(
@@ -116,8 +127,12 @@ def list_decisions(
     return {"total": total, "items": [_decision_row(d, div) for d, div in rows]}
 
 
-@router.get("/decisions/{decision_id}", summary="Applicant decision detail with trace")
-def decision_detail(decision_id: str, db: DbSession, _api_key: ApiKeyAuth = None) -> dict[str, Any]:
+@router.get(
+    "/decisions/{decision_id}",
+    summary="Applicant decision detail with trace",
+    dependencies=[Depends(decision_access)],
+)
+def decision_detail(decision_id: str, db: DbSession) -> dict[str, Any]:
     d = db.get(DecisionRecord, decision_id)
     if d is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Decision '{decision_id}' not found")
@@ -146,8 +161,12 @@ def decision_detail(decision_id: str, db: DbSession, _api_key: ApiKeyAuth = None
     }
 
 
-@router.get("/stats/model-metrics", summary="Offline model, fairness and federated metrics")
-def model_metrics(_api_key: ApiKeyAuth = None) -> dict[str, Any]:
+@router.get(
+    "/stats/model-metrics",
+    summary="Offline model, fairness and federated metrics",
+    dependencies=[Depends(report_access)],
+)
+def model_metrics() -> dict[str, Any]:
     """Notebook test-set metrics (training_files/metrics.json) and Flower results."""
     out: dict[str, Any] = {}
     for key, name in (

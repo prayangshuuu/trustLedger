@@ -72,6 +72,7 @@ def persist_decision(
     status: str | None = None,
     event: str = "credit_scored",
     extra_audit: dict[str, Any] | None = None,
+    application: Application | None = None,
 ) -> DecisionRecord:
     """Store application, decision and a complete audit entry. Caller commits.
 
@@ -81,9 +82,12 @@ def persist_decision(
     app_id: str | None = None
     if user is not None:
         final_status = status or ("approved" if approved else "rejected")
-        application = Application(user_id=user.id, amount_bdt=amount_bdt, status=final_status)
-        db.add(application)
-        db.flush()
+        if application is None:
+            application = Application(user_id=user.id, amount_bdt=amount_bdt, status=final_status)
+            db.add(application)
+            db.flush()
+        else:
+            application.status = final_status
         app_id = application.id
 
     reasons = [r.model_dump() for r in decision.reasons]

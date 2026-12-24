@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.decision import score_applicant
@@ -181,6 +182,59 @@ def _remove_existing(session: Session, phone_hash: str) -> None:
         session.flush()
 
 
+def _create_persona(session: Session, p: dict[str, Any], phone_hash: str) -> User:
+    if p["features"] is None:
+        user = User(
+            phone_hash=phone_hash,
+            gender=p["gender"],
+            region=p["region"],
+            division=p["division"],
+        )
+        session.add(user)
+        session.flush()
+        return user
+    user = _create_scored_user(
+        session,
+        phone_hash=phone_hash,
+        gender=p["gender"],
+        region=p["region"],
+        division=p["division"],
+        features=p["features"],
+        consents=p["consents"],
+        amount=p["amount"],
+        source_summary=p["source_summary"],
+        repayments=[(a, True) for a in p["repayments"]],
+        audit_meta={"persona": p["name"]},
+    )
+    session.add(
+        AuditLog(
+            user_id=user.id,
+            event="demo_persona_seeded",
+            entity_type="user",
+            entity_id=user.id,
+            details={"persona": p["name"], "demo": True},
+        )
+    )
+    return user
+
+
+def demo_login_user(session: Session, key: str) -> str:
+    """Return the user id behind a one-click demo login, creating the persona on first use."""
+    persona = next(p for p in PERSONAS if p["name"].lower() == key)
+    # Not a phone number, so a demo login can never resolve to a registered borrower
+    fingerprint = hash_phone(f"demo-login:{key}")
+    find = select(User.id).where(User.phone_hash == fingerprint)
+    user_id = session.scalar(find)
+    if user_id is None:
+        try:
+            user_id = _create_persona(session, persona, fingerprint).id
+            session.commit()
+        except IntegrityError:  # a simultaneous click created it first
+            session.rollback()
+            user_id = session.scalars(find).one()
+    return user_id
+
+
 def seed_demo_personas(session: Session | None = None) -> list[User]:
     """Seed the 3 demo personas. Idempotent: existing personas are replaced."""
     should_close = session is None
@@ -192,41 +246,7 @@ def seed_demo_personas(session: Session | None = None) -> list[User]:
         for p in PERSONAS:
             p_hash = hash_phone(p["phone"])
             _remove_existing(session, p_hash)
-            if p["features"] is None:
-                user = User(
-                    phone_hash=p_hash,
-                    gender=p["gender"],
-                    region=p["region"],
-                    division=p["division"],
-                )
-                session.add(user)
-                session.flush()
-                users.append(user)
-                continue
-            users.append(
-                _create_scored_user(
-                    session,
-                    phone_hash=p_hash,
-                    gender=p["gender"],
-                    region=p["region"],
-                    division=p["division"],
-                    features=p["features"],
-                    consents=p["consents"],
-                    amount=p["amount"],
-                    source_summary=p["source_summary"],
-                    repayments=[(a, True) for a in p["repayments"]],
-                    audit_meta={"persona": p["name"]},
-                )
-            )
-            session.add(
-                AuditLog(
-                    user_id=users[-1].id,
-                    event="demo_persona_seeded",
-                    entity_type="user",
-                    entity_id=users[-1].id,
-                    details={"persona": p["name"], "demo": True},
-                )
-            )
+            users.append(_create_persona(session, p, p_hash))
         session.commit()
         for u in users:
             session.refresh(u)

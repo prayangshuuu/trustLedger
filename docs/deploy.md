@@ -22,6 +22,19 @@ page's own origin for API calls, so `VITE_API_BASE_URL` is not needed. The Pytho
 (`.python-version` = 3.12) without the dev and notebook groups. Model files ship in the slug (`models/`, ~2 MB), so
 nothing is downloaded at release. `.slugignore` drops the Flutter app and the notebook.
 
+## Quick way
+
+```bash
+heroku login
+bash infra/heroku/deploy.sh <app-name> demo     # stage demo: sample borrowers, canned AI
+DEEPSEEK_API_KEY=... bash infra/heroku/deploy.sh <app-name>   # real accounts, live AI
+```
+
+The script creates the app and its paid add-ons after asking, generates the secrets, deploys the current commit and runs
+the smoke test. It has been syntax-checked but not yet run against Heroku. Heroku cannot run the local Gemma model, so
+live AI there needs a DeepSeek key; text is redacted first and bill photos are read on the dyno by Tesseract.
+The sections below are the same steps by hand.
+
 ## 1. Heroku app
 
 ```bash
@@ -55,7 +68,7 @@ git push https://git.heroku.com/trustledger-mcp.git main
 It stays a separate app because its tools call the API over HTTP with a blocking client, which would stall the API's
 event loop if both ran in one process.
 
-Optional live AI: `heroku config:set LLM_MODE=live DEEPSEEK_API_KEY=... DEEPSEEK_OCR_URL=...`.
+Optional live AI: `heroku config:set LLM_MODE=live LLM_PROVIDER=deepseek DEEPSEEK_API_KEY=...`.
 Optional object storage: `R2_ENDPOINT R2_ACCESS_KEY R2_SECRET_KEY R2_BUCKET`, then apply `infra/r2-lifecycle.json` to the bucket (30-day expiry).
 Without R2 the API stores encrypted images on the dyno filesystem, which Heroku wipes on restart. That is fine for a demo.
 

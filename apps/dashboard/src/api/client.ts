@@ -27,8 +27,23 @@ export function setApiKey(key: string | null): void {
   }
 }
 
-export async function apiGet<T>(path: string, key: string = getApiKey()): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, { headers: key ? { "X-API-Key": key } : {} });
+export function getStaffToken(): string {
+  try { return sessionStorage.getItem("tl_staff_session") ?? ""; }
+  catch { return ""; }
+}
+
+export function setStaffToken(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem("tl_staff_session", token);
+    else sessionStorage.removeItem("tl_staff_session");
+  } catch { /* storage unavailable */ }
+}
+
+export async function apiGet<T>(path: string, explicitKey?: string): Promise<T> {
+  const staff = explicitKey === undefined ? getStaffToken() : "";
+  const key = explicitKey ?? getApiKey();
+  const headers: Record<string, string> = staff ? { Authorization: `Bearer ${staff}` } : key ? { "X-API-Key": key } : {};
+  const resp = await fetch(`${API_BASE}${path}`, { headers });
   if (!resp.ok) {
     let detail = resp.statusText;
     try {
@@ -39,6 +54,22 @@ export async function apiGet<T>(path: string, key: string = getApiKey()): Promis
     throw new ApiError(resp.status, String(detail));
   }
   return (await resp.json()) as T;
+}
+
+export interface Insights {
+  headline: string;
+  findings: string[];
+  actions: string[];
+}
+
+export async function portfolioInsights(): Promise<Insights> {
+  const resp = await fetch(`${API_BASE}/portal/staff/ai/insights`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${getStaffToken()}` },
+  });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new ApiError(resp.status, body.detail ?? "Insights could not be generated");
+  return body as Insights;
 }
 
 export interface Reason {
@@ -84,6 +115,9 @@ export interface GroupMetrics {
 }
 
 export interface FairnessReport {
+  by_division?: { division: string; count: number; approval_rate: number }[];
+  division_gap?: number;
+  division_ok?: boolean;
   total_decisions: number;
   by_group: Record<string, GroupMetrics>;
   approval_rate_gap: number;

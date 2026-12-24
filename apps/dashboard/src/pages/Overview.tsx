@@ -1,8 +1,40 @@
-import { api } from "../api/client";
+import { useState } from "react";
+import { type Insights, api, getStaffToken, portfolioInsights } from "../api/client";
 import { useApi } from "../api/hooks";
 import { Gauge } from "../components/Gauge";
 import { Card, ErrorBox, GateBadge, Kpi, Loading } from "../components/ui";
 import { num, pct } from "../lib/format";
+
+function AiInsights() {
+  const [data, setData] = useState<Insights | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      setData(await portfolioInsights());
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div style={{ marginTop: 16 }} data-testid="ai-insights" aria-live="polite">
+      <Card title="AI portfolio insights">
+        {data && <>
+          <p><strong>{data.headline}</strong></p>
+          <ul>{data.findings.map((f) => <li key={f}>{f}</li>)}</ul>
+          {data.actions.length > 0 && <><strong>Suggested checks</strong><ul>{data.actions.map((a) => <li key={a}>{a}</li>)}</ul></>}
+        </>}
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn secondary" disabled={busy} onClick={() => void run()}>{busy ? "Analysing…" : data ? "Refresh insights" : "Explain these numbers"}</button>
+        <p className="subtitle" style={{ margin: "10px 0 0" }}>AI-written from the totals on this page. Check it before acting.</p>
+      </Card>
+    </div>
+  );
+}
 
 export default function Overview() {
   const { data, error, loading, reload } = useApi(api.overview, [], 10000);
@@ -27,7 +59,7 @@ export default function Overview() {
       </div>
       <div className="grid two" style={{ marginTop: 16 }}>
         <Card title="Approvals: bank rule vs TrustLedger">
-          <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+          <div className="grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
             <Gauge value={lift.bank_rule_approval_rate} color="#94A3B8" label="Bank rule" />
             <Gauge value={lift.trustledger_approval_rate} label="TrustLedger" />
           </div>
@@ -40,6 +72,7 @@ export default function Overview() {
           <p className="subtitle">Average score {data.avg_score} · bands {Object.entries(data.by_band).map(([b, c]) => `${b} ${c}`).join(" · ")}</p>
         </Card>
       </div>
+      {getStaffToken() && <AiInsights />}
     </>
   );
 }

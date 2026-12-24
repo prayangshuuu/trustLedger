@@ -43,4 +43,5 @@ uv run python backend/scripts/gen_api_docs.py
 - **No MkDocs.** One static HTML page avoids a new toolchain. Mermaid loads from jsDelivr (pinned 10.9.1).
 
 ## Known issues / follow-ups
+- 2026-12-25: README, judge Q&A, demo script and docs site corrected where they overstated privacy, OCR accuracy or the models in use. Public URL, video, deck and human rehearsal are still open.
 - Fill the three README links after deployment and recording.

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { num2 } from "../lib/l10n";
 import { useAppState } from "../lib/state";
-import { Icon, TLScaffold, useShowError } from "../ui";
+import { Icon, Spinner, TLScaffold, useShowError } from "../ui";
 
 type Msg = { text: string; fromUser: boolean };
 
@@ -13,20 +14,18 @@ export default function Bhorsha() {
   const [input, setInput] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
+  const [startFailed, setStartFailed] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [turn, setTurn] = useState(0);
   const [total, setTotal] = useState(12);
   const askedAt = useRef(Date.now());
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const bot = (text: string): Msg => ({ text, fromUser: false });
 
   const start = async () => {
+    setStartFailed(false);
+    setBusy(true);
     try {
-      if (!s.consents.has("bhorsha")) {
-        await s.api.grantConsent(s.userId!, "bhorsha");
-        await s.refreshProfile();
-      }
       const q = await s.api.bhorshaStart(s.userId!);
       setSessionId(q.session_id);
       setTurn(q.turn);
@@ -35,13 +34,15 @@ export default function Bhorsha() {
       askedAt.current = Date.now();
       setBusy(false);
     } catch (e) {
-      showError(e, start);
+      setStartFailed(true);
+      setBusy(false);
+      showError(e);
     }
   };
 
   const started = useRef(false);
   useEffect(() => {
-    if (started.current) return;
+    if (started.current || !s.consents.has("bhorsha") || !s.bhorshaAvailable) return;
     started.current = true;
     start();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -49,7 +50,6 @@ export default function Bhorsha() {
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-    if (!completed && !busy) inputRef.current?.focus(); // next answer can be typed straight away
   }, [messages, completed, busy]);
 
   const send = async () => {
@@ -74,6 +74,8 @@ export default function Bhorsha() {
       setMessages((m) => [...m, ...add]);
       setBusy(false);
     } catch (e) {
+      setMessages((messages) => messages.slice(0, -1));
+      setInput(text);
       setBusy(false);
       showError(e);
     }
@@ -90,48 +92,67 @@ export default function Bhorsha() {
     }
   };
 
+  if (!s.consents.has("bhorsha") || !s.bhorshaAvailable) {
+    return (
+      <TLScaffold state={s} title={s.t("bhorsha_title")}>
+        <p className="notice">{s.t(s.bhorshaAvailable ? "bhorsha_consent_required" : "bhorsha_unavailable")}</p>
+        <Link className="btn btn-outlined" to={s.bhorshaAvailable ? "/consent" : "/connect"}>{s.t("back")}</Link>
+      </TLScaffold>
+    );
+  }
+
   return (
-    <TLScaffold state={s} title={`${s.t("bhorsha_title")} (${turn}/${total})`} bodyClass="body-chat">
-      <div className="progress"><div className="progress-fill" style={{ width: `${total === 0 ? 0 : (turn / total) * 100}%` }} /></div>
-      <div className="chat" ref={listRef}>
-        {messages.map((m, i) => (
-          <div key={i} className={`bubble ${m.fromUser ? "user" : "bot"}`}>{m.text}</div>
-        ))}
-      </div>
-      {completed ? (
-        <div className="pad-lg">
-          <button className="btn btn-filled" data-testid="bhorsha_finish" disabled={busy} onClick={finish}>{s.t("bhorsha_done")}</button>
+    <TLScaffold state={s} title={s.t("bhorsha_title")}>
+      <div className="conversation">
+        <div className="conversation-progress">
+          <progress value={completed ? total : turn} max={total || 1} aria-label={s.t("bhorsha_title")} />
+          <span>{num2(completed ? total : turn, s.lang)} / {num2(total, s.lang)}</span>
         </div>
-      ) : (
-        <form
-          className="chat-input"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
-        >
-          <textarea
-            ref={inputRef}
-            data-testid="bhorsha_input"
-            className="input"
-            rows={1}
-            value={input}
-            autoFocus
-            enterKeyHint="send"
-            placeholder={s.t("type_answer")}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send();
-              }
+        <div className="chat" ref={listRef} role="log" aria-label={s.t("bhorsha_title")}>
+          {messages.map((m, i) => (
+            <div key={i} className={`chat-message ${m.fromUser ? "user" : "bot"}`}>
+              {!m.fromUser && <span className="source-icon"><Icon name="sms" size={17} /></span>}
+              <div className="bubble">{m.text}</div>
+            </div>
+          ))}
+          {startFailed && <button className="btn btn-outlined" onClick={start}>{s.t("retry")}</button>}
+          {busy && !completed && <p className="inline-status muted"><Spinner size={17} />{s.t(sessionId ? "sending" : "loading")}</p>}
+        </div>
+        {completed ? (
+          <div className="chat-input">
+            <button className="btn btn-filled" data-testid="bhorsha_finish" disabled={busy} onClick={finish}>{s.t("bhorsha_done")}</button>
+          </div>
+        ) : (
+          <form
+            className="chat-input"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
             }}
-          />
-          <button className="icon-btn" type="submit" data-testid="bhorsha_send" title={s.t("send")} aria-label={s.t("send")} disabled={busy}>
-            <Icon name="send" color="var(--teal-dark)" />
-          </button>
-        </form>
-      )}
+          >
+            <textarea
+              data-testid="bhorsha_input"
+              className="input"
+              rows={1}
+              value={input}
+              enterKeyHint="send"
+              aria-label={s.t("type_answer")}
+              placeholder={s.t("type_answer")}
+              readOnly={busy || sessionId == null}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
+            />
+            <button className="btn btn-filled" type="submit" data-testid="bhorsha_send" title={s.t("send")} aria-label={s.t("send")} disabled={busy || sessionId == null}>
+              <Icon name="send" size={19} />
+            </button>
+          </form>
+        )}
+      </div>
     </TLScaffold>
   );
 }

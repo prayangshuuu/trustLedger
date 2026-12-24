@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { num2 } from "../lib/l10n";
 import { useAppState } from "../lib/state";
-import { Spinner, TLScaffold, WalletIcon, useShowError } from "../ui";
+import { Icon, Spinner, TLScaffold, useShowError } from "../ui";
 
 export default function Loan() {
   const s = useAppState();
   const navigate = useNavigate();
   const showError = useShowError(s);
   const [busy, setBusy] = useState(false);
+  const demo = s.demoEnabled && s.personaKey !== "real_user";
 
   const accept = async () => {
     setBusy(true);
@@ -26,20 +27,25 @@ export default function Loan() {
   return (
     <TLScaffold
       state={s}
-      title={s.t("offer_title")}
-      bodyClass="body-list pad-xl"
-      bottom={
+      title={s.t(demo ? "offer_title" : "assessment_title")}
+      bottom={demo && (
         <button className="btn btn-filled" data-testid="accept_offer" disabled={busy} onClick={accept}>
-          {busy ? <Spinner light /> : s.t("accept")}
+          {busy ? <Spinner light /> : s.t("loan_accept")}
         </button>
-      }
+      )}
     >
-      <div className="center-col">
-        <WalletIcon size={56} />
-        <p className="body-text mt-lg">{s.t("offer_amount")}</p>
-        <div className="offer-amount" data-testid="offer_amount">{`৳ ${num2(s.amount, s.lang)}`}</div>
-        <p className="body-text mt-sm">{`${s.t("installments")} · ৳ ${num2(s.amount / 3, s.lang)}`}</p>
-      </div>
+      {!demo && <p className="notice">{s.t("lender_only")}</p>}
+      <section className="result-panel">
+        <div className="panel-heading">
+          <span className="source-icon"><Icon name="wallet" size={22} /></span>
+          <h2>{s.t(demo ? "offer_amount" : "requested_amount")}</h2>
+        </div>
+        <p className="offer-amount" data-testid="offer_amount">{`৳ ${num2(s.amount, s.lang)}`}</p>
+        {demo && <dl className="detail-list">
+          <div><dt>{s.t("installment_amount")}</dt><dd>{`৳ ${num2(s.amount / 3, s.lang)}`}</dd></div>
+          <div><dt>{s.t("repayment_schedule")}</dt><dd>{s.t("installments")}</dd></div>
+        </dl>}
+      </section>
     </TLScaffold>
   );
 }

@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 
 # Keep in sync with the <Route> paths in apps/dashboard/src/App.tsx.
-SPA_ROUTES = ("distribution", "fairness", "map", "feed", "applicant", "reports")
+SPA_ROUTES = ("distribution", "fairness", "map", "feed", "applicant", "reports", "admin")
 
 
 def mount_borrower_app(application: FastAPI, dist: Path, prefix: str = "/app") -> bool:

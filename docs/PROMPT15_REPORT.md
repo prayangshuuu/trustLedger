@@ -1,7 +1,7 @@
 # Prompt 15 report — Borrower app (Flutter)
 
 **Date:** 2026-11-20
-**Status:** partial — every app feature works and is tested against the real API on macOS. Not done: Android-emulator run and screen recording (no AVD or screen-capture permission on this machine)
+**Status:** done (updated 2026-12-25: Android emulator run and screen recording completed)
 
 ## Summary
 `apps/mobile` is a Bangla-first Flutter app (Hind Siliguri bundled, TrustLedger palette, generic wallet icons, Bangla/English toggle).
@@ -41,10 +41,10 @@ cd apps/mobile && flutter test && flutter test integration_test -d macos --dart-
 - Backend: ruff pass, mypy pass, pytest 179 passed, 1 skipped (new token tests: tampered/expired/foreign tokens rejected)
 
 ## Acceptance criteria
-- [ ] Moon flow works on an **Android emulator** against the local API. NOT RUN: no AVD exists on this machine. The identical flow passes on macOS desktop against the local API. Team: `flutter emulators --create`, then run the integration test with `-d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8000`.
+- [x] Moon flow works on an **Android emulator** against the local API. 2026-12-25: Android 15 (API 35, arm64), `flutter test integration_test -d emulator-5554`: **2 passed** in 55 s, using the demo API with canned AI.
 - [x] Zero-history persona completes Bhorsha in the app (integration test)
 - [x] Delete-my-data works from settings (widget + integration test)
-- [ ] Short screen recording in `docs/media/`. NOT DONE: the terminal has no screen-capture permission. Rendered screenshots are in `docs/media/` instead. Team: record with the phone or QuickTime.
+- [x] Short screen recording: `docs/media/android_app_flow.mp4` (57 s, both flows, recorded on the emulator).
 
 ## Decisions and deviations
 - Emoji reason markers (✅/⚠️) became Material check/warning icons. Emoji rendered as boxes on fonts without emoji glyphs.
@@ -52,4 +52,7 @@ cd apps/mobile && flutter test && flutter test integration_test -d macos --dart-
 - State uses `ChangeNotifier` (no provider/bloc dependency).
 
 ## Known issues / follow-ups
+- 2026-12-25: the newcomer test had been broken since Prompt 25 put demo personas behind a switch; the test now taps it.
+- On this emulator the host was unreachable at `10.0.2.2`. `adb reverse tcp:8000 tcp:8000` with `API_BASE_URL=http://127.0.0.1:8000` works.
+- Android builds need a full JDK (17 or 21). The Java bundled with JetBrains IDEs has no `jlink` and fails.
 - Release APK build happens in Prompt 19.

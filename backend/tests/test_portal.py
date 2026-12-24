@@ -1,0 +1,208 @@
+"""Portal integration tests using SQLite and the local scoring pipeline, without an LLM mock."""
+
+import json
+from collections.abc import Generator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from app.config import get_settings
+from app.core.model import get_model_version
+from app.db.models import PortalAccount
+from app.db.session import create_app_engine, get_db, get_session_factory, init_db
+from app.llm.client import reset_llm_client
+from app.main import create_app
+from app.portal_auth import password_hash
+from fastapi.testclient import TestClient
+
+PASSWORD = "integration-only-passphrase"
+
+
+@pytest.fixture
+def portal_client(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Generator[TestClient, None, None]:
+    monkeypatch.setenv("DEMO_MODE", "false")
+    monkeypatch.setenv("LLM_MODE", "local")
+    monkeypatch.setenv("API_KEYS", "")
+    get_settings.cache_clear()
+    reset_llm_client()
+    engine = create_app_engine(f"sqlite:///{tmp_path / 'portal.db'}")
+    init_db(engine)
+    factory = get_session_factory(engine)
+    with factory() as db:
+        db.add(
+            PortalAccount(username="operator", role="admin", password_hash=password_hash(PASSWORD))
+        )
+        db.commit()
+
+    def session() -> Generator[Any, None, None]:
+        with factory() as db:
+            yield db
+
+    app = create_app()
+    app.dependency_overrides[get_db] = session
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        engine.dispose()
+        get_settings.cache_clear()
+        reset_llm_client()
+
+
+def bearer(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def register(client: TestClient, username: str) -> dict[str, Any]:
+    result = client.post(
+        "/portal/borrower/register",
+        json={
+            "username": username,
+            "password": PASSWORD,
+            "gender": "F",
+            "region": "urban",
+            "division": "Dhaka",
+        },
+    )
+    assert result.status_code == 201
+    return result.json()
+
+
+def test_draft_is_private_and_becomes_a_real_scored_application(portal_client: TestClient) -> None:
+    owner = register(portal_client, "borrower")
+    other = register(portal_client, "other")
+    headers = bearer(owner["token"])
+    other_headers = bearer(other["token"])
+    amount = {"amount_bdt": 9000}
+
+    draft = portal_client.post("/portal/borrower/applications", headers=headers, json=amount)
+    assert draft.status_code == 201
+    application_id = draft.json()["id"]
+    path = f"/portal/borrower/applications/{application_id}"
+    assert portal_client.get("/portal/borrower/applications", headers=other_headers).json() == []
+    assert portal_client.put(path, headers=other_headers, json=amount).status_code == 404
+    assert portal_client.put(path, headers=headers, json={"amount_bdt": 9200}).status_code == 200
+
+    assert (
+        portal_client.post(
+            "/consent",
+            headers=headers,
+            json={
+                "user_id": owner["user_id"],
+                "source": "sms",
+            },
+        ).status_code
+        == 201
+    )
+    fixture = Path(__file__).resolve().parents[2] / "apps/borrower/public/demo/moon_sms.json"
+    sample = json.loads(fixture.read_text())
+    parse = portal_client.post(
+        "/upload/sms",
+        headers=headers,
+        json={
+            "user_id": owner["user_id"],
+            "raw_text": "\n".join(sample["sms"]),
+        },
+    )
+    assert parse.status_code == 200
+    assert parse.json()["transactions"]
+    confirm = portal_client.post(
+        "/upload/confirm",
+        headers=headers,
+        json={
+            "user_id": owner["user_id"],
+            "transactions": parse.json()["transactions"],
+            "requested_amount_bdt": 9200,
+        },
+    )
+    assert confirm.status_code == 200
+    assert confirm.json()["can_apply"]
+    payload = {"user_id": owner["user_id"], "application_id": application_id}
+    scored = portal_client.post("/apply", headers=headers, json=payload)
+    assert scored.status_code == 200
+    decision = scored.json()["decision"]
+    assert decision["application_id"] == application_id
+    assert decision["model_version"] == get_model_version()
+    history = portal_client.get("/portal/borrower/applications", headers=headers).json()
+    assert [(row["id"], row["amount_bdt"]) for row in history] == [(application_id, 9200)]
+    assert portal_client.post("/apply", headers=headers, json=payload).status_code == 409
+    assert portal_client.delete(path, headers=headers).status_code == 404
+    assert (
+        portal_client.get(f"/explain/{decision['decision_id']}", headers=other_headers).status_code
+        == 403
+    )
+    assert (
+        portal_client.post(f"/loans/{application_id}/disburse", headers=headers).status_code == 409
+    )
+
+
+def test_staff_crud_permissions_and_session_revocation(portal_client: TestClient) -> None:
+    def login(username: str) -> dict[str, str]:
+        reply = portal_client.post(
+            "/portal/staff/login", json={"username": username, "password": PASSWORD}
+        )
+        assert reply.status_code == 200
+        return bearer(reply.json()["token"])
+
+    admin = login("operator")
+    created = portal_client.post(
+        "/portal/staff/accounts",
+        headers=admin,
+        json={
+            "username": "portfolio",
+            "role": "analyst",
+            "password": PASSWORD,
+        },
+    )
+    assert created.status_code == 201
+    account_id = created.json()["id"]
+    analyst = login("portfolio")
+    assert portal_client.get("/stats/overview", headers=analyst).status_code == 200
+    assert portal_client.get("/decisions", headers=analyst).status_code == 403
+    assert portal_client.get("/portal/staff/accounts", headers=analyst).status_code == 403
+    assert portal_client.get("/portal/staff/applications", headers=analyst).status_code == 403
+
+    account_url = f"/portal/staff/accounts/{account_id}"
+    updated = portal_client.put(
+        account_url, headers=admin, json={"role": "reviewer", "active": True}
+    )
+    assert updated.status_code == 200
+    assert portal_client.get("/portal/staff/me", headers=analyst).status_code == 401
+    reviewer = login("portfolio")
+    assert portal_client.get("/portal/staff/applications", headers=reviewer).status_code == 200
+    assert portal_client.get("/stats/overview", headers=reviewer).status_code == 403
+    assert portal_client.delete(account_url, headers=admin).status_code == 204
+    assert portal_client.get("/portal/staff/me", headers=reviewer).status_code == 401
+
+    audit = portal_client.get("/portal/staff/audit", headers=admin)
+    assert [event["event"] for event in audit.json()] == [
+        "staff_deleted",
+        "staff_updated",
+        "staff_created",
+    ]
+
+
+def test_demo_logins_are_opt_in(portal_client: TestClient) -> None:
+    assert portal_client.get("/portal/config").json()["demo_logins"] is False
+    response = portal_client.post("/portal/borrower/demo-login", json={"persona": "moon"})
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("persona", ["moon", "student", "homemaker", "newcomer"])
+def test_demo_login_opens_one_reusable_borrower(
+    portal_client: TestClient, monkeypatch: pytest.MonkeyPatch, persona: str
+) -> None:
+    monkeypatch.setenv("DEMO_LOGINS", "true")
+    get_settings.cache_clear()
+    assert portal_client.get("/portal/config").json()["demo_logins"] is True
+    path = "/portal/borrower/demo-login"
+    first = portal_client.post(path, json={"persona": persona})
+    second = portal_client.post(path, json={"persona": persona})
+    assert first.status_code == second.status_code == 200
+    assert first.json()["user_id"] == second.json()["user_id"]
+    headers = bearer(first.json()["token"])
+    applications = portal_client.get("/portal/borrower/applications", headers=headers).json()
+    assert len(applications) == (0 if persona == "newcomer" else 1)
+    assert portal_client.get("/portal/staff/me", headers=headers).status_code == 401

@@ -3,14 +3,16 @@
     uv run python evals/run_all.py                 # writes training_files/eval_report.json + evals/EVAL_REPORT.md
     uv run python evals/run_all.py --update-golden # refresh prompt-regression goldens after a reviewed change
 
-Exit code 1 when any gate fails (CI uses this). Live-only checks (LLM-as-judge, RAGAS with a
-real LLM) run when LLM_MODE=live and DEEPSEEK_API_KEY is set; otherwise they are reported as skipped.
+Exit code 1 when any gate fails (CI uses this). Uses canned AI replies whatever .env says. Live-only
+checks (LLM-as-judge, RAGAS with a real LLM) need LLM_MODE=live set in the shell; otherwise they are
+reported as skipped. For the accuracy of the real AI, run evals/live/evaluate_live.py.
 """
 
 import argparse
 import contextlib
 import io
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT))
+os.environ.setdefault("LLM_MODE", "mock")
 
 from app.agents.explainer import explain_decision
 from app.core.decision import score_applicant
@@ -131,7 +134,9 @@ def model_eval(thresholds: dict[str, float] | None = None) -> dict[str, Any]:
     bank = (
         (te.has_bank_account == 1) & ((te.has_salary_slip == 1) | (te.monthly_inflow_bdt >= 25000))
     ).to_numpy()
+    by_division = group_gaps(y, fair, te.division.to_numpy())
     out["fairness"] = {
+        "division": by_division,
         "before": {k: before[k] for k in ("approval_rate_gap", "equalized_odds_gap")},
         "after": after,
         "gate_ok": after["approval_rate_gap"] <= MAX_GAP and after["equalized_odds_gap"] <= MAX_GAP,
@@ -363,6 +368,8 @@ def run(update_golden: bool = False) -> dict[str, Any]:
     gates = {
         "model_auc_not_below_notebook": m["auc"] >= metrics["auc"] - 0.01,
         "fairness_gaps_le_0.05": m.get("fairness", {}).get("gate_ok", True),
+        "division_approval_gap_le_0.05": m["fairness"]["division"]["approval_rate_gap"] <= MAX_GAP,
+        "federated_epsilon_le_1": federated_epsilon() <= 1.0001,
         "fairlearn_agrees": abs(
             m["fairness"]["fairlearn"]["demographic_parity_difference"]
             - m["fairness"]["after"]["approval_rate_gap"]
@@ -384,6 +391,15 @@ def run(update_golden: bool = False) -> dict[str, Any]:
     report["gates"] = gates
     report["all_gates_pass"] = all(gates.values())
     return report
+
+
+def federated_epsilon() -> float:
+    """Privacy budget recomputed from the published noise, not copied from the file's own claim."""
+    from federated.client import EPOCHS
+    from federated.privacy import epsilon_for
+
+    run_info = json.loads((ROOT / "training_files" / "flower_metrics.json").read_text())
+    return epsilon_for(run_info["noise_multiplier"], run_info["rounds"] * EPOCHS)
 
 
 def write_markdown(r: dict[str, Any]) -> str:
@@ -417,6 +433,7 @@ def write_markdown(r: dict[str, Any]) -> str:
             "|---|---|---|",
             f"| Single threshold | {f['before']['approval_rate_gap']} | {f['before']['equalized_odds_gap']} |",
             f"| Group thresholds | {f['after']['approval_rate_gap']} | {f['after']['equalized_odds_gap']} |",
+            f"| Same thresholds, by division (8) | {f['division']['approval_rate_gap']} | {f['division']['equalized_odds_gap']} |",
             "",
             (
                 f"Fairlearn cross-check: demographic parity {f['fairlearn']['demographic_parity_difference']}, "

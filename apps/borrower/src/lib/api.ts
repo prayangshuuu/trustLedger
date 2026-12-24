@@ -2,6 +2,13 @@
 // and trustledger_api.dart).
 
 export type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Profile = { gender: string; region: string; division: string };
+export type Credentials = { username: string; password: string };
+export type ApplicationRow = {
+  id: string; amount_bdt: number; status: string; created_at: string; decision_id: string | null; score: number | null;
+};
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+export type AssistantReply = { answer: string; off_topic: boolean; sources: { title: string; url: string }[] };
 export type Kind = "network" | "server" | "consent" | "client";
 
 export class ApiException extends Error {
@@ -23,6 +30,7 @@ export class ApiClient {
     public maxAttempts = 3,
     public baseDelay = 400,
     public timeout = 30_000,
+    public writeTimeout = 240_000, // AI steps on a local model take a while
   ) {}
 
   private headers(json = true): Record<string, string> {
@@ -39,6 +47,9 @@ export class ApiClient {
   post(path: string, body?: unknown) {
     return this.send(path, () => ({ method: "POST", headers: this.headers(), body: JSON.stringify(body ?? {}) }));
   }
+  put(path: string, body: unknown) {
+    return this.send(path, () => ({ method: "PUT", headers: this.headers(), body: JSON.stringify(body) }));
+  }
   delete(path: string) {
     return this.send(path, () => ({ method: "DELETE", headers: this.headers() }));
   }
@@ -53,9 +64,10 @@ export class ApiClient {
 
   private async send(path: string, init: () => RequestInit): Promise<Json> {
     let last: ApiException | null = null;
-    for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+    const attempts = init().method === "GET" ? this.maxAttempts : 1;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), this.timeout);
+      const timer = setTimeout(() => ctrl.abort(), attempts > 1 ? this.timeout : this.writeTimeout);
       try {
         const resp = await fetch(`${this.baseUrl}${path}`, { ...init(), signal: ctrl.signal });
         const text = await resp.text();
@@ -87,7 +99,7 @@ export class ApiClient {
       } finally {
         clearTimeout(timer);
       }
-      if (attempt < this.maxAttempts) await sleep(this.baseDelay * (1 << (attempt - 1)));
+      if (attempt < attempts) await sleep(this.baseDelay * (1 << (attempt - 1)));
     }
     throw last!;
   }
@@ -97,6 +109,37 @@ export class ApiClient {
 export class TrustLedgerApi {
   constructor(public client: ApiClient) {}
 
+  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
+    return this.client.get("/portal/config");
+  }
+  async borrowerAccount(mode: "login" | "register", values: Credentials | (Credentials & Profile)) {
+    const session = await this.client.post(`/portal/borrower/${mode}`, values);
+    this.client.token = session.token;
+    return session.user_id as string;
+  }
+  async demoLogin(persona: string) {
+    const session = await this.client.post("/portal/borrower/demo-login", { persona });
+    this.client.token = session.token;
+    return session.user_id as string;
+  }
+  profile(): Promise<Profile> {
+    return this.client.get("/portal/borrower/profile");
+  }
+  saveProfile(profile: Profile): Promise<Profile> {
+    return this.client.put("/portal/borrower/profile", profile);
+  }
+  createDraft(amount: number): Promise<{ id: string; amount_bdt: number }> {
+    return this.client.post("/portal/borrower/applications", { amount_bdt: amount });
+  }
+  updateDraft(id: string, amount: number) {
+    return this.client.put(`/portal/borrower/applications/${id}`, { amount_bdt: amount });
+  }
+  deleteDraft(id: string) {
+    return this.client.delete(`/portal/borrower/applications/${id}`);
+  }
+  applications(offset: number): Promise<ApplicationRow[]> {
+    return this.client.get(`/portal/borrower/applications?offset=${offset}`);
+  }
   personas(): Promise<Json[]> {
     return this.client.get("/demo/personas");
   }
@@ -113,8 +156,10 @@ export class TrustLedgerApi {
   me() {
     return this.client.get("/me");
   }
-  apply(userId: string, amount: number, sms?: string[] | null) {
-    return this.client.post("/apply", { user_id: userId, amount_bdt: amount, ...(sms ? { sms } : {}) });
+  apply(userId: string, amount: number, sms: string[] | null, draft: string | null) {
+    return this.client.post("/apply", {
+      user_id: userId, amount_bdt: amount, ...(sms ? { sms } : {}), ...(draft ? { application_id: draft } : {}),
+    });
   }
   /** documentType null lets the server detect the type (bill, receipt or khata page). */
   uploadDocument(userId: string, file: Blob, filename: string, documentType: string | null = "utility_bill") {
@@ -161,6 +206,12 @@ export class TrustLedgerApi {
       bill_records: billRecords,
       requested_amount_bdt: requestedAmount,
     });
+  }
+  assessFarm(userId: string, latitude: number, longitude: number, areaDecimal: number, crops: string[]) {
+    return this.client.post("/farm/assess", { user_id: userId, latitude, longitude, area_decimal: areaDecimal, crops });
+  }
+  ask(message: string, history: ChatTurn[], lang: string): Promise<AssistantReply> {
+    return this.client.post("/assistant/chat", { message, history: history.slice(-6), lang });
   }
   aiHealth() {
     return this.client.get("/health/ai");

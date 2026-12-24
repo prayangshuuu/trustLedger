@@ -15,7 +15,7 @@ flowchart LR
   subgraph Backend["FastAPI backend"]
     API["Routers: consent · apply · score · documents · bhorsha<br/>loans · fairness · stats · metrics"]
     subgraph Agents["LangGraph supervisor (POST /apply)"]
-      SUP{{Supervisor}} --> DA["Data Agent<br/>SMS parser + DeepSeek-OCR → features"]
+      SUP{{Supervisor}} --> DA["Data Agent<br/>SMS parser + bill vision model → features"]
       DA --> BR{"No history?"}
       BR -->|yes| BH["Bhorsha chat<br/>bhorsha_score 0–100"]
       BR -->|no| SC["Scoring Agent<br/>XGBoost → p_repay → 300–900"]
@@ -23,7 +23,7 @@ flowchart LR
       EX --> FA["Fairness Agent<br/>group threshold · review band · can block"]
     end
     API --> SUP
-    LLM["LLMClient<br/>DeepSeek chat / DeepSeek-OCR / mock<br/>Presidio redaction first"]
+    LLM["LLMClient<br/>Ollama (Gemma 3) / DeepSeek / mock<br/>Presidio redaction first"]
     DA -.-> LLM
     BH -.-> LLM
     EX -.-> LLM
@@ -42,7 +42,7 @@ flowchart LR
 ## Request path: Moon applies
 
 1. **Consent.** The app records one consent per source (`/consent`). Every later step checks it.
-2. **Data Agent.** In the demo, raw SMS goes to `/apply` and is parsed in memory (regex first, then a PII-redacted DeepSeek fallback). Bill photos were already read by DeepSeek-OCR via `/documents`. Only the 10 derived features are stored.
+2. **Data Agent.** In the demo, raw SMS goes to `/apply` and is parsed in memory (regex first, then the language model, after PII redaction). Bill photos were already read by the vision model via `/documents`. Only the 10 derived features are stored.
 3. **Bhorsha router.** Under 3 months of wallet history and no `bhorsha_score` → status `bhorsha_required`. The app then runs the 12-question Bangla chat.
 4. **Scoring Agent.** XGBoost predicts `p_repay`, mapped to 300–900 (600 = 4:1 odds, +50 doubles the odds) and a band.
 5. **Explainer Agent.** It takes the top-2 positive and negative SHAP reasons (|impact| ≥ 0.02, non-missing) in Bangla, adds tips that each cite one knowledge-base source, and writes an LLM summary that is rejected if it names any non-SHAP feature.

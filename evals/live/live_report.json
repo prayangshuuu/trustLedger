@@ -1,331 +1,1143 @@
 {
   "evaluation_name": "live_pipeline_20_users",
+  "run_at": "2026-12-24 15:50 UTC",
+  "provider": "Ollama",
+  "chat_model": "gemma3:12b",
+  "ocr_model": "gemma3:12b",
+  "ocr_backend": "ollama-vision",
   "cohort_size": 20,
   "metrics": {
-    "sms_parsing_f1": 1.0,
-    "sms_amount_accuracy": 1.0,
-    "ocr_field_f1": 1.0,
+    "sms_precision": 1.0,
+    "sms_recall": 1.0,
+    "sms_f1": 1.0,
+    "ocr_field_f1": 0.9556,
+    "ocr_by_field": {
+      "document_type": 1.0,
+      "provider": 1.0,
+      "amount_bdt": 0.8889,
+      "due_date": 1.0,
+      "paid": 0.8889
+    },
     "decision_agreement": 1.0,
-    "decision_agreement_target_met": true,
+    "mean_score_error": 0.0,
+    "max_score_error": 0,
+    "explanations_by_ai": 20,
+    "explanation_drafts_rejected": 3,
     "explanation_guard_violations": 0,
-    "explanation_guard_target_met": true,
-    "total_tokens_spent": 31944,
-    "avg_tokens_per_user": 1597.2,
-    "total_cost_usd": 0.004976,
-    "avg_cost_per_user_usd": 0.000249
+    "ai_calls": 99,
+    "ai_calls_failed": 0,
+    "tokens_per_user": 4633,
+    "deepseek_price_estimate_usd_per_user": 0.001648,
+    "seconds_per_user": 51.4,
+    "feature_mean_abs_error": {
+      "monthly_inflow_bdt": 0.0,
+      "income_volatility": 0.0,
+      "months_on_wallet": 0.0,
+      "txn_per_month": 0.0,
+      "bills_on_time": 0.0,
+      "recharge_regularity": 0.0009,
+      "savings_ratio": 0.0,
+      "sends_money_home": 0.0,
+      "bhorsha_score": 0.0,
+      "loan_to_income": 0.0
+    }
   },
-  "per_feature_mae": {
-    "monthly_inflow_bdt": 0.0,
-    "income_volatility": 0.0,
-    "months_on_wallet": 0.0,
-    "txn_per_month": 0.0,
-    "bills_on_time": 0.0,
-    "recharge_regularity": 0.0,
-    "savings_ratio": 0.0,
-    "sends_money_home": 0.0,
-    "bhorsha_score": 0.0,
-    "loan_to_income": 0.0
+  "targets_met": {
+    "sms_f1 >= 0.9": true,
+    "ocr_field_f1 >= 0.9": true,
+    "decision_agreement >= 0.95": true,
+    "explanation_guard_violations == 0": true
   },
   "users": [
     {
       "user_id": "live_user_01",
       "group": "F_urban",
-      "parsed_transactions": 32,
-      "true_score": 751,
-      "pipeline_score": 751,
-      "score_delta": 0,
+      "sms_style": "bkash",
+      "sms": {
+        "true": 34,
+        "read": 34,
+        "correct": 34
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "DESCO",
+        "amount_bdt": 1650.0,
+        "due_date": "2026-10-22",
+        "paid": null
+      },
+      "score": 757,
+      "true_score": 757,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1746,
-      "cost_usd": 0.00027
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোর বেড়েছে কারণ আপনি বিল সময় মতো পরিশোধ করেন এবং আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ। তবে, ওয়ালেট ব্যবহারের ইতিহাস কম এবং রেমিট্যান্স অনিয়মিত হওয়ায় স্কোর কিছুটা কমে গেছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4437,
+        "completion": 298,
+        "failed": 0
+      },
+      "seconds": 60.4
     },
     {
       "user_id": "live_user_02",
       "group": "M_urban",
-      "parsed_transactions": 60,
-      "true_score": 785,
-      "pipeline_score": 785,
-      "score_delta": 0,
+      "sms_style": "nagad",
+      "sms": {
+        "true": 62,
+        "read": 62,
+        "correct": 62
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": false
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "DPDC",
+        "amount_bdt": 2200.0,
+        "due_date": "2026-10-25",
+        "paid": null
+      },
+      "score": 689,
+      "true_score": 689,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 2834,
-      "cost_usd": 0.000422
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোর বেড়েছে কারণ আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ এবং আপনি নিয়মিত সঞ্চয় করেন। তবে, প্রতি মাসে লেনদেন কম হওয়ার কারণে উন্নতির সুযোগ রয়েছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4413,
+        "completion": 272,
+        "failed": 0
+      },
+      "seconds": 66.1
     },
     {
       "user_id": "live_user_03",
       "group": "F_rural",
-      "parsed_transactions": 24,
-      "true_score": 789,
-      "pipeline_score": 789,
-      "score_delta": 0,
+      "sms_style": "bank",
+      "sms": {
+        "true": 26,
+        "read": 26,
+        "correct": 26
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "BREB",
+        "amount_bdt": 750.0,
+        "due_date": "2026-10-25",
+        "paid": null
+      },
+      "score": 721,
+      "true_score": 721,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1442,
-      "cost_usd": 0.000227
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0061,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "bhorsha_score": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "ভরসা মূল্যায়নে ভালো ফল এবং ঋণের পরিমাণ আয়ের সাথে মানানসই হওয়ায় স্কোর বেড়েছে, তবে বিল পরিশোধে দেরি এবং লেনদেন কম হওয়ার কারণে স্কোর কিছুটা কমেছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4431,
+        "completion": 287,
+        "failed": 0
+      },
+      "seconds": 57.3
     },
     {
       "user_id": "live_user_04",
       "group": "M_rural",
-      "parsed_transactions": 50,
-      "true_score": 774,
-      "pipeline_score": 774,
-      "score_delta": 0,
+      "sms_style": "rocket",
+      "sms": {
+        "true": 52,
+        "read": 52,
+        "correct": 52
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "NESCO",
+        "amount_bdt": 950.0,
+        "due_date": "2026-10-25",
+        "paid": true
+      },
+      "score": 728,
+      "true_score": 728,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 2450,
-      "cost_usd": 0.000368
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোর বেড়েছে কারণ আপনি বিল সময় মতো পরিশোধ করেছেন এবং আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ। তবে, আপনার মাসিক লেনদেন কম হওয়ার কারণে উন্নতির সুযোগ রয়েছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4409,
+        "completion": 287,
+        "failed": 0
+      },
+      "seconds": 54.2
     },
     {
       "user_id": "live_user_05",
       "group": "F_urban",
-      "parsed_transactions": 28,
-      "true_score": 740,
-      "pipeline_score": 740,
-      "score_delta": 0,
+      "sms_style": "bangla",
+      "sms": {
+        "true": 30,
+        "read": 30,
+        "correct": 30
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "DESCO",
+        "amount_bdt": 1400.0,
+        "due_date": "2026-10-22",
+        "paid": null
+      },
+      "score": 645,
+      "true_score": 645,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1594,
-      "cost_usd": 0.000248
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [
+          "mismatched_score_number:643_vs_645"
+        ],
+        "shown_violates_guard": false,
+        "text": "আপনার ট্রাস্টলেজার স্কোর ৬৪৫। ঋণের পরিমাণ আয়ের সাথে মানানসই এবং মাসিক আয় ভালো হওয়ায় স্কোর বেড়েছে, তবে বিল পরিশোধে দেরি এবং সঞ্চয় কম থাকায় স্কোর কিছুটা কমেছে।"
+      },
+      "usage": {
+        "calls": 6,
+        "prompt": 4856,
+        "completion": 340,
+        "failed": 0
+      },
+      "seconds": 72.0
     },
     {
       "user_id": "live_user_06",
       "group": "M_urban",
-      "parsed_transactions": 45,
-      "true_score": 529,
-      "pipeline_score": 529,
-      "score_delta": 0,
+      "sms_style": "bkash",
+      "sms": {
+        "true": 47,
+        "read": 47,
+        "correct": 47
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "Titas",
+        "amount_bdt": 1080.0,
+        "due_date": "2026-10-22",
+        "paid": true
+      },
+      "score": 556,
+      "true_score": 556,
+      "approved": false,
       "true_approved": false,
-      "pipeline_approved": false,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 2258,
-      "cost_usd": 0.000341
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [
+          "mismatched_score_number:506_vs_556"
+        ],
+        "shown_violates_guard": false,
+        "text": "আপনার ট্রাস্টলেজার স্কোর ৫5৬। ঋণের পরিমাণ আয়ের সাথে মানানসই এবং নিয়মিত মোবাইল রিচার্জের কারণে স্কোর বেড়েছে, তবে বিল পরিশোধে দেরি এবং সঞ্চয় কম থাকার কারণে উন্নতির সুযোগ রয়েছে।"
+      },
+      "usage": {
+        "calls": 6,
+        "prompt": 4849,
+        "completion": 346,
+        "failed": 0
+      },
+      "seconds": 98.4
     },
     {
       "user_id": "live_user_07",
       "group": "F_rural",
-      "parsed_transactions": 20,
-      "true_score": 722,
-      "pipeline_score": 722,
-      "score_delta": 0,
+      "sms_style": "nagad",
+      "sms": {
+        "true": 22,
+        "read": 22,
+        "correct": 22
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "BREB",
+        "amount_bdt": 620.0,
+        "due_date": "2026-10-20",
+        "paid": null
+      },
+      "score": 725,
+      "true_score": 725,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1290,
-      "cost_usd": 0.000206
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "bhorsha_score": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোর বেড়েছে কারণ আপনি বিল সময় মতো পরিশোধ করেছেন এবং আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ। তবে, আপনার সঞ্চয় কম এবং ওয়ালেট ব্যবহারের ইতিহাসও কম।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4419,
+        "completion": 274,
+        "failed": 0
+      },
+      "seconds": 78.7
     },
     {
       "user_id": "live_user_08",
       "group": "M_rural",
-      "parsed_transactions": 30,
-      "true_score": 544,
-      "pipeline_score": 544,
-      "score_delta": 0,
-      "true_approved": false,
-      "pipeline_approved": false,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1682,
-      "cost_usd": 0.000261
+      "sms_style": "bank",
+      "sms": {
+        "true": 32,
+        "read": 32,
+        "correct": 32
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "BREB",
+        "amount_bdt": 800.0,
+        "due_date": "2026-10-25",
+        "paid": true
+      },
+      "score": 569,
+      "true_score": 569,
+      "approved": true,
+      "true_approved": true,
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.003,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোরটি ৫৬৯ এর কাছাকাছি। ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ এবং নিয়মিত মোবাইল রিচার্জের কারণে স্কোর বেড়েছে, তবে বিল পরিশোধে দেরি এবং সঞ্চয় কম থাকার কারণে উন্নতির সুযোগ রয়েছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4426,
+        "completion": 297,
+        "failed": 0
+      },
+      "seconds": 55.4
     },
     {
       "user_id": "live_user_09",
       "group": "F_urban",
-      "parsed_transactions": 44,
-      "true_score": 735,
-      "pipeline_score": 735,
-      "score_delta": 0,
+      "sms_style": "rocket",
+      "sms": {
+        "true": 46,
+        "read": 46,
+        "correct": 46
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "WASA",
+        "amount_bdt": 950.0,
+        "due_date": "2026-10-25",
+        "paid": null
+      },
+      "score": 701,
+      "true_score": 701,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 2202,
-      "cost_usd": 0.000333
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোর বেড়েছে কারণ আপনি বিল সময় মতো পরিশোধ করেছেন এবং আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ। তবে, সঞ্চয় কম হওয়া এবং রেমিট্যান্স অনিয়মিত হওয়ার কারণে স্কোর কিছুটা কমে গেছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4427,
+        "completion": 296,
+        "failed": 0
+      },
+      "seconds": 45.7
     },
     {
       "user_id": "live_user_10",
       "group": "M_urban",
-      "parsed_transactions": 35,
-      "true_score": 749,
-      "pipeline_score": 749,
-      "score_delta": 0,
+      "sms_style": "bangla",
+      "sms": {
+        "true": 37,
+        "read": 37,
+        "correct": 37
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "DPDC",
+        "amount_bdt": 1750.0,
+        "due_date": "2026-10-22",
+        "paid": true
+      },
+      "score": 750,
+      "true_score": 750,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1874,
-      "cost_usd": 0.000288
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোর বেড়েছে কারণ আপনি বিল সময় মতো পরিশোধ করেছেন এবং আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ। তবে, সঞ্চয় কম হওয়া এবং ওয়ালেট ব্যবহারের ইতিহাস কম থাকার কারণে স্কোর কিছুটা কমে গেছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4422,
+        "completion": 294,
+        "failed": 0
+      },
+      "seconds": 41.9
     },
     {
       "user_id": "live_user_11",
       "group": "F_rural",
-      "parsed_transactions": 4,
+      "sms_style": "bkash",
+      "sms": {
+        "true": 6,
+        "read": 6,
+        "correct": 6
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "score": 649,
       "true_score": 649,
-      "pipeline_score": 649,
-      "score_delta": 0,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 694,
-      "cost_usd": 0.000122
+      "feature_error": {
+        "bhorsha_score": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোর ৬৪৯, কারণ ভরসা মূল্যায়নে আপনার ভালো ফল হয়েছে। এই ভালো ফল আপনার স্কোর বৃদ্ধিতে সাহায্য করেছে।"
+      },
+      "usage": {
+        "calls": 3,
+        "prompt": 2999,
+        "completion": 167,
+        "failed": 0
+      },
+      "seconds": 18.5
     },
     {
       "user_id": "live_user_12",
       "group": "M_rural",
-      "parsed_transactions": 4,
+      "sms_style": "nagad",
+      "sms": {
+        "true": 6,
+        "read": 6,
+        "correct": 6
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "score": 637,
       "true_score": 637,
-      "pipeline_score": 637,
-      "score_delta": 0,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 694,
-      "cost_usd": 0.000122
+      "feature_error": {
+        "bhorsha_score": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার ট্রাস্টলেজার স্কোর ৬৩৭। স্কোরটি ভালো হয়েছে কারণ ভরসা মূল্যায়নে আপনার ফল ভালো।"
+      },
+      "usage": {
+        "calls": 3,
+        "prompt": 2995,
+        "completion": 162,
+        "failed": 0
+      },
+      "seconds": 18.3
     },
     {
       "user_id": "live_user_13",
       "group": "F_urban",
-      "parsed_transactions": 16,
-      "true_score": 764,
-      "pipeline_score": 764,
-      "score_delta": 0,
+      "sms_style": "bank",
+      "sms": {
+        "true": 18,
+        "read": 18,
+        "correct": 18
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "DESCO",
+        "amount_bdt": 1100.0,
+        "due_date": "2026-10-25",
+        "paid": null
+      },
+      "score": 699,
+      "true_score": 699,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1138,
-      "cost_usd": 0.000185
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0072,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "bhorsha_score": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "ভরসা মূল্যায়নে ভালো ফল এবং ঋণের পরিমাণ আয়ের সাথে মানানসই হওয়ায় স্কোর বেড়েছে, তবে সঞ্চয় কম এবং লেনদেন কম হওয়ার কারণে স্কোর কিছুটা কমে গেছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4426,
+        "completion": 289,
+        "failed": 0
+      },
+      "seconds": 40.5
     },
     {
       "user_id": "live_user_14",
       "group": "M_urban",
-      "parsed_transactions": 20,
-      "true_score": 756,
-      "pipeline_score": 756,
-      "score_delta": 0,
+      "sms_style": "rocket",
+      "sms": {
+        "true": 22,
+        "read": 22,
+        "correct": 22
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": false,
+        "due_date": true,
+        "paid": false
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "DPDC",
+        "amount_bdt": 61900.0,
+        "due_date": "2026-10-22",
+        "paid": null
+      },
+      "score": 764,
+      "true_score": 764,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1298,
-      "cost_usd": 0.000207
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "bhorsha_score": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোর বেড়েছে কারণ আপনি বিল সময় মতো পরিশোধ করেছেন এবং আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ। তবে, আপনার সঞ্চয় কম এবং ওয়ালেট ব্যবহারের ইতিহাসও কম হওয়ার কারণে স্কোর কিছুটা কমে গেছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4439,
+        "completion": 302,
+        "failed": 0
+      },
+      "seconds": 44.1
     },
     {
       "user_id": "live_user_15",
       "group": "F_rural",
-      "parsed_transactions": 20,
-      "true_score": 775,
-      "pipeline_score": 775,
-      "score_delta": 0,
+      "sms_style": "bangla",
+      "sms": {
+        "true": 22,
+        "read": 22,
+        "correct": 22
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "BREB",
+        "amount_bdt": 550.0,
+        "due_date": "2026-10-22",
+        "paid": null
+      },
+      "score": 706,
+      "true_score": 706,
+      "approved": true,
       "true_approved": true,
-      "pipeline_approved": true,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1290,
-      "cost_usd": 0.000206
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "bhorsha_score": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "ভরসা মূল্যায়নে ভালো ফল এবং ঋণের পরিমাণ আয়ের সাথে মানানসই হওয়ায় স্কোর বেড়েছে, তবে বিল পরিশোধে দেরি এবং লেনদেন কম হওয়ার কারণে উন্নতির সুযোগ রয়েছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4433,
+        "completion": 286,
+        "failed": 0
+      },
+      "seconds": 44.5
     },
     {
       "user_id": "live_user_16",
       "group": "M_rural",
-      "parsed_transactions": 18,
-      "true_score": 484,
-      "pipeline_score": 484,
-      "score_delta": 0,
+      "sms_style": "bkash",
+      "sms": {
+        "true": 20,
+        "read": 20,
+        "correct": 20
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "BREB",
+        "amount_bdt": 750.0,
+        "due_date": "2026-10-22",
+        "paid": true
+      },
+      "score": 485,
+      "true_score": 485,
+      "approved": false,
       "true_approved": false,
-      "pipeline_approved": false,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1250,
-      "cost_usd": 0.0002
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "bhorsha_score": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোরটি ৪৮৫ এর কাছাকাছি। কারণ আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ এবং আপনি নিয়মিত মোবাইল রিচার্জ করেন, তবে বিল পরিশোধে কিছুটা দেরি এবং সঞ্চয় কম হওয়ার কারণে স্কোরটি প্রভাবিত হয়েছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4413,
+        "completion": 296,
+        "failed": 0
+      },
+      "seconds": 42.3
     },
     {
       "user_id": "live_user_17",
       "group": "F_rural",
-      "parsed_transactions": 15,
-      "true_score": 493,
-      "pipeline_score": 493,
-      "score_delta": 0,
+      "sms_style": "nagad",
+      "sms": {
+        "true": 17,
+        "read": 17,
+        "correct": 17
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": false,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "BREB",
+        "amount_bdt": 714.0,
+        "due_date": "2026-10-20",
+        "paid": null
+      },
+      "score": 481,
+      "true_score": 481,
+      "approved": false,
       "true_approved": false,
-      "pipeline_approved": false,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1130,
-      "cost_usd": 0.000183
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "bhorsha_score": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোরটি ৪8১ এর কাছাকাছি; কারণ আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ এবং আপনি নিয়মিত মোবাইল রিচার্জ করেন, তবে বিল পরিশোধে কিছুটা দেরি এবং সঞ্চয় কম হওয়ার কারণে স্কোর কমে গেছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4431,
+        "completion": 299,
+        "failed": 0
+      },
+      "seconds": 42.0
     },
     {
       "user_id": "live_user_18",
       "group": "M_urban",
-      "parsed_transactions": 28,
-      "true_score": 496,
-      "pipeline_score": 496,
-      "score_delta": 0,
-      "true_approved": false,
-      "pipeline_approved": false,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1650,
-      "cost_usd": 0.000256
+      "sms_style": "bank",
+      "sms": {
+        "true": 30,
+        "read": 30,
+        "correct": 30
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "Titas",
+        "amount_bdt": 1080.0,
+        "due_date": "2026-10-20",
+        "paid": true
+      },
+      "score": 578,
+      "true_score": 578,
+      "approved": true,
+      "true_approved": true,
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0008,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোরটি ৫੭৮ এর কাছাকাছি। কারণ আপনার ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ এবং আপনি নিয়মিত মোবাইল রিচার্জ করেন, তবে বিল পরিশোধে দেরি হওয়া ও সঞ্চয় কম থাকার কারণে স্কোরটি প্রভাবিত হয়েছে।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4447,
+        "completion": 299,
+        "failed": 0
+      },
+      "seconds": 44.1
     },
     {
       "user_id": "live_user_19",
       "group": "F_urban",
-      "parsed_transactions": 32,
-      "true_score": 526,
-      "pipeline_score": 526,
-      "score_delta": 0,
+      "sms_style": "rocket",
+      "sms": {
+        "true": 34,
+        "read": 34,
+        "correct": 34
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "DESCO",
+        "amount_bdt": 1350.0,
+        "due_date": "2026-10-20",
+        "paid": null
+      },
+      "score": 536,
+      "true_score": 536,
+      "approved": false,
       "true_approved": false,
-      "pipeline_approved": false,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1746,
-      "cost_usd": 0.00027
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "bhorsha_score": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [
+          "mismatched_score_number:506_vs_536"
+        ],
+        "shown_violates_guard": false,
+        "text": "আপনার ট্রাস্টলেজার স্কোর ৫৩৬। ঋণের পরিমাণ আয়ের সাথে মানানসই এবং আয় স্থিতিশীল থাকার কারণে স্কোর বেড়েছে, তবে বিল পরিশোধে দেরি এবং সঞ্চয় কম থাকার কারণে স্কোর কমে গেছে।"
+      },
+      "usage": {
+        "calls": 6,
+        "prompt": 4842,
+        "completion": 347,
+        "failed": 0
+      },
+      "seconds": 56.4
     },
     {
       "user_id": "live_user_20",
       "group": "M_rural",
-      "parsed_transactions": 30,
-      "true_score": 508,
-      "pipeline_score": 508,
-      "score_delta": 0,
-      "true_approved": false,
-      "pipeline_approved": false,
-      "decision_agreed": true,
-      "data_quality_confidence": 0.98,
-      "data_quality_flags": [],
-      "tokens_estimated": 1682,
-      "cost_usd": 0.000261
+      "sms_style": "bangla",
+      "sms": {
+        "true": 32,
+        "read": 32,
+        "correct": 32
+      },
+      "sms_errors": {
+        "missed": [],
+        "wrong": []
+      },
+      "bill": {
+        "document_type": true,
+        "provider": true,
+        "amount_bdt": true,
+        "due_date": true,
+        "paid": true
+      },
+      "bill_read": {
+        "document_type": "utility_bill",
+        "provider": "BREB",
+        "amount_bdt": 820.0,
+        "due_date": "2026-10-22",
+        "paid": true
+      },
+      "score": 559,
+      "true_score": 559,
+      "approved": true,
+      "true_approved": true,
+      "feature_error": {
+        "monthly_inflow_bdt": 0.0,
+        "income_volatility": 0.0,
+        "months_on_wallet": 0.0,
+        "txn_per_month": 0.0,
+        "bills_on_time": 0.0,
+        "recharge_regularity": 0.0,
+        "savings_ratio": 0.0,
+        "sends_money_home": 0.0,
+        "loan_to_income": 0.0
+      },
+      "explanation": {
+        "source": "llm",
+        "drafts_rejected": [],
+        "shown_violates_guard": false,
+        "text": "আপনার স্কোরটি এমন কারণ যে ঋণের পরিমাণ আয়ের সাথে সঙ্গতিপূর্ণ এবং আপনি নিয়মিত মোবাইল রিচার্জ করেন, তবে বিল পরিশোধে দেরি হওয়া ও সঞ্চয় কম থাকা একটি উদ্বেগের বিষয়।"
+      },
+      "usage": {
+        "calls": 5,
+        "prompt": 4418,
+        "completion": 290,
+        "failed": 0
+      },
+      "seconds": 48.1
     }
   ]
 }

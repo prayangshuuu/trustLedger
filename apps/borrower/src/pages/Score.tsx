@@ -12,17 +12,16 @@ export default function Score() {
     <TLScaffold
       state={s}
       title={s.t("your_score")}
-      bodyClass="body-center"
+      intro={s.t("score_intro")}
       bottom={
         <button className="btn btn-filled" data-testid="see_reasons" onClick={() => navigate("/reasons")}>
           {s.t("why")}
         </button>
       }
     >
-      <div data-testid="band_chip">
-        <ScoreMeter score={d.score as number} label={s.t(`band_${band}`)} color={bandColor(band)} />
+      <div className="result-panel" data-testid="band_chip">
+        <ScoreMeter score={d.score as number} label={s.t(`band_${band}`)} lang={s.lang} color={bandColor(band)} />
       </div>
-      <div className="muted mt-sm">300 — 900</div>
     </TLScaffold>
   );
 }

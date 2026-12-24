@@ -1,9 +1,8 @@
 // App-wide state (language, borrower identity, latest decision, loan). Port of state/app_state.dart.
 //
-// The bearer token lives only in memory. The tab keeps the (pseudonymous) user id in sessionStorage
-// so a reload can open a new session; nothing sensitive is written to browser storage.
+// The borrower session is retained for this browser tab. Uploaded records stay in memory.
 import { useEffect, useReducer } from "react";
-import { ApiClient, Json, TrustLedgerApi } from "./api";
+import { ApiClient, ApiException, Credentials, Json, Profile, TrustLedgerApi } from "./api";
 import { Lang, tr } from "./l10n";
 
 const apiBaseEnv = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -16,6 +15,8 @@ const kUser = "tl.user";
 const kPersona = "tl.persona";
 const kAmount = "tl.amount";
 const kLang = "tl.lang";
+const kToken = "tl.session";
+const kDraft = "tl.draft";
 
 export function sessionGet(key: string): string | null {
   try {
@@ -45,15 +46,22 @@ export class AppState {
   lastDocument: Json | null = null;
   extractedTransactions: Json[] = [];
   extractedBills: Json[] = [];
+  farm: Json | null = null; // POST /farm/assess response
   lastDataQuality: Json | null = null;
   result: Json | null = null; // POST /apply response (or a restored equivalent)
   loan: Json | null = null;
   amount = 15000;
+  draftId: string | null = null;
+  demoEnabled = false;
+  demoLogins = false;
+  aiAvailable = false;
+  bhorshaAvailable = false;
+  ocrAvailable = false;
 
   private listeners = new Set<() => void>();
 
   constructor(api?: TrustLedgerApi) {
-    this.api = api ?? new TrustLedgerApi(new ApiClient(resolveApiBase(), apiKey));
+    this.api = api ?? new TrustLedgerApi(new ApiClient(resolveApiBase()));
   }
 
   subscribe(fn: () => void) {
@@ -80,10 +88,12 @@ export class AppState {
   private resetData() {
     this.result = null;
     this.loan = null;
+    this.draftId = null;
     this.sms = [];
     this.lastDocument = null;
     this.extractedTransactions = [];
     this.extractedBills = [];
+    this.farm = null;
     this.lastDataQuality = null;
   }
 
@@ -98,16 +108,32 @@ export class AppState {
     await this.refreshProfile();
   }
 
-  async startRealSession(opts: { phone?: string; gender?: string; region?: string; division?: string } = {}) {
-    const { gender = "F", region = "urban" } = opts;
-    const resp = await this.api.registerUser({ ...opts, gender, region });
-    this.userId = resp.user_id;
+  async enterAccount(mode: "login" | "register", values: Credentials | (Credentials & Profile)) {
+    await this.openSession(await this.api.borrowerAccount(mode, values));
+  }
+
+  async enterDemo(persona: string) {
+    await this.openSession(await this.api.demoLogin(persona));
+  }
+
+  private async openSession(userId: string) {
+    this.userId = userId;
     this.personaKey = "real_user";
-    this.group = `${gender}_${region}`;
+    this.group = null;
     this.amount = 15000;
     this.resetData();
     this.persist();
-    await this.refreshProfile();
+    const me = await this.refreshProfile();
+    if (me.latest_decision) await this.restoreDecision(me.latest_decision);
+    this.notify();
+  }
+
+  startApplication(amount: number, id: string) {
+    this.amount = amount;
+    this.resetData();
+    this.draftId = id;
+    this.persist();
+    this.notify();
   }
 
   async confirmAndExtract() {
@@ -120,42 +146,58 @@ export class AppState {
   private persist() {
     sessionSet(kUser, this.userId);
     sessionSet(kPersona, this.personaKey);
+    sessionSet(kDraft, this.draftId);
+    sessionSet(kToken, this.userId ? this.api.client.token : null);
     sessionSet(kAmount, this.userId == null ? null : String(this.amount));
   }
 
-  /** After a browser reload: open a fresh session for the same user and reload their state. */
+  /** Restore the current tab and reload the borrower profile from the API. */
   async restore() {
     const lang = sessionGet(kLang);
     if (lang === "bn" || lang === "en") this.lang = lang;
     document.documentElement.lang = this.lang;
+    const config = await this.api.config().catch(() => null);
+    this.demoEnabled = config?.demo_mode ?? false;
+    this.demoLogins = config?.demo_logins ?? false;
+    this.aiAvailable = config?.ai_available ?? false;
+    this.bhorshaAvailable = config?.bhorsha_available ?? false;
+    this.ocrAvailable = config?.ocr_available ?? false;
+    if (this.demoEnabled) this.api.client.apiKey = apiKey;
     const saved = sessionGet(kUser);
     if (saved == null) return;
     try {
       this.userId = saved;
       this.personaKey = sessionGet(kPersona);
+      this.draftId = sessionGet(kDraft);
       const amt = Number.parseFloat(sessionGet(kAmount) ?? "");
       if (!Number.isNaN(amt)) this.amount = amt;
-      await this.api.startSession(saved);
+      const token = sessionGet(kToken);
+      if (token) this.api.client.token = token;
+      else if (this.demoEnabled && this.personaKey !== "real_user") await this.api.startSession(saved);
+      else {
+        this.signOut();
+        return;
+      }
       const me = await this.refreshProfile();
-      if (me.latest_decision) await this.restoreDecision(me.latest_decision);
-    } catch {
-      this.userId = null;
-      this.api.client.token = null;
-      this.persist();
+      if (me.latest_decision && !this.draftId) await this.restoreDecision(me.latest_decision);
+    } catch (error) {
+      if (error instanceof ApiException && [401, 403, 404].includes(error.status ?? 0)) this.signOut();
     }
     this.notify();
   }
 
-  private async restoreDecision(latest: Json) {
+  async restoreDecision(latest: Json) {
     const explain = await this.api.explain(latest.decision_id);
     const status: string = latest.status ?? (latest.approved === true ? "approved" : "rejected");
     this.result = {
       status: status === "disbursed" || status === "repaid" ? "approved" : status,
       trace: [],
-      summary_bn: null,
-      grounded_tips: (explain.tips as string[]).map((tip) => ({ feature: "", text: tip, source: null })),
-      decision: { ...latest, reasons: explain.reasons, good: explain.good, bad: explain.bad, tips: explain.tips },
+      summary_bn: explain.summary_bn ?? null,
+      grounded_tips: explain.grounded_tips?.length ? explain.grounded_tips : (explain.tips as string[]).map((tip) => ({ feature: "", text: tip, source: null })),
+      decision: { ...latest, band: explain.band, reasons: explain.reasons, good: explain.good, bad: explain.bad, tips: explain.tips },
     };
+    this.loan = null;
+    if (typeof latest.amount_bdt === "number") this.amount = latest.amount_bdt;
     if (latest.application_id != null && (status === "disbursed" || status === "repaid")) await this.refreshLoan();
   }
 
@@ -174,7 +216,12 @@ export class AppState {
   }
 
   async runApply() {
-    this.result = await this.api.apply(this.userId!, this.amount, this.sms.length ? this.sms : null);
+    const demoSms = this.personaKey !== "real_user" && this.sms.length ? this.sms : null;
+    this.result = await this.api.apply(this.userId!, this.amount, demoSms, this.draftId);
+    if (this.decision) {
+      this.draftId = null;
+      this.persist();
+    }
     this.notify();
     return this.result;
   }
@@ -196,12 +243,8 @@ export class AppState {
   signOut() {
     this.userId = null;
     this.personaKey = null;
-    this.result = null;
-    this.loan = null;
+    this.resetData();
     this.consents = new Set();
-    this.extractedTransactions = [];
-    this.extractedBills = [];
-    this.lastDataQuality = null;
     this.api.client.token = null;
     this.persist();
     this.notify();

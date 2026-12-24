@@ -27,7 +27,7 @@ async function run(name) {
     await page.waitForURL(HOME);
     ok("deep link without a session redirects home");
     await tid("lang_toggle").click();
-    await page.getByText("Use my own data").waitFor();
+    await page.getByText("Try a demo", { exact: true }).waitFor();
     await tid("lang_toggle").click();
     ok("language toggle");
 

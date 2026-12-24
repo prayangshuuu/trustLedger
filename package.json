@@ -1,11 +1,11 @@
 {
   "name": "trustledger",
   "private": true,
-  "description": "Heroku build entry: the Node buildpack builds the lender dashboard, which the FastAPI app serves at /.",
+  "description": "Heroku build entry for the borrower and staff web apps served by FastAPI.",
   "engines": {
     "node": "20.x"
   },
   "scripts": {
-    "heroku-postbuild": "npm --prefix apps/dashboard ci --include=dev && npm --prefix apps/dashboard run build && rm -rf apps/dashboard/node_modules"
+    "heroku-postbuild": "npm --prefix apps/dashboard ci --include=dev && npm --prefix apps/dashboard run build && npm --prefix apps/borrower ci --include=dev && npm --prefix apps/borrower run build && rm -rf apps/dashboard/node_modules apps/borrower/node_modules"
   }
 }

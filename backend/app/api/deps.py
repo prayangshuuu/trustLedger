@@ -18,7 +18,7 @@ def verify_api_key(
     settings = get_settings()
     configured_keys = [k.strip() for k in settings.API_KEYS.split(",") if k.strip()]
 
-    if not configured_keys:
+    if not configured_keys and settings.DEMO_MODE:
         # Development mode without mandatory API key restrictions
         return x_api_key
 
@@ -55,8 +55,6 @@ def authorize_user_access(
             return
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Session token does not match this user")
     verify_api_key(x_api_key)
-    if not x_api_key and get_settings().API_KEYS.strip():
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session token or X-API-Key required")
 
 
 # Type aliases for clean router signatures

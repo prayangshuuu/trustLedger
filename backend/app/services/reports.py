@@ -6,9 +6,14 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.fairness import audit
+from app.core.fairness import audit, division_gap
 from app.db.models import AuditLog, DecisionRecord, Repayment, User
-from app.schemas.fairness import FairnessReportResponse, GroupFairnessMetrics, InclusionLiftResponse
+from app.schemas.fairness import (
+    DivisionMetrics,
+    FairnessReportResponse,
+    GroupFairnessMetrics,
+    InclusionLiftResponse,
+)
 
 BANK_RULE = "has_bank_account == 1 AND (has_salary_slip == 1 OR monthly_inflow_bdt >= 25000)"
 BANK_INFLOW_MIN = 25000.0
@@ -61,6 +66,16 @@ def fairness_report(db: Session, since: datetime | None = None) -> FairnessRepor
     ]
     result = audit(rows)
 
+    divisions = {
+        user_id: division for user_id, division in db.execute(select(User.id, User.division))
+    }
+    counts: dict[str, tuple[int, int]] = {}
+    for d in decisions:
+        if d.user_id in divisions:
+            approvals, n = counts.get(divisions[d.user_id], (0, 0))
+            counts[divisions[d.user_id]] = (approvals + int(d.approved), n + 1)
+    gap, division_ok = division_gap(counts)
+
     def r4(v: float | None) -> float | None:
         return round(v, 4) if v is not None else None
 
@@ -81,7 +96,13 @@ def fairness_report(db: Session, since: datetime | None = None) -> FairnessRepor
         tpr_gap=r4(result.tpr_gap),
         fpr_gap=r4(result.fpr_gap),
         equalized_odds_gap=r4(result.equalized_odds_gap),
-        fairness_ok=result.fairness_ok,
+        by_division=[
+            DivisionMetrics(division=name, count=n, approval_rate=round(a / n, 4))
+            for name, (a, n) in sorted(counts.items())
+        ],
+        division_gap=round(gap, 4),
+        division_ok=division_ok,
+        fairness_ok=result.fairness_ok and division_ok,
     )
 
 

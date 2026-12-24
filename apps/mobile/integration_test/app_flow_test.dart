@@ -69,6 +69,9 @@ void main() {
     final state = AppState();
     await state.api.resetDemo();
     await tester.pumpWidget(TrustLedgerApp(state: state));
+    if (find.byKey(const Key('try_demo_switch')).evaluate().isNotEmpty) {
+      await tapKey(tester, 'try_demo_switch');
+    }
     await tapKey(tester, 'persona_newcomer');
     await tapKey(tester, 'consent_bhorsha');
     await tapKey(tester, 'consent_continue');

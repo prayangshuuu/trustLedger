@@ -3,14 +3,21 @@
 import logging
 
 from fastapi import APIRouter, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 
-from app.api.deps import ApiKeyAuth, DbSession
-from app.core.validation import compute_feature_hash, validate_features_before_scoring
+from app.api.deps import DbSession, authorize_user_access
+from app.config import get_settings
+from app.core.validation import (
+    DataQualityBlock,
+    compute_feature_hash,
+    validate_features_before_scoring,
+)
 from app.db.models import FeatureSnapshot, User
+from app.llm.client import ai_available
 from app.parsers.features import extract_features
 from app.parsers.sms import (
-    extract_messages_from_export,
+    extract_records,
     parse_sms_batch,
 )
 from app.privacy.consent import ConsentMissingError, has_consent
@@ -21,6 +28,8 @@ from app.schemas.upload import (
 )
 
 logger = logging.getLogger("trustledger.upload")
+
+from app.portal_auth import AuthHeader, KeyHeader
 
 router = APIRouter(prefix="/upload", tags=["Real User Upload"])
 
@@ -35,7 +44,6 @@ MAX_SMS_FILE_BYTES = 10_000_000  # 10 MB limit
 async def upload_sms(
     request: Request,
     db: DbSession,
-    _api_key: ApiKeyAuth = None,
 ) -> UploadSmsResponse:
     """Ingest SMS export or pasted text, redact PII, and extract transactions in memory for review.
 
@@ -68,6 +76,9 @@ async def upload_sms(
             detail="Missing required field 'user_id'.",
         )
 
+    authorize_user_access(
+        user_id, request.headers.get("authorization"), request.headers.get("x-api-key")
+    )
     user = db.scalars(select(User).where(User.id == user_id)).first()
     if not user:
         raise HTTPException(
@@ -97,15 +108,24 @@ async def upload_sms(
             detail="Please provide an SMS export file (.txt, .csv, .xml) or paste SMS text.",
         )
 
-    messages = extract_messages_from_export(content, filename=filename)
-    if not messages:
+    records = extract_records(content, filename=filename)
+    if not records:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No valid SMS messages found in the uploaded content.",
         )
 
     # In-memory parsing only - raw messages are never persisted
-    transactions = parse_sms_batch(messages, use_llm_fallback=True)
+    # Model calls take seconds, so they run off the event loop
+    use_ai = get_settings().DEMO_MODE or await run_in_threadpool(ai_available)
+    transactions = await run_in_threadpool(
+        parse_sms_batch,
+        [r.body for r in records],
+        use_llm_fallback=use_ai,
+        received_at=[r.received_at for r in records],
+    )
+    if not transactions:
+        raise HTTPException(422, "No supported transactions were found in this export")
 
     months_covered = 0.0
     if len(transactions) >= 2:
@@ -117,7 +137,7 @@ async def upload_sms(
 
     return UploadSmsResponse(
         transactions=transactions,
-        total_messages_parsed=len(messages),
+        total_messages_parsed=len(records),
         low_confidence_count=low_confidence_count,
         months_covered=months_covered,
     )
@@ -131,15 +151,36 @@ async def upload_sms(
 def confirm_upload(
     payload: ConfirmUploadRequest,
     db: DbSession,
-    _api_key: ApiKeyAuth = None,
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
 ) -> ConfirmUploadResponse:
     """Validate user-reviewed transactions and documents, extract credit features, and store snapshot."""
+    authorize_user_access(payload.user_id, authorization, x_api_key)
     user = db.scalars(select(User).where(User.id == payload.user_id)).first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Applicant user '{payload.user_id}' not found.",
         )
+
+    if (
+        payload.transactions
+        and not has_consent(db, user.id, "sms")
+        and not has_consent(db, user.id, "financial_sms")
+    ):
+        raise ConsentMissingError("Transaction consent is required")
+    if payload.bill_records and not (
+        has_consent(db, user.id, "bills") or has_consent(db, user.id, "ocr")
+    ):
+        raise ConsentMissingError("Bill consent is required")
+    if not payload.transactions and not payload.bill_records:
+        raise HTTPException(422, "Add a transaction or bill before confirming")
+
+    previous = db.scalars(
+        select(FeatureSnapshot)
+        .where(FeatureSnapshot.user_id == user.id)
+        .order_by(FeatureSnapshot.created_at.desc())
+    ).first()
 
     # Extract features from confirmed data
     txs = payload.transactions
@@ -150,7 +191,28 @@ def confirm_upload(
         requested_amount_bdt=payload.requested_amount_bdt,
         default_due_day=payload.default_due_day,
         ocr_bills=bills,
+        farm=((previous.insights if previous else None) or {}).get("farm")
+        if has_consent(db, user.id, "farm")
+        else None,
     )
+    if previous:  # new records do not undo a finished interview
+        extraction.features["bhorsha_score"] = previous.features.get("bhorsha_score")
+    if all(value is None for value in extraction.features.values()):
+        # e.g. only a shop receipt, or an unpaid bill that is not due yet: nothing to score
+        return ConfirmUploadResponse(
+            features=extraction.features,
+            data_quality=DataQualityBlock(
+                sources_used=["documents"],
+                flags=["no_usable_features"],
+                confidence=0.5,
+                notes_bn=["এই তথ্য থেকে স্কোর হিসাব করা যায়নি, ভরসা মূল্যায়ন প্রয়োজন।"],
+            ),
+            feature_hash=compute_feature_hash(extraction.features),
+            needs_bhorsha=True,
+            months_on_wallet=extraction.months_on_wallet,
+            can_apply=False,
+            validation_flags=["no_usable_features"],
+        )
 
     # Run AI output validator (range check, OOD check, sufficiency, cross-checks)
     tx_dicts = [t.model_dump() for t in txs]
@@ -173,6 +235,7 @@ def confirm_upload(
     snapshot = FeatureSnapshot(
         user_id=user.id,
         features=val_result.cleaned_features,
+        insights=extraction.insights,
         source_summary=source_summary[:255],
     )
     db.add(snapshot)
@@ -189,4 +252,5 @@ def confirm_upload(
         months_on_wallet=extraction.months_on_wallet,
         can_apply=can_apply,
         validation_flags=val_result.flags,
+        business=extraction.insights["business"],
     )

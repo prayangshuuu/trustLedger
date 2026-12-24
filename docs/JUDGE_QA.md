@@ -16,21 +16,23 @@ It is a correction for unequal historical access, applied transparently and audi
 unchanged (0.694 → 0.691). The thresholds are in `models/trustledger_meta.json`, and every decision logs the threshold it used.
 
 **4. What about privacy? You read people's SMS.**
-In production SMS are parsed on the phone and only 10 numbers leave it. Consent is per source and can be revoked, and
+The messages a borrower chooses to upload are read once in server memory, turned into 10 numbers and discarded;
+raw text is never stored. Parsing on the phone itself is planned, not built. Consent is per source and can be revoked, and
 "delete my data" erases everything, including stored images. Bill photos are encrypted and expire after 30 days. Presidio
 redacts phone numbers and IDs before any LLM call, and logs are scrubbed. See `docs/privacy.md`.
 
 **5. How do people without any phone history get a score?**
-Bhorsha: a 10–12 question Bangla conversation about planning, saving, risk and emergencies, scored against
+Bhorsha: a 14-question Bangla conversation about planning, saving, risk, emergencies and running a small business, scored against
 rubrics. Paired questions catch inconsistency, and copy-paste, identical or rushed answers are flagged.
 
 **6. Why should a borrower trust the score? Can they understand it?**
 Every score shows the two strongest positive and negative SHAP factors in Bangla, plus tips that cite their source.
 The LLM summary is rejected if it mentions anything that is not in the SHAP output.
 
-**7. Why DeepSeek?**
-DeepSeek's API is low-cost and OpenAI-compatible. DeepSeek-OCR is open-weights, so bills and khata photos can be read on
-infrastructure we control. All calls go through one `LLMClient`, so the provider can be swapped, and everything runs offline in mock mode.
+**7. Which AI models do you use?**
+Today it runs on Gemma 3 12B, an open-weights model on our own machine, for Bangla text and bill photos, so borrower data does not
+go to an AI vendor. All calls go through one `LLMClient`, and setting a DeepSeek key switches text to DeepSeek without code changes.
+We have not yet run DeepSeek live. A mock mode exists only for tests and the offline demo.
 The score itself is XGBoost, not an LLM.
 
 **8. What is the business model?**
@@ -40,16 +42,16 @@ Value for lenders: about 5× more approvable applicants than a bank-account rule
 **9. How does it scale?**
 The API is stateless (Heroku dynos / containers), Postgres + pgvector, and scoring takes milliseconds. Temporal holds loan state durably,
 and Airflow runs batch audits. Federated learning (Flower, DP-FedAvg) lets several lenders improve the model without pooling
-raw data: AUC 0.7555 vs 0.7644 central.
+raw data: AUC 0.759 vs 0.7644 central, with a privacy budget of ε = 1 per borrower. It also gives a second opinion on each application.
 
 **10. What about Bangladesh Bank regulation?**
 The design follows the principles in digital-lending and MFS rules: explicit consent, explainable decline reasons
-in Bangla, non-discrimination monitoring and data deletion. The knowledge base holds team summaries of the circulars,
-which must be checked against the official PDFs. Production use needs a licensed lending partner.
+in Bangla, non-discrimination monitoring and data deletion. We have not verified these against
+the official circulars: the knowledge base holds summaries of news reports, labelled as such. Production use needs a licensed lending partner.
 
 **11. How accurate is the model, and how do you know it stays accurate?**
 AUC 0.764, KS 0.390, Brier 0.168, ECE 0.006 on held-out data. A nightly PSI drift check compares live features with
-training distributions. `evals/run_all.py` enforces 8 quality gates in CI.
+training distributions. `evals/run_all.py` enforces 11 quality gates in CI.
 
 **12. What if the model is wrong about someone?**
 Cases within 0.03 of the threshold go to human review, not auto-decline. Declines come with concrete tips, small first
@@ -64,5 +66,7 @@ REST with API keys, or MCP (`score_user`, `explain_score`, `fairness_audit`, `ge
 or authenticated streamable HTTP.
 
 **15. What is not finished?**
-Being honest: production training data, live DeepSeek keys and real bill-photo accuracy, OTP sign-up, and a regulator-approved
-lending partner. Everything else (agents, app, dashboard, workflows, federated learning, evals, privacy controls) runs end to end today.
+Being honest: production training data, accuracy on real phone photos of bills (we measured rendered ones), OTP sign-up, real
+disbursement and collection, and a regulator-approved
+lending partner. The agents, web app, dashboard, live AI and evals run end to end today. Federated learning runs as a simulation,
+and the Airflow jobs are tested but not scheduled anywhere.

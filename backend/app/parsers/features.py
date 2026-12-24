@@ -6,7 +6,7 @@ bhorsha handoff policy, and clips derived metrics against empirical training dis
 
 import json
 from collections import defaultdict
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +14,8 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from app.core.features import FEATURE_NAMES
-from app.parsers.sms import Transaction
+from app.parsers.business import apply_declared_income, business_health
+from app.parsers.sms import CASH_OUT, SHOP_PAYMENT, Transaction, find_date, normalize_bangla_digits
 
 # Default path to precomputed empirical feature ranges
 DEFAULT_RANGES_PATH = Path(__file__).resolve().parents[3] / "models" / "feature_ranges.json"
@@ -32,6 +33,18 @@ class FeatureExtractionResult(BaseModel):
         ..., description="Calculated span on mobile wallet in calendar months"
     )
     total_transactions: int = Field(..., description="Count of parsed transactions analyzed")
+    insights: dict[str, Any] = Field(
+        default_factory=dict, description="Wallet inflow, shop metrics and farm forecast"
+    )
+
+
+def is_family_transfer(t: Transaction) -> bool:
+    """Money sent to a person; cash-outs and shop payments are "transfer" too but do not count."""
+    return (
+        t.type == "transfer"
+        and t.direction == "out"
+        and not (t.counterparty or "").startswith((CASH_OUT, SHOP_PAYMENT))
+    )
 
 
 def load_feature_ranges(
@@ -66,18 +79,36 @@ def clip_feature_value(
     return round(float(val), 4)
 
 
+def bill_due_date(bill: dict[str, Any]) -> datetime | None:
+    due = find_date(normalize_bangla_digits(str(bill.get("due_date") or "")))
+    return due.replace(hour=0, minute=0) if due else None
+
+
 def ocr_due_day(ocr_bills: list[dict[str, Any]] | None) -> int | None:
     """Day of month of the most common due date across OCR'd utility bills."""
-    days: list[int] = []
-    for bill in ocr_bills or []:
-        raw = str(bill.get("due_date") or "")
-        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
-            try:
-                days.append(datetime.strptime(raw, fmt).day)
-                break
-            except ValueError:
-                continue
+    days = [due.day for bill in ocr_bills or [] if (due := bill_due_date(bill))]
     return max(set(days), key=days.count) if days else None
+
+
+def paid_on_time(bill: dict[str, Any]) -> bool | None:
+    """True if stamped paid, False if unpaid after its due date, None if it proves nothing yet."""
+    if bill.get("paid"):
+        return True
+    due = bill_due_date(bill)
+    if bill.get("paid") is False and due and datetime.now(UTC) > due + timedelta(days=1):
+        return False
+    return None
+
+
+def photo_bills_on_time(ocr_bills: list[dict[str, Any]] | None) -> float | None:
+    """Share of bill photos that prove an on-time payment, ignoring those that prove nothing."""
+    flagged = [
+        paid
+        for b in ocr_bills or []
+        if b.get("document_type", "utility_bill") == "utility_bill"
+        and (paid := paid_on_time(b)) is not None
+    ]
+    return sum(flagged) / len(flagged) if flagged else None
 
 
 def extract_features(
@@ -86,6 +117,39 @@ def extract_features(
     ocr_bills: list[dict[str, Any]] | None = None,
     default_due_day: int = 25,
     ranges_path: Path | str | None = None,
+    farm: dict[str, Any] | None = None,
+) -> FeatureExtractionResult:
+    """The 10 model features, with bill photos, khata pages and farm income merged in.
+
+    Bill and khata photos count even without a usable wallet history. They never replace the
+    Bhorsha interview, which is still required below 3 months of wallet history.
+    """
+    ranges = load_feature_ranges(ranges_path)
+    result = _wallet_features(
+        transactions, requested_amount_bdt, ocr_bills, default_due_day, ranges
+    )
+    features = result.features
+    if features["bills_on_time"] is None:
+        features["bills_on_time"] = clip_feature_value(
+            "bills_on_time", photo_bills_on_time(ocr_bills), ranges
+        )
+    business = business_health(transactions, ocr_bills)
+    result.insights = {
+        "wallet_inflow_bdt": features["monthly_inflow_bdt"],
+        "business": business.model_dump() if business else None,
+        "farm": farm,
+    }
+    merged = apply_declared_income(features, result.insights, requested_amount_bdt)
+    result.features = {f: clip_feature_value(f, merged[f], ranges) for f in FEATURE_NAMES}
+    return result
+
+
+def _wallet_features(
+    transactions: list[Transaction],
+    requested_amount_bdt: float | None,
+    ocr_bills: list[dict[str, Any]] | None,
+    default_due_day: int,
+    ranges: dict[str, dict[str, float]],
 ) -> FeatureExtractionResult:
     """Extract and validate the 10 model features from structured transactions.
 
@@ -93,7 +157,6 @@ def extract_features(
     - Users with < 3 months of history have wallet features set to None and needs_bhorsha=True.
     - All features are clipped to training distributions in models/feature_ranges.json.
     """
-    ranges = load_feature_ranges(ranges_path)
     total_txns = len(transactions)
 
     if total_txns == 0:
@@ -156,13 +219,8 @@ def extract_features(
     due_day = ocr_due_day(ocr_bills) or default_due_day
     bill_txs = [t for t in sorted_txs if t.type == "bill"]
     on_time = sum(1 for t in bill_txs if t.date.day <= due_day)
-    seen = len(bill_txs)
-    if not bill_txs and ocr_bills:
-        # No bill SMS: fall back to the paid stamp read from the bill photos
-        flagged = [b for b in ocr_bills if b.get("paid") is not None]
-        on_time = sum(1 for b in flagged if b.get("paid"))
-        seen = len(flagged)
-    bills_on_time = (on_time / seen) if seen else None
+    # No bill SMS: extract_features falls back to the paid stamp on the bill photos
+    bills_on_time = (on_time / len(bill_txs)) if bill_txs else None
 
     # 4. Recharge regularity index (1 - normalized std of inter-recharge days)
     recharges = [t for t in sorted_txs if t.type == "recharge"]
@@ -184,11 +242,7 @@ def extract_features(
     savings_ratio = (total_savings / total_income) if total_income > 0 else 0.0
 
     # 6. Remittance frequency (sends_money_home = 1 if remittance or family send-money in >= 50% of active months)
-    remittance_txs = [
-        t
-        for t in sorted_txs
-        if t.type == "remittance" or (t.type == "transfer" and t.direction == "out")
-    ]
+    remittance_txs = [t for t in sorted_txs if t.type == "remittance" or is_family_transfer(t)]
     remittance_months = {t.date.strftime("%Y-%m") for t in remittance_txs}
     remittance_month_ratio = len(remittance_months) / max(1, len(all_months))
     sends_money_home = 1.0 if remittance_month_ratio >= 0.5 else 0.0

@@ -1,10 +1,15 @@
-import { ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { num2, type Lang } from "./lib/l10n";
 import { ApiException } from "./lib/api";
-import { AppState, motion } from "./lib/state";
+import { AppState } from "./lib/state";
 
 // ------------------------------------------------------------------ icons (Material, 24px grid)
 const paths = {
+  globe: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm7.74 9h-3.25a16 16 0 0 0-1.46-5.93A8.04 8.04 0 0 1 19.74 11ZM12 4c.85 1.22 2.22 3.63 2.49 7H9.51C9.78 7.63 11.15 5.22 12 4ZM8.97 5.07A16 16 0 0 0 7.51 11H4.26a8.04 8.04 0 0 1 4.71-5.93ZM4.26 13h3.25a16 16 0 0 0 1.46 5.93A8.04 8.04 0 0 1 4.26 13ZM12 20c-.85-1.22-2.22-3.63-2.49-7h4.98c-.27 3.37-1.64 5.78-2.49 7Zm3.03-1.07A16 16 0 0 0 16.49 13h3.25a8.04 8.04 0 0 1-4.71 5.93Z",
+  check: "m9 16.2-4.2-4.2-1.4 1.4L9 19l12-12-1.4-1.4z",
+  beaker: "M9 3v2h1v5.24l-5.4 7.71A2 2 0 0 0 6.24 21h11.52a2 2 0 0 0 1.64-3.05L14 10.24V5h1V3H9Zm3 7.87L14.88 15H9.12L12 10.87ZM7.72 17h8.56l1.48 2H6.24l1.48-2Z",
+  chart: "M3 3h2v16h16v2H3zm5 9h3v5H8zm5-4h3v9h-3zm5-4h3v13h-3z",
   verified_user: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
   lock_open: "M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z",
   lock: "M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM8.9 6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2H8.9V6zM18 20H6V10h12v10z",
@@ -49,12 +54,8 @@ export function Icon({ name, size = 24, color, label }: { name: IconName; size?:
   );
 }
 
-export const WalletIcon = ({ size = 28 }: { size?: number }) => (
-  <Icon name="wallet" size={size} color="var(--teal-dark)" label="wallet" />
-);
-
 export const Spinner = ({ size = 24, light = false }: { size?: number; light?: boolean }) => (
-  <span className={`spinner${light ? " light" : ""}`} style={{ width: size, height: size }} role="progressbar" />
+  <span className={`spinner${light ? " light" : ""}`} style={{ width: size, height: size }} aria-hidden="true" />
 );
 
 // ------------------------------------------------------------------ snackbar
@@ -108,71 +109,138 @@ export function useShowError(state: AppState) {
   );
 }
 
-// ------------------------------------------------------------------ frame
-export function LangToggle({ state }: { state: AppState }) {
+// ------------------------------------------------------------------ web shell
+export function SiteHeader({ state }: { state: AppState }) {
+  const { pathname } = useLocation();
   return (
-    <button
-      className="text-btn on-brand"
-      data-testid="lang_toggle"
-      onClick={state.toggleLanguage}
-      aria-label={state.lang === "bn" ? "Switch to English" : "বাংলায় দেখুন"}
-    >
-      {state.lang === "bn" ? "English" : "বাংলা"}
-    </button>
-  );
-}
-
-const canGoBack = () => ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
-
-export function AppBar({ title, children }: { title: string; children?: ReactNode }) {
-  const navigate = useNavigate();
-  return (
-    <header className="appbar">
-      {canGoBack() && (
-        <button className="icon-btn on-brand" aria-label="Back" onClick={() => navigate(-1)}>
-          <Icon name="arrow_back" />
-        </button>
-      )}
-      <h1 className="appbar-title">{title}</h1>
-      <div className="appbar-actions">{children}</div>
+    <header className="site-header">
+      <div className="site-header-inner site-width">
+        <Link to="/" className="brand" aria-label={`TrustLedger · ${state.t("home")}`}>
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+          <span lang="en">Trust<span className="brand-accent">Ledger</span></span>
+        </Link>
+        <nav className="header-actions" aria-label={state.t("site_navigation")}>
+          {pathname === "/" && <>
+            <a className="landing-nav-link" href="#how-it-works">{state.t("how_it_works")}</a>
+            <a className="landing-nav-link" href="#about">{state.t("about_title")}</a>
+          </>}
+          {pathname === "/" && !state.hasSession && !state.demoEnabled && (
+            <Link className="btn btn-outlined" to="/login">
+              {state.t("sign_in")}
+            </Link>
+          )}
+          <button
+            className="btn btn-outlined language-button"
+            data-testid="lang_toggle"
+            onClick={state.toggleLanguage}
+            aria-label={state.lang === "bn" ? "Switch to English" : "বাংলায় দেখুন"}
+          >
+            <Icon name="globe" size={17} />
+            <span lang={state.lang === "bn" ? "en" : "bn"}>{state.lang === "bn" ? "English" : "বাংলা"}</span>
+          </button>
+          {state.hasSession && state.aiAvailable && pathname !== "/assistant" && (
+            <Link className="btn btn-outlined settings-link" data-testid="open_assistant" to="/assistant" aria-label={state.t("assistant_title")}>
+              <Icon name="sms" size={17} />
+              <span>{state.t("assistant_nav")}</span>
+            </Link>
+          )}
+          {state.hasSession && pathname !== "/settings" && (
+            <Link className="btn btn-outlined settings-link" data-testid="open_settings" to="/settings" aria-label={state.t("settings")}>
+              <Icon name="settings" size={17} />
+              <span>{state.t("settings")}</span>
+            </Link>
+          )}
+        </nav>
+      </div>
     </header>
   );
 }
 
-/** Shared page frame: title, language toggle and settings. */
+const stages = [
+  { label: "consent_title", routes: ["/consent"] },
+  { label: "journey_data", routes: ["/connect", "/review", "/bhorsha", "/processing"] },
+  { label: "journey_score", routes: ["/score", "/reasons"] },
+  { label: "journey_loan", routes: ["/loan", "/repay"] },
+];
+
 export function TLScaffold({
   state,
   title,
+  intro,
   children,
   bottom,
-  bodyClass = "body-list",
 }: {
   state: AppState;
   title: string;
+  intro?: string;
   children: ReactNode;
   bottom?: ReactNode;
-  bodyClass?: string;
 }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const active = stages.findIndex(({ routes }) => routes.includes(pathname));
+  const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
+  const isDemo = state.personaKey != null && state.personaKey !== "real_user";
   return (
-    <div className="scaffold">
-      <AppBar title={title}>
-        <LangToggle state={state} />
-        {state.userId != null && (
-          <button
-            className="icon-btn on-brand"
-            data-testid="open_settings"
-            title={state.t("settings")}
-            aria-label={state.t("settings")}
-            onClick={() => navigate("/settings")}
-          >
-            <Icon name="settings" />
-          </button>
+    <div className="workspace site-width">
+      <aside className="workspace-rail">
+        {active >= 0 && <h2>{state.t("journey")}</h2>}
+        {active >= 0 && (
+          <ol className="journey">
+            {stages.map(({ label }, index) => (
+              <li key={label} data-stage={index < active ? "done" : index === active ? "active" : "upcoming"} aria-current={index === active ? "step" : undefined}>
+                <span className="stage-marker" aria-hidden="true">
+                  {index < active ? <Icon name="check" size={15} /> : num2(index + 1, state.lang)}
+                </span>
+                <span className="stage-name">{state.t(label)}</span>
+              </li>
+            ))}
+          </ol>
         )}
-      </AppBar>
-      <main className={bodyClass}>{children}</main>
-      {bottom && <footer className="bottom-bar">{bottom}</footer>}
+        <div className="rail-note">
+          <Icon name={isDemo ? "beaker" : "lock"} size={18} />
+          <div><strong>{state.t(isDemo ? "demo_label" : "privacy_label")}</strong><p>{state.t(isDemo ? "demo_note" : "privacy_note")}</p></div>
+        </div>
+      </aside>
+      <main className="workspace-main">
+        <header className="page-heading">
+          {canGoBack ? (
+            <button className="back-link" onClick={() => navigate(-1)}>
+              <Icon name="arrow_back" size={16} /> {state.t("back")}
+            </button>
+          ) : pathname !== "/dashboard" && state.hasSession ? (
+            <Link className="back-link" to="/dashboard"><Icon name="arrow_back" size={16} /> {state.t("my_dashboard")}</Link>
+          ) : null}
+          <h1 tabIndex={-1}>{title}</h1>
+          {intro && <p>{intro}</p>}
+        </header>
+        <div className="page-content">{children}</div>
+        {bottom && <footer className="page-actions">{bottom}</footer>}
+      </main>
     </div>
+  );
+}
+
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      className="modal"
+      ref={ref}
+      aria-label={title}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <div className="modal-inner">
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </dialog>
   );
 }
 
@@ -201,29 +269,37 @@ export function Switch({ checked, onChange, disabled, testId, label }: {
   );
 }
 
-/** Card with a title/subtitle and a switch on the right; the whole row toggles. */
-export function SwitchTile({ title, subtitle, checked, onChange, disabled, testId, card = true }: {
-  title: ReactNode;
-  subtitle?: ReactNode;
+/** A labelled consent control with a roomier click target. */
+export function SwitchTile({ title, subtitle, checked, onChange, disabled, testId, icon }: {
+  title: string;
+  subtitle?: string;
   checked: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
-  testId?: string;
-  card?: boolean;
+  testId: string;
+  icon?: IconName;
 }) {
   return (
-    <div
-      className={`tile${card ? " card" : ""}${disabled ? " disabled" : ""}`}
-      onClick={() => !disabled && onChange(!checked)}
-    >
-      <div className="tile-text">
-        <div className="tile-title semibold">{title}</div>
-        {subtitle && <div className="tile-subtitle">{subtitle}</div>}
-      </div>
-      <span onClick={(e) => e.stopPropagation()}>
-        <Switch checked={checked} onChange={onChange} disabled={disabled} testId={testId} label={typeof title === "string" ? title : undefined} />
+    <label className="preference-row">
+      {icon && <span className="source-icon"><Icon name={icon} size={20} /></span>}
+      <span className="tile-text">
+        <strong className="tile-title" id={`${testId}-label`}>{title}</strong>
+        {subtitle && <span className="tile-subtitle" id={`${testId}-description`}>{subtitle}</span>}
       </span>
-    </div>
+      <input
+        type="checkbox"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={`${testId}-label`}
+        aria-describedby={subtitle ? `${testId}-description` : undefined}
+        data-testid={testId}
+        className="native-switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="switch-track" aria-hidden="true" />
+    </label>
   );
 }
 
@@ -234,53 +310,28 @@ export function bandColor(band: string) {
   );
 }
 
-const bands: [number, number, string][] = [
-  [300, 550, "var(--band-building)"],
-  [550, 650, "var(--gold)"],
-  [650, 750, "var(--teal)"],
-  [750, 900, "var(--good)"],
-];
-
-/** Animated 300-900 score gauge with band-coloured segments; skipped under reduced motion. */
-export function ScoreMeter({ score, label, color, duration = 1800 }: { score: number; label: string; color: string; duration?: number }) {
-  const target = Math.min(900, Math.max(300, score));
-  const [value, setValue] = useState(() => (motion(duration) ? 300 : target));
-  useEffect(() => {
-    const ms = motion(duration);
-    if (!ms) return setValue(target);
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / ms);
-      const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
-      setValue(300 + (target - 300) * eased);
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
-
-  const W = 280, H = 150;
-  const cx = W / 2, cy = H - 6, r = W / 2 - 16;
-  const angle = (v: number) => Math.PI + ((v - 300) / 600) * Math.PI;
-  const pt = (a: number, rad: number) => [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad];
-  const arc = (lo: number, hi: number) => {
-    const a0 = angle(lo), a1 = angle(hi) - 0.02;
-    const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
-    return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`;
-  };
-  const [nx, ny] = pt(angle(value), r - 26);
+export function ScoreMeter({ score, label, color, lang, preview = false }: {
+  score: number;
+  label: string;
+  color: string;
+  lang: Lang;
+  preview?: boolean;
+}) {
+  const value = Math.min(900, Math.max(300, score));
+  const ticks = [300, 550, 650, 750, 900];
   return (
-    <div className="meter" role="img" aria-label={`${score}, ${label}`}>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden>
-        {bands.map(([lo, hi, c]) => (
-          <path key={lo} d={arc(lo, hi)} style={{ stroke: c }} strokeOpacity={0.85} strokeWidth={18} fill="none" />
+    <div className="meter">
+      <div className="meter-readout">
+        <span><strong className="meter-score" data-testid={preview ? undefined : "score_value"}>{num2(score, lang)}</strong><span className="meter-max"> / {num2(900, lang)}</span></span>
+        <span className="meter-label" style={{ color }}><i aria-hidden="true" />{label}</span>
+      </div>
+      <div className="meter-scale" aria-hidden="true">
+        <div className="meter-track" />
+        <div className="meter-marker" style={{ left: `${((value - 300) / 600) * 100}%` }} />
+        {ticks.map((tick) => (
+          <span className="meter-tick" key={tick} style={{ left: `${((tick - 300) / 600) * 100}%` }}>{num2(tick, lang)}</span>
         ))}
-        <line x1={cx} y1={cy} x2={nx} y2={ny} style={{ stroke: "var(--navy)" }} strokeWidth={4} strokeLinecap="round" />
-        <circle cx={cx} cy={cy} r={7} style={{ fill: "var(--navy)" }} />
-      </svg>
-      <div className="meter-score" data-testid="score_value">{Math.round(value)}</div>
-      <div className="meter-label" style={{ color }}>{label}</div>
+      </div>
     </div>
   );
 }
@@ -299,6 +350,7 @@ export function pickFile(accept: string, camera = false): Promise<PickedFile | n
       const f = input.files?.[0];
       resolve(f ? { name: f.name, file: f } : null);
     };
+    input.oncancel = () => resolve(null);
     input.click();
   });
 }

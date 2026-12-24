@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { ApiError, api, apiGet, getApiKey, setApiKey } from "./api/client";
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { ApiError, api, apiGet, getApiKey, getStaffToken, setApiKey, setStaffToken } from "./api/client";
+import Admin from "./pages/Admin";
 import Applicant from "./pages/Applicant";
 import Distribution from "./pages/Distribution";
 import Fairness from "./pages/Fairness";
@@ -41,6 +42,7 @@ function Login({ onLogin }: { onLogin: (key: string) => void }) {
         <input aria-label="API key" type="password" placeholder="X-API-Key" value={key} onChange={(e) => setKey(e.target.value)} autoFocus />
         {error && <div className="error">{error}</div>}
         <button className="btn" type="submit">Sign in</button>
+        <Link to="/admin">Staff sign-in</Link>
       </form>
     </div>
   );
@@ -56,7 +58,13 @@ const NAV = [
 ] as const;
 
 export default function App() {
+  const { pathname } = useLocation();
+  return pathname === "/admin" || pathname.startsWith("/admin/") ? <Admin /> : <LenderDashboard />;
+}
+
+function LenderDashboard() {
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [decisionAccess, setDecisionAccess] = useState(!getStaffToken());
   const [theme, setTheme] = useState<Theme>(initialTheme);
 
   useEffect(() => {
@@ -71,6 +79,12 @@ export default function App() {
   useEffect(() => {
     // A stored key, or an API running without keys (local dev), skips the login form
     api.overview().then(() => setAuthed(true), () => setAuthed(false));
+    if (getStaffToken()) {
+      apiGet<{ permissions: string[] }>("/portal/staff/me").then(
+        (staff) => setDecisionAccess(staff.permissions.includes("decisions:read")),
+        () => setDecisionAccess(false),
+      );
+    }
   }, []);
 
   if (authed === null) return null;
@@ -78,7 +92,9 @@ export default function App() {
     return (
       <Login
         onLogin={(key) => {
+          setStaffToken(null);
           setApiKey(key);
+          setDecisionAccess(true);
           setAuthed(true);
         }}
       />
@@ -89,11 +105,12 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand">Trust<span>Ledger</span></div>
         <nav className="nav">
-          {NAV.map(([to, label]) => (
+          {NAV.filter(([to]) => to !== "/feed" || decisionAccess).map(([to, label]) => (
             <NavLink key={to} to={to} end={to === "/"}>{label}</NavLink>
           ))}
         </nav>
         <div className="spacer" />
+        <Link to="/admin">{getStaffToken() ? "Staff workspace" : "Staff sign-in"}</Link>
         <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Light theme" : "Dark theme"}</button>
         {getApiKey() && (
           <button onClick={() => { setApiKey(null); setAuthed(false); }}>Sign out</button>
@@ -105,8 +122,8 @@ export default function App() {
           <Route path="/distribution" element={<Distribution />} />
           <Route path="/fairness" element={<Fairness />} />
           <Route path="/map" element={<MapPage />} />
-          <Route path="/feed" element={<Feed />} />
-          <Route path="/applicant/:id" element={<Applicant />} />
+          <Route path="/feed" element={decisionAccess ? <Feed /> : <Navigate to="/" replace />} />
+          <Route path="/applicant/:id" element={decisionAccess ? <Applicant /> : <Navigate to="/" replace />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>

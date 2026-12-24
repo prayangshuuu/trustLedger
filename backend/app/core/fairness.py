@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel
+from scipy.stats import chi2_contingency
 
 from app.core.model import load_meta
 
@@ -74,6 +75,24 @@ def decide(p_repay: float, group: str) -> bool:
     """
     threshold = get_group_threshold(group)
     return bool(p_repay >= threshold)
+
+
+def division_gap(approved: dict[str, tuple[int, int]]) -> tuple[float, bool]:
+    """Approval gap between divisions and whether it is acceptable.
+
+    `approved` maps division -> (approvals, decisions). Small divisions swing by chance (at 250
+    decisions, 8 points means little), so a gap above 0.05 fails only when a chi-square test says
+    it is unlikely to be luck (p < 0.01).
+    """
+    counts = {d: c for d, c in approved.items() if c[1] > 0}
+    if len(counts) < 2:
+        return 0.0, True
+    rates = [a / n for a, n in counts.values()]
+    gap = max(rates) - min(rates)
+    table = np.array([[a, n - a] for a, n in counts.values()])
+    if gap <= 0.05 or not table.sum(axis=0).all():
+        return gap, True
+    return gap, bool(chi2_contingency(table).pvalue >= 0.01)
 
 
 def audit(decisions: Sequence[Any] | pd.DataFrame) -> FairnessAudit:

@@ -3,8 +3,10 @@
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
-from app.api.deps import ApiKeyAuth, DbSession
+from app.api.deps import DbSession, authorize_user_access
+from app.config import get_settings
 from app.db.models import Application, AuditLog, Repayment
+from app.portal_auth import AuthHeader, KeyHeader
 from app.schemas.loans import LimitUpgradeRequest, LoanResponse, RepaymentItem, RepaymentRequest
 
 router = APIRouter(prefix="/loans", tags=["Loans"])
@@ -48,18 +50,32 @@ def _get_app(db: DbSession, application_id: str) -> Application:
 
 
 @router.get("/{application_id}", response_model=LoanResponse, summary="Loan status and limit")
-def get_loan(application_id: str, db: DbSession, _api_key: ApiKeyAuth = None) -> LoanResponse:
-    return _loan(db, _get_app(db, application_id))
+def get_loan(
+    application_id: str,
+    db: DbSession,
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
+) -> LoanResponse:
+    app = _get_app(db, application_id)
+    authorize_user_access(app.user_id, authorization, x_api_key)
+    return _loan(db, app)
 
 
 @router.post(
     "/{application_id}/repayments", response_model=LoanResponse, summary="Record a repayment"
 )
 def add_repayment(
-    application_id: str, payload: RepaymentRequest, db: DbSession, _api_key: ApiKeyAuth = None
+    application_id: str,
+    payload: RepaymentRequest,
+    db: DbSession,
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
 ) -> LoanResponse:
     """Idempotent when idempotency_key is given (Temporal activities may retry)."""
     app = _get_app(db, application_id)
+    authorize_user_access(app.user_id, authorization, x_api_key)
+    if not get_settings().DEMO_MODE and authorization:
+        raise HTTPException(403, "Repayments must be confirmed by a lender")
     if app.status not in ("approved", "disbursed", "repaid"):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Loan is '{app.status}', not repayable")
     if payload.idempotency_key:
@@ -90,10 +106,17 @@ def add_repayment(
     "/{application_id}/limit-upgrade", response_model=LoanResponse, summary="Raise credit limit"
 )
 def upgrade_limit(
-    application_id: str, payload: LimitUpgradeRequest, db: DbSession, _api_key: ApiKeyAuth = None
+    application_id: str,
+    payload: LimitUpgradeRequest,
+    db: DbSession,
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
 ) -> LoanResponse:
     """Raise the limit by `factor` (default +20%). Requires >= 3 on-time and no late repayments."""
     app = _get_app(db, application_id)
+    authorize_user_access(app.user_id, authorization, x_api_key)
+    if not get_settings().DEMO_MODE and authorization:
+        raise HTTPException(403, "Limit changes must be confirmed by a lender")
     loan = _loan(db, app)
     if loan.on_time_repayments < 3 or loan.late_repayments > 0:
         raise HTTPException(
@@ -117,9 +140,17 @@ def upgrade_limit(
 
 
 @router.post("/{application_id}/disburse", response_model=LoanResponse, summary="Mark disbursed")
-def disburse(application_id: str, db: DbSession, _api_key: ApiKeyAuth = None) -> LoanResponse:
+def disburse(
+    application_id: str,
+    db: DbSession,
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
+) -> LoanResponse:
     """Mock disbursement (no money moves). Idempotent: an already disbursed loan is returned."""
     app = _get_app(db, application_id)
+    authorize_user_access(app.user_id, authorization, x_api_key)
+    if not get_settings().DEMO_MODE:
+        raise HTTPException(409, "Disbursement requires a configured lender integration")
     if app.status == "approved":
         app.status = "disbursed"
         db.add(

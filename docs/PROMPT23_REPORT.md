@@ -60,5 +60,6 @@ Other checks: pytest 196 passed / 1 skipped · `flutter test` 19 passed (14 gold
 - [x] Dashboard and web app use the same tokens (computed CSS variables verified, screenshot pair)
 
 ## Known issues / follow-ups
+- 2026-12-25: `infra/smoke_web.mjs` had gone stale (demo personas moved behind a switch) and would have failed on any deployment; fixed, passes against the Docker stack. Public deployment is still BLOCKED.
 - Time to interactive (~10.6 s throttled) is inherent to Flutter web with CanvasKit. Options: the `--wasm` (skwasm) build, deferred loading of the Bhorsha and loan screens, or self-hosting CanvasKit with long cache headers.
 - Run Edge on Windows and Safari on a real iPhone before the final.

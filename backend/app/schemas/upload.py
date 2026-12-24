@@ -5,6 +5,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.core.validation import DataQualityBlock
+from app.parsers.business import BusinessHealth
 from app.parsers.sms import Transaction
 
 
@@ -45,3 +46,6 @@ class ConfirmUploadResponse(BaseModel):
     months_on_wallet: float = Field(..., ge=0.0)
     can_apply: bool = Field(..., description="True if eligible to proceed to scoring")
     validation_flags: list[str] = Field(default_factory=list)
+    business: BusinessHealth | None = Field(
+        default=None, description="Shop metrics from khata pages and merchant SMS"
+    )

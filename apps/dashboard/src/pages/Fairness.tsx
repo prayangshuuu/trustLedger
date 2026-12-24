@@ -18,6 +18,7 @@ export default function Fairness() {
   }));
   const gaps = [
     { name: "Approval-rate gap", value: r.approval_rate_gap },
+    ...(r.by_division?.length ? [{ name: "Division gap", value: r.division_gap ?? 0 }] : []),
     ...(r.equalized_odds_gap !== null ? [{ name: "Equalized-odds gap", value: r.equalized_odds_gap }] : []),
   ];
   const nb = metrics.data?.notebook?.trustledger;
@@ -85,6 +86,25 @@ export default function Fairness() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+          </Card>
+        )}
+        {!!r.by_division?.length && (
+          <Card title="Approval by division (live)">
+            <table>
+              <thead><tr><th>Division</th><th>n</th><th>Approval</th></tr></thead>
+              <tbody>
+                {r.by_division.map((d) => (
+                  <tr key={d.division}><td>{d.division}</td><td>{d.count}</td><td>{pct(d.approval_rate)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="subtitle">
+              {(r.division_gap ?? 0) <= GAP_LIMIT
+                ? "The gap is within the 0.05 limit."
+                : r.division_ok
+                  ? "The gap is above 0.05, but samples this small can differ this much by chance (chi-square p ≥ 0.01)."
+                  : "The gap is above 0.05 and unlikely to be chance. Investigate before lending further."}
+            </p>
           </Card>
         )}
         <Card title="Per-group table">

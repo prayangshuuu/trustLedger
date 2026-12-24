@@ -45,4 +45,5 @@ DATABASE_URL=postgres://... DEMO_MODE=true bash infra/heroku/release.sh && PORT=
 - The release APK uses Flutter's default (debug) signing. A Play Store keystore is a follow-up.
 
 ## Known issues / follow-ups
+- 2026-12-25: `infra/heroku/deploy.sh` does the whole Heroku deployment after `heroku login`; it is syntax-checked but not run. The arm64 release APK builds (18.2 MB), pointing at the emulator address; rebuild with the public URL. `infra/smoke.sh` passes 17/17 against the Docker stack on Postgres.
 - Use Redis for the rate limiter if the API runs on more than one dyno.

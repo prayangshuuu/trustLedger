@@ -88,7 +88,7 @@ Do not swap these without writing the reason in the report.
 | API | FastAPI, Pydantic v2, Uvicorn |
 | ML | XGBoost, SHAP, scikit-learn, Fairlearn (metrics) |
 | Agents | LangGraph (supervisor pattern), CrewAI only if a prompt says so |
-| Runtime LLMs | **DeepSeek**: `deepseek-chat` (fast extraction, Bhorsha turns, explanations) and `deepseek-reasoner` (Bhorsha scoring, hard parsing). Active OCR backend (`OCR_BACKEND` auto | deepseek-ocr-local | tesseract | mock). Behind `LLMClient` with schema repair, token budgeting, and offline mock |
+| Runtime LLMs | **Gemma 3 12B on Ollama** by default (`gemma3:12b`, text and vision, on our own machine); **DeepSeek** `deepseek-flash` when `DEEPSEEK_API_KEY` is set (names verified 2026-12-24; `deepseek-chat` and `deepseek-reasoner` were shut off on 2026-07-24). Bill numbers are read by Tesseract `ben+eng` and cross-checked. Active OCR backend (`OCR_BACKEND` auto | ollama-vision | deepseek-ocr-local | deepseek-vision | tesseract | mock). Behind `LLMClient` with schema repair, token budgeting, and offline mock |
 | Embeddings / RAG | BGE-M3, pgvector, hybrid BM25 + vector, BGE reranker |
 | MCP | Official Python MCP SDK, streamable HTTP + stdio |
 | Database | PostgreSQL 16 + pgvector, SQLAlchemy 2 + Alembic |
@@ -190,7 +190,7 @@ trustledger/
 
 **Environment variables (synchronized across `.env`, `.env.example`, and `.env.docker`)**
 - **Database & Cache:** `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `REDIS_URL`.
-- **LLMs & AI Services:** `LLM_MODE` (`mock` | `live`), `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_CHAT_MODEL`, `DEEPSEEK_REASONER_MODEL`, `DEEPSEEK_OCR_URL`, `DEEPSEEK_OCR_MODEL`, `DEEPSEEK_OCR_API_KEY`, `OCR_BACKEND` (`auto` | `deepseek-ocr-local` | `tesseract` | `mock`), `LLM_SESSION_TOKEN_BUDGET`.
+- **LLMs & AI Services:** `LLM_MODE` (`mock` | `live`), `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_CHAT_MODEL`, `DEEPSEEK_REASONER_MODEL`, `DEEPSEEK_OCR_URL`, `DEEPSEEK_OCR_MODEL`, `DEEPSEEK_OCR_API_KEY`, `OCR_BACKEND` (`auto` | `ollama-vision` | `deepseek-ocr-local` | `deepseek-vision` | `tesseract` | `mock`), `LLM_SESSION_TOKEN_BUDGET`.
 - **RAG & Storage:** `EMBEDDINGS_MODE`, `RERANKER_MODE`, `RAG_COMPRESSION`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `R2_ENDPOINT`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, `R2_BUCKET`, `STORAGE_ENCRYPTION_KEY`, `DOCUMENT_STORAGE_DIR`.
 - **Security & Config:** `API_KEYS`, `APP_API_KEY`, `MCP_API_KEYS`, `SESSION_SECRET`, `CORS_ORIGINS`, `RATE_LIMIT_PER_MINUTE`, `MAX_BODY_BYTES`, `MAX_UPLOAD_BYTES`, `DEMO_MODE`, `SEED_POPULATION`, `DASHBOARD_DIR`, `BORROWER_WEB_DIR`, `MODEL_DIR`, `GIT_SHA`, `PORT`, `TEMPORAL_HOST`, `TRUSTLEDGER_API_URL`, `TRUSTLEDGER_API_KEY`, `TRUSTLEDGER_BACKEND`, `GRAFANA_ADMIN_PASSWORD`.
 

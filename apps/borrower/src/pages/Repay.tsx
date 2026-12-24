@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
 import { num2 } from "../lib/l10n";
 import { useAppState } from "../lib/state";
-import { Icon, SectionHeader, TLScaffold, useShowError } from "../ui";
-import { useCompact } from "../responsive";
+import { Icon, Spinner, TLScaffold, useShowError } from "../ui";
 
 export default function Repay() {
   const s = useAppState();
   const showError = useShowError(s);
-  const compact = useCompact();
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const loadLoan = () => {
+    setLoadFailed(false);
+    s.refreshLoan().catch(() => setLoadFailed(true));
+  };
 
   useEffect(() => {
-    if (s.loan == null) s.refreshLoan().catch(() => {});
+    if (s.loan == null) s.refreshLoan().catch(() => setLoadFailed(true));
   }, [s]);
 
   const run = async (action: () => Promise<unknown>) => {
@@ -32,73 +36,59 @@ export default function Repay() {
   const upgraded = limit > s.amount + 1;
   const ladder = [s.amount, s.amount * 1.2, s.amount * 1.44];
 
-  const limitCard = (
-    <div className="card pad-lg center-col">
-      <div>{s.t("current_limit")}</div>
-      <div className="limit-amount" data-testid="current_limit">{`৳ ${num2(limit, s.lang)}`}</div>
-      <div className="dots">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className={`dot${i < onTime ? " paid" : ""}`}>{num2(i + 1, s.lang)}</span>
-        ))}
-      </div>
-      <div data-testid="paid_count">{`${num2(onTime, s.lang)}/৩ ${s.t("paid_on_time")}`}</div>
-    </div>
+  const showUnlock = onTime >= 3 && !upgraded;
+  const actions = !s.demoEnabled || s.personaKey === "real_user" || s.loan == null || (onTime >= 3 && upgraded) ? null : (
+    <button
+      className="btn btn-filled"
+      data-testid={showUnlock ? "unlock_limit" : "pay_installment"}
+      disabled={busy}
+      onClick={() => run(() => showUnlock
+        ? s.api.upgradeLimit(s.applicationId!)
+        : s.api.repay(s.applicationId!, s.amount / 3, `app-${onTime + 1}`))}
+    >
+      {busy ? <Spinner size={18} light /> : s.t(showUnlock ? "unlock_limit" : "pay_installment")}
+    </button>
   );
 
-  const ladderList = (
-    <>
-      <SectionHeader>{s.t("limit_ladder")}</SectionHeader>
-      <p>{s.t("ladder_hint")}</p>
-      {ladder.map((step, i) => {
-        const reached = limit >= step - 1;
-        return (
-          <div className="tile" key={i}>
-            <Icon name={reached ? "check_circle" : "lock"} color={reached ? "var(--good)" : "var(--muted)"} />
-            <div className="tile-text"><div className="tile-title">{`৳ ${num2(step, s.lang)}`}</div></div>
-          </div>
-        );
-      })}
-    </>
-  );
-
-  const actionBtn =
-    onTime >= 3 && !upgraded ? (
-      <button className="btn btn-gold" data-testid="unlock_limit" disabled={busy} onClick={() => run(() => s.api.upgradeLimit(s.applicationId!))}>
-        {s.t("unlock_limit")}
-      </button>
-    ) : null;
-
-  const payBtn =
-    onTime < 3 ? (
-      <button
-        className="btn btn-filled"
-        data-testid="pay_installment"
-        disabled={busy}
-        onClick={() => run(() => s.api.repay(s.applicationId!, s.amount / 3, `app-${onTime + 1}`))}
-      >
-        {s.t("pay_installment")}
-      </button>
-    ) : null;
-
-  if (compact) {
-    return (
-      <TLScaffold state={s} title={s.t("repay_title")} bottom={payBtn}>
-        {limitCard}
-        <div className="mt-sm" />
-        {ladderList}
-        {actionBtn}
-      </TLScaffold>
-    );
-  }
   return (
-    <TLScaffold state={s} title={s.t("repay_title")} bodyClass="body-wide">
-      <div className="col">
-        {limitCard}
-        <div className="mt-lg" />
-        {payBtn}
-        {actionBtn}
-      </div>
-      <div className="col card pad-lg">{ladderList}</div>
+    <TLScaffold state={s} title={s.t("repay_title")} bottom={actions}>
+      {s.loan == null ? (
+        loadFailed ? (
+          <div className="notice notice-warn" role="alert">
+            <p>{s.t("err_generic")}</p>
+            <button className="text-btn" onClick={loadLoan}>{s.t("retry")}</button>
+          </div>
+        ) : <p className="inline-status" role="status"><Spinner size={18} />{s.t("loading")}</p>
+      ) : (
+        <div className="repayment-grid">
+          <section className="result-panel">
+            <div className="panel-heading">
+              <span className="source-icon"><Icon name="wallet" size={21} /></span>
+              <h2>{s.t("current_limit")}</h2>
+            </div>
+            <p className="limit-amount" data-testid="current_limit">{`৳ ${num2(limit, s.lang)}`}</p>
+            <div className="repayment-progress" aria-hidden="true">
+              {[0, 1, 2].map((i) => <span key={i} className={i < onTime ? "paid" : ""} />)}
+            </div>
+            <p className="muted" data-testid="paid_count">{`${num2(onTime, s.lang)}/${num2(3, s.lang)} ${s.t("paid_on_time")}`}</p>
+          </section>
+          <section className="source-panel ladder">
+            <h2>{s.t("limit_ladder")}</h2>
+            <p className="muted">{s.t("ladder_hint")}</p>
+            <ol className="ladder-list">
+              {ladder.map((step) => {
+                const reached = limit >= step - 1;
+                return (
+                  <li key={step}>
+                    <Icon name={reached ? "check_circle" : "lock"} color={reached ? "var(--good)" : "var(--muted)"} size={18} />
+                    <strong>{`৳ ${num2(step, s.lang)}`}</strong>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        </div>
+      )}
     </TLScaffold>
   );
 }
