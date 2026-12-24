@@ -123,6 +123,7 @@ def portal_config() -> dict[str, bool]:
         "demo_logins": get_settings().DEMO_LOGINS and not demo,
         "demo_staff": demo_staff_enabled(),
         "bank_available": bool(get_settings().OBP_BASE_URL.strip()),
+        "till_available": bool(get_settings().MPESA_BASE_URL.strip()),
         "ai_available": live_ai,
         "bhorsha_available": demo or live_ai,
         "ocr_available": demo
@@ -167,8 +168,9 @@ def borrower_demo_login(payload: DemoLogin, db: DbSession) -> dict[str, Any]:
     """Passwordless sign-in as a synthetic borrower, only when DEMO_LOGINS=true."""
     if get_settings().DEMO_MODE or not get_settings().DEMO_LOGINS:
         raise HTTPException(404, "Demo logins are not enabled")
-    from app.demo_seed import demo_login_user
+    from app.demo_seed import demo_login_user, prepare_officer_demo
 
+    prepare_officer_demo(db)  # now, so this visitor's application lands on top of the queue
     return _borrower_session(demo_login_user(db, payload.persona))
 
 

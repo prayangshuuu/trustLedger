@@ -1,4 +1,4 @@
-"""Bring in bank history through open banking."""
+"""Bring in bank history through open banking, and shop sales from an M-Pesa till."""
 
 from collections.abc import Callable
 from typing import Annotated
@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, Field, SecretStr
 
 from app.api.deps import DbSession, authorize_user_access
+from app.connectors.mpesa_till import fetch_till_payments, sample_payments
 from app.connectors.open_bank import (
     ID_RE,
     BankAccount,
@@ -48,6 +49,10 @@ class OpenBankRequest(BankLogin):
     account_id: Annotated[str, Field(pattern=ID_RE)]
 
 
+class TillRequest(BankLogin):
+    short_code: Annotated[str, Field(pattern=r"^[0-9]{5,7}$", description="Till or paybill number")]
+
+
 class OpenBankResponse(BaseModel):
     transactions: list[Transaction]
 
@@ -64,6 +69,13 @@ def _borrower(db: DbSession, user_id: str, auth: str | None, key: str | None) ->
     if not has_consent(db, user_id, "bank"):
         raise ConsentMissingError("Bank consent is required")
     return user
+
+
+def _demo_only(user: User) -> None:
+    from app.demo_seed import demo_login_fingerprints
+
+    if not demo_staff_enabled() or user.phone_hash not in demo_login_fingerprints():
+        raise HTTPException(404, "The sample account is for demo borrowers only")
 
 
 def _ask_bank[T](db: DbSession, call: Callable[[], T]) -> T:
@@ -113,9 +125,33 @@ def open_bank_sample(
     payload: BankUser, db: DbSession, authorization: AuthHeader = None, x_api_key: KeyHeader = None
 ) -> OpenBankResponse:
     """Made-up transactions, only for the one-click demo borrowers."""
-    from app.demo_seed import demo_login_fingerprints
-
-    user = _borrower(db, payload.user_id, authorization, x_api_key)
-    if not demo_staff_enabled() or user.phone_hash not in demo_login_fingerprints():
-        raise HTTPException(404, "The sample account is for demo borrowers only")
+    _demo_only(_borrower(db, payload.user_id, authorization, x_api_key))
     return OpenBankResponse(transactions=sample_transactions())
+
+
+@router.post(
+    "/mpesa-till", response_model=OpenBankResponse, summary="Read sales from an M-Pesa till"
+)
+def mpesa_till(
+    payload: TillRequest,
+    db: DbSession,
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
+) -> OpenBankResponse:
+    """Customer payments of the last 48 hours; send them to POST /upload/confirm to use them."""
+    _borrower(db, payload.user_id, authorization, x_api_key)
+    token = payload.access_token.get_secret_value()
+    return OpenBankResponse(
+        transactions=_ask_bank(db, lambda: fetch_till_payments(payload.short_code, token))
+    )
+
+
+@router.post(
+    "/mpesa-till/sample", response_model=OpenBankResponse, summary="Sample M-Pesa till for demos"
+)
+def mpesa_till_sample(
+    payload: BankUser, db: DbSession, authorization: AuthHeader = None, x_api_key: KeyHeader = None
+) -> OpenBankResponse:
+    """Made-up sales, only for the one-click demo borrowers."""
+    _demo_only(_borrower(db, payload.user_id, authorization, x_api_key))
+    return OpenBankResponse(transactions=sample_payments())

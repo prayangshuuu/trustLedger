@@ -14,8 +14,9 @@ from app.db.models import Application, AuditLog, DecisionRecord, User
 from app.db.session import create_app_engine, get_db
 from app.demo_seed import demo_login_user
 from app.main import create_app
+from app.parsers.business import business_health
 from app.parsers.khata_grid import read_page, to_amount
-from app.parsers.sms import is_notice, parse_sms, parse_sms_batch
+from app.parsers.sms import Transaction, is_notice, parse_sms, parse_sms_batch
 from app.privacy.consent import grant_consent
 from app.services.reach import reach_by_division
 from fastapi.testclient import TestClient
@@ -168,6 +169,71 @@ def test_open_bank_lists_accounts(env, monkeypatch) -> None:
     assert "secret" not in bad.text
 
 
+def till_row(i: int, **extra) -> dict:
+    return {
+        "transactionId": f"yzlyrEsR{i:03d}", "trxDate": "2026-10-05T10:13:00Z", "msisdn": 722000000,
+        "sender": "Secret Person", "transactiontype": "c2b-pay-bill-debit", "billreference": "3720",
+        "amount": "168.00", "organizationname": "Shop", **extra,
+    }  # fmt: skip
+
+
+def test_mpesa_till_reads_every_page_without_customers(env, monkeypatch, caplog) -> None:
+    client, db, uid = env
+    body = {"user_id": uid, "short_code": "600000", "access_token": "tok-secret"}
+    path = "/connect/mpesa-till"
+    assert client.post(path, json=body).status_code == 403  # consent first
+    grant_consent(db, uid, "bank")
+    assert client.post(path, json=body).status_code == 503  # not configured
+    settings = Settings(MPESA_BASE_URL="https://mpesa.test/")
+    monkeypatch.setattr("app.connectors.mpesa_till.get_settings", lambda: settings)
+    calls = []
+
+    def fake(url, **kw):
+        calls.append((url, kw["headers"], kw["json"]))
+        first = int(kw["json"]["OffSetValue"])
+        rows = [till_row(i) for i in range(first, min(first + 100, 130))]
+        return httpx.Response(200, json={"ResponseCode": "1000", "Response": [rows]})
+
+    monkeypatch.setattr("app.connectors.mpesa_till.httpx.post", fake)
+    r = client.post(path, json=body)
+    assert r.status_code == 200, r.text
+    rows = r.json()["transactions"]
+    assert len(rows) == 130
+    assert rows[0]["amount_bdt"] == to_bdt(168, "KES")
+    assert (rows[0]["direction"], rows[0]["txn_id"]) == ("in", "YZLYRESR000")
+    assert [c[2]["OffSetValue"] for c in calls] == ["0", "100"]
+    assert calls[0][0] == "https://mpesa.test/pulltransactions/v1/query"
+    assert calls[0][1] == {"Authorization": "Bearer tok-secret"}
+    assert "Secret Person" not in r.text and "722000000" not in r.text
+    assert "tok-secret" not in caplog.text
+    assert business_health([Transaction(**t) for t in rows], None).digital_sales_count == 130
+    assert client.post(path, json={**body, "short_code": "1/../2"}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("status", "reply", "expected"),
+    [
+        (200, {"ResponseCode": "1001", "Response": "[[]]"}, 200),
+        (200, {"ResponseCode": "1000", "Response": [[{"amount": "x"}]]}, 503),
+        (200, {}, 503),
+        (401, {}, 403),
+        (500, {}, 503),
+    ],
+)
+def test_mpesa_till_replies(env, monkeypatch, status: int, reply: dict, expected: int) -> None:
+    client, db, uid = env
+    grant_consent(db, uid, "bank")
+    settings = Settings(MPESA_BASE_URL="https://mpesa.test")
+    monkeypatch.setattr("app.connectors.mpesa_till.get_settings", lambda: settings)
+    monkeypatch.setattr(
+        "app.connectors.mpesa_till.httpx.post", lambda *a, **k: httpx.Response(status, json=reply)
+    )
+    body = {"user_id": uid, "short_code": "600000", "access_token": "tok"}
+    r = client.post("/connect/mpesa-till", json=body)
+    assert r.status_code == expected
+    assert expected != 200 or r.json() == {"transactions": []}
+
+
 def test_sample_bank_is_for_demo_borrowers_only(env, monkeypatch) -> None:
     client, db, uid = env
     grant_consent(db, uid, "bank")
@@ -180,6 +246,10 @@ def test_sample_bank_is_for_demo_borrowers_only(env, monkeypatch) -> None:
     r = client.post(path, json={"user_id": demo})
     kinds = {t["type"] for t in r.json()["transactions"]}
     assert kinds == {"income", "bill", "recharge", "savings", "transfer"}
+    sales = client.post("/connect/mpesa-till/sample", json={"user_id": demo}).json()
+    assert len(sales["transactions"]) == 12
+    till = client.post("/connect/mpesa-till/sample", json={"user_id": uid})
+    assert till.status_code == 404
     monkeypatch.setattr("app.api.routers.connect.demo_staff_enabled", lambda: False)
     assert client.post(path, json={"user_id": demo}).status_code == 404
 

@@ -45,7 +45,7 @@ export default function BankPanel() {
     <section className="source-panel" data-testid="bank_panel">
       <div className="panel-heading">
         <span className="source-icon"><Icon name="wallet" size={21} /></span>
-        <h2>{s.t("src_bank")}</h2>
+        <h2>{s.t("bank_title")}</h2>
       </div>
       {s.bankAvailable && (
         <>
@@ -94,9 +94,9 @@ export default function BankPanel() {
       {!s.bankAvailable && !s.demoSession && <p className="notice">{s.t("bank_down")}</p>}
       {busy && <p className="inline-status" role="status"><Spinner size={18} />{s.t("loading")}</p>}
       {!busy && problem && <p className="notice notice-warn" role="alert">{s.t(problem)}</p>}
-      {!busy && !problem && s.bankCount > 0 && (
+      {!busy && !problem && s.importedCount("bank") > 0 && (
         <p className="inline-status success-text" role="status">
-          <Icon name="check_circle" size={18} />{`${num2(s.bankCount, s.lang)} ${s.t("bank_done")}`}
+          <Icon name="check_circle" size={18} />{`${num2(s.importedCount("bank"), s.lang)} ${s.t("bank_done")}`}
         </p>
       )}
     </section>

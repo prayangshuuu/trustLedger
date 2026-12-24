@@ -36,6 +36,8 @@ export function sessionSet(key: string, value: string | null | undefined) {
   }
 }
 
+export type TransactionSource = "sms" | "bank" | "till";
+
 export class AppState {
   api: TrustLedgerApi;
   lang: Lang = "bn";
@@ -45,8 +47,8 @@ export class AppState {
   consents = new Set<string>();
   sms: string[] = [];
   lastDocument: Json | null = null;
-  extractedTransactions: Json[] = []; // SMS and bank together, as reviewed
-  private imported: Record<"sms" | "bank", Json[]> = { sms: [], bank: [] };
+  extractedTransactions: Json[] = []; // all sources together, as reviewed
+  private imported: Record<TransactionSource, Json[]> = { sms: [], bank: [], till: [] };
   extractedBills: Json[] = [];
   farm: Json | null = null; // POST /farm/assess response
   lastDataQuality: Json | null = null;
@@ -59,6 +61,7 @@ export class AppState {
   demoSession = false; // signed in as a sample borrower with DEMO_LOGINS
   aiAvailable = false;
   bankAvailable = false;
+  tillAvailable = false;
   bhorshaAvailable = false;
   ocrAvailable = false;
 
@@ -93,20 +96,22 @@ export class AppState {
     this.notify();
   };
 
-  /** A new SMS import must not drop the bank records, and the other way round. */
-  setTransactions(source: "sms" | "bank", rows: Json[]) {
+  /** A new import replaces only its own source. A sale seen by SMS and in the till counts once. */
+  setTransactions(source: TransactionSource, rows: Json[]) {
     this.imported[source] = rows;
-    this.extractedTransactions = [...this.imported.sms, ...this.imported.bank];
+    const { sms, bank, till } = this.imported;
+    const receipts = new Set(sms.map((tx) => tx.txn_id).filter(Boolean));
+    this.extractedTransactions = [...sms, ...bank, ...till.filter((tx) => !receipts.has(tx.txn_id))];
     this.notify();
   }
 
-  get bankCount() {
-    return this.imported.bank.length;
+  importedCount(source: TransactionSource) {
+    return this.imported[source].length;
   }
 
-  /** Shown when a bank server is set up, for one-click demo borrowers, or to withdraw consent. */
+  /** Shown when a bank or till server is set up, for one-click demo borrowers, or to withdraw consent. */
   get bankOffered() {
-    return this.bankAvailable || this.demoSession || this.consents.has("bank");
+    return this.bankAvailable || this.tillAvailable || this.demoSession || this.consents.has("bank");
   }
 
   private resetData() {
@@ -116,7 +121,7 @@ export class AppState {
     this.sms = [];
     this.lastDocument = null;
     this.extractedTransactions = [];
-    this.imported = { sms: [], bank: [] };
+    this.imported = { sms: [], bank: [], till: [] };
     this.extractedBills = [];
     this.farm = null;
     this.lastDataQuality = null;
@@ -186,6 +191,7 @@ export class AppState {
     const config = await this.api.config().catch(() => null);
     this.demoEnabled = config?.demo_mode ?? false;
     this.demoLogins = config?.demo_logins ?? false;
+    this.tillAvailable = config?.till_available ?? false;
     this.bankAvailable = config?.bank_available ?? false;
     this.aiAvailable = config?.ai_available ?? false;
     this.bhorshaAvailable = config?.bhorsha_available ?? false;

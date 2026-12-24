@@ -262,3 +262,8 @@ def test_demo_login_opens_one_reusable_borrower(
     applications = portal_client.get("/portal/borrower/applications", headers=headers).json()
     assert len(applications) == (0 if persona == "newcomer" else 1)
     assert portal_client.get("/portal/staff/me", headers=headers).status_code == 401
+    # sample cases exist before the officer signs in, so a new application is the newest one
+    db = next(portal_client.app.dependency_overrides[get_db]())  # type: ignore[attr-defined]
+    before = db.query(Application).count()
+    portal_client.post("/portal/staff/demo-login")
+    assert db.query(Application).count() == before == 4

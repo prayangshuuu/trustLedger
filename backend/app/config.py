@@ -64,6 +64,8 @@ class Settings(BaseSettings):
 
     # Open Bank Project server. Empty turns open banking off.
     OBP_BASE_URL: str = ""
+    # Safaricom Daraja server for shop till sales. Empty turns the import off.
+    MPESA_BASE_URL: str = ""
 
     # True approves everyone at one cut-off instead of the group-calibrated ones.
     SINGLE_CUTOFF: bool = False

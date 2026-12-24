@@ -115,7 +115,7 @@ export interface BankAccount {
 export class TrustLedgerApi {
   constructor(public client: ApiClient) {}
 
-  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; bank_available: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
+  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; bank_available: boolean; till_available: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
     return this.client.get("/portal/config");
   }
   async borrowerAccount(mode: "login" | "register", values: Credentials | (Credentials & Profile)) {
@@ -218,6 +218,12 @@ export class TrustLedgerApi {
   }
   bankTransactions(userId: string, token: string, account: BankAccount): Promise<{ transactions: Json[] }> {
     return this.client.post("/connect/open-bank", { user_id: userId, access_token: token, bank_id: account.bank_id, account_id: account.account_id });
+  }
+  tillPayments(userId: string, token: string, shortCode: string): Promise<{ transactions: Json[] }> {
+    return this.client.post("/connect/mpesa-till", { user_id: userId, access_token: token, short_code: shortCode });
+  }
+  sampleTill(userId: string): Promise<{ transactions: Json[] }> {
+    return this.client.post("/connect/mpesa-till/sample", { user_id: userId });
   }
   sampleBank(userId: string): Promise<{ transactions: Json[] }> {
     return this.client.post("/connect/open-bank/sample", { user_id: userId });

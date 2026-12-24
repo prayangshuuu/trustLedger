@@ -59,6 +59,8 @@ curl -X POST $API/score -H "$H" -d '{"group":"F_urban","features":{"bills_on_tim
 |---|---|---|---|
 | `POST` | `/connect/open-bank/accounts` | List Bank Accounts | The accounts behind the borrower's token, to pick one. |
 | `POST` | `/connect/open-bank/sample` | Sample Bank Account | Made-up transactions, for one-click demo borrowers only. |
+| `POST` | `/connect/mpesa-till` | Read M-Pesa Till Sales | Customer payments of the last 48 hours. Needs `bank` consent and `MPESA_BASE_URL`. |
+| `POST` | `/connect/mpesa-till/sample` | Sample M-Pesa Till | Made-up sales, for one-click demo borrowers only. |
 | `POST` | `/connect/open-bank` | Read Bank Transactions | Fetch transactions from an Open Bank Project account for review. Needs `bank` consent and `OBP_BASE_URL`. |
 | `GET` | `/stats/reach` | Reach by Division | Approved borrowers without a bank account against adults who have none. |
 | `POST` | `/farm/assess` | Check a Rice Field | Check recent seasons on satellite NDVI and return a 12-month cash-flow forecast. Needs `farm` consent. 503 if the satellite service is down. |

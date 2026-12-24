@@ -31,6 +31,7 @@ services:
       DEMO_MODE: "false"
       DEMO_LOGINS: ${DEMO_LOGINS:-false}
       OBP_BASE_URL: ${OBP_BASE_URL:-}
+      MPESA_BASE_URL: ${MPESA_BASE_URL:-}
       SINGLE_CUTOFF: ${SINGLE_CUTOFF:-false}
       LLM_MODE: ${LLM_MODE:-local}
       LLM_PROVIDER: deepseek
