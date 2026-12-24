@@ -72,7 +72,7 @@ export default function Account({ mode }: { mode: "register" | "login" }) {
         {error && <p role="alert" className="notice notice-warn">{error}</p>}
         <button className="btn btn-filled" disabled={busy}>{s.t(register ? "create_account" : "sign_in")}</button>
       </form>
-      <Link to={register ? "/login" : "/register"}>{s.t(register ? "sign_in" : "create_account")}</Link>
+      <Link className="account-switch" to={register ? "/login" : "/register"}>{s.t(register ? "sign_in" : "create_account")}</Link>
       {s.demoLogins && <DemoRoles />}
     </main>
   );

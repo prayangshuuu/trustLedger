@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 
 from app.api.deps import DbSession
-from app.db.models import Application, AuditLog, DecisionRecord, Repayment, User
+from app.db.models import Application, AuditLog, DecisionRecord, Repayment, User, iso_utc
 from app.portal_auth import decision_access, report_access
 from app.services.reach import reach_by_division
 from app.services.reports import fairness_report, inclusion_lift
@@ -101,17 +101,20 @@ def reach(db: DbSession) -> dict[str, Any]:
     return reach_by_division(db)
 
 
-def _decision_row(d: DecisionRecord, division: str | None = None) -> dict[str, Any]:
+def _decision_row(
+    d: DecisionRecord, division: str | None = None, status: str | None = None
+) -> dict[str, Any]:
     return {
         "decision_id": d.id,
         "application_id": d.application_id,
-        "created_at": d.created_at.isoformat() if d.created_at else None,
+        "created_at": iso_utc(d.created_at) if d.created_at else None,
         "score": d.score,
         "band": d.band,
         "p_repay": round(d.p_repay, 4),
         "approved": d.approved,
         "group": d.group,
         "division": division,
+        "status": status,
         "threshold_used": round(d.threshold_used, 4),
         "fairness_ok": d.fairness_ok,
         "model_version": d.model_version,
@@ -128,13 +131,14 @@ def list_decisions(
 ) -> dict[str, Any]:
     total = db.scalar(select(func.count()).select_from(DecisionRecord)) or 0
     rows = db.execute(
-        select(DecisionRecord, User.division)
+        select(DecisionRecord, User.division, Application.status)
         .outerjoin(User, DecisionRecord.user_id == User.id)
+        .outerjoin(Application, DecisionRecord.application_id == Application.id)
         .order_by(DecisionRecord.created_at.desc())
         .limit(limit)
         .offset(offset)
     ).all()
-    return {"total": total, "items": [_decision_row(d, div) for d, div in rows]}
+    return {"total": total, "items": [_decision_row(*row) for row in rows]}
 
 
 @router.get(
@@ -161,8 +165,7 @@ def decision_detail(decision_id: str, db: DbSession) -> dict[str, Any]:
         trace = t.details if t else None
     app = db.get(Application, d.application_id) if d.application_id else None
     return {
-        **_decision_row(d, user.division if user else None),
-        "status": app.status if app else None,
+        **_decision_row(d, user.division if user else None, app.status if app else None),
         "amount_bdt": app.amount_bdt if app else None,
         "features": details.get("features", {}),
         "fairness": details.get("fairness"),

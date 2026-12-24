@@ -1,6 +1,7 @@
 """Dashboard endpoints return live numbers from stored decisions."""
 
 from collections.abc import Generator
+from datetime import datetime
 
 import pytest
 from app.db.base import Base
@@ -41,6 +42,9 @@ def test_overview_distribution_divisions(client: TestClient) -> None:
 def test_feed_and_detail(client: TestClient) -> None:
     feed = client.get("/decisions?limit=5").json()
     assert feed["total"] == 63 and len(feed["items"]) == 5
+    # The dashboard shows local time and must not call a waiting case "declined"
+    assert all(datetime.fromisoformat(row["created_at"]).tzinfo for row in feed["items"])
+    assert all(row["status"] for row in feed["items"] if row["application_id"])
     detail = client.get(f"/decisions/{feed['items'][0]['decision_id']}").json()
     assert detail["reasons"] and detail["features"]
     assert detail["fairness"]["ok"] in (True, False)

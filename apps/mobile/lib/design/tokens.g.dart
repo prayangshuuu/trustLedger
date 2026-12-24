@@ -36,6 +36,11 @@ abstract final class TColor {
   static const darkOnBrandMuted = Color(0xFFCBD5E1);
   static const darkTrack = Color(0xFF334155);
   static const darkNeutralBar = Color(0xFF64748B);
+  static const darkGood = Color(0xFF4ADE80);
+  static const darkWarn = Color(0xFFFBBF24);
+  static const darkBad = Color(0xFFF87171);
+  static const darkLink = Color(0xFF2DD4BF);
+  static const darkBandBuilding = Color(0xFFFB923C);
   static const darkShadow = Color(0x66000000);
   static const darkPageBackdrop = Color(0xFF0B1220);
 }

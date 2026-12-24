@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Json } from "../lib/api";
-import { Lang, num2 } from "../lib/l10n";
+import type { Json } from "../lib/api";
+import { Lang, bnText, num2, reasonText, sourceTitle, tipText } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { Icon, SectionHeader, TLScaffold } from "../ui";
 
@@ -13,8 +13,7 @@ function ReasonRow({ reason, good, lang }: { reason: Json; good: boolean; lang: 
         color={good ? "var(--good)" : "var(--warn)"}
       />
       <div className="tile-text">
-        <div lang={lang === "bn" ? "bn" : "en"} className="tile-title semibold">{lang === "bn" ? reason.text : reason.label}</div>
-        <div lang={lang === "bn" ? "en" : "bn"} className="tile-subtitle">{lang === "bn" ? reason.label : reason.text}</div>
+        <div className="tile-title semibold">{reasonText(reason as Parameters<typeof reasonText>[0], lang)}</div>
       </div>
     </li>
   );
@@ -34,6 +33,14 @@ export default function Reasons() {
   const demo = s.demoEnabled && s.personaKey !== "real_user";
   const dq = result.data_quality ?? d.data_quality ?? s.lastDataQuality;
 
+  const names = (rows: Json[]) => rows.map((r) => reasonText(r as Parameters<typeof reasonText>[0], "en").toLowerCase()).join(", ");
+  const summary = s.lang === "bn" ? bnText(result.summary_bn ?? "") : [
+    `${s.t("summary_score")} ${d.score}.`,
+    good.length > 0 && `${s.t("helped")}: ${names(good)}.`,
+    bad.length > 0 && `${s.t("improve")}: ${names(bad)}.`,
+  ].filter(Boolean).join(" ");
+  const notes: string[] = s.lang === "en" && dq?.notes_en?.length ? dq.notes_en : (dq?.notes_bn ?? []).map(bnText);
+
   return (
     <TLScaffold
       state={s}
@@ -46,7 +53,7 @@ export default function Reasons() {
         )
       }
     >
-      {result.summary_bn != null && <p className="notice summary" lang="bn">{result.summary_bn}</p>}
+      {summary && <p className="notice summary">{summary}</p>}
       {s.aiAvailable && <Link className="btn btn-outlined" data-testid="ask_ai" to="/assistant"><Icon name="sms" size={18} /> {s.t("assistant_ask_score")}</Link>}
       <div className="factor-grid">
         {([{ key: "helped", rows: good }, { key: "improve", rows: bad }] as const).map(({ key, rows }) => rows.length > 0 && (
@@ -66,8 +73,8 @@ export default function Reasons() {
               <li className="tile" key={i}>
                 <Icon name="lightbulb" color="var(--warn)" size={21} />
                 <div className="tile-text">
-                  <div className="tile-title">{tip.text}</div>
-                  {tip.source != null && <div className="tile-subtitle">{`${s.t("source")}: ${tip.source.title}`}</div>}
+                  <div className="tile-title">{tipText(tip as { feature: string; text: string }, s.lang)}</div>
+                  {tip.source != null && <div className="tile-subtitle">{`${s.t("source")}: ${sourceTitle(tip.source.title, s.lang)}`}</div>}
                 </div>
               </li>
             ))}
@@ -84,10 +91,10 @@ export default function Reasons() {
               <span className="spacer" />
               <span className="muted caption">{`${num2(dq.months_covered ?? 0, s.lang)} ${s.t("months")}`}</span>
             </div>
-            {((dq.notes_bn ?? []) as unknown[]).map((note, i) => (
+            {[...new Set(notes)].map((note, i) => (
               <div className="note" key={i}>
                 <span className="bullet">• </span>
-                <span className="small">{String(note)}</span>
+                <span className="small">{note}</span>
               </div>
             ))}
           </div>

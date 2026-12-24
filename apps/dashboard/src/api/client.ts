@@ -160,6 +160,7 @@ export interface DecisionRow {
   approved: boolean;
   group: string;
   division: string | null;
+  status: string | null;
   threshold_used: number;
   fairness_ok: boolean;
   model_version: string;
@@ -175,7 +176,6 @@ export interface TraceNode {
 }
 
 export interface DecisionDetail extends DecisionRow {
-  status: string | null;
   amount_bdt: number | null;
   features: Record<string, number | null>;
   fairness: { ok: boolean; checks: Record<string, boolean>; blocked_reason: string | null } | null;

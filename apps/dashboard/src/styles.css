@@ -13,18 +13,11 @@
   --muted: var(--tl-color-muted);
   --border: var(--tl-color-border);
   --grid: var(--tl-color-border);
-}
-[data-theme="dark"] {
-  --bg: var(--tl-color-bg);
-  --panel: var(--tl-color-panel);
-  --text: var(--tl-color-text);
-  --muted: var(--tl-color-muted);
-  --border: var(--tl-color-border);
-  --grid: var(--tl-color-border);
+  --link: var(--tl-color-link);
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Inter, "Hind Siliguri", system-ui, sans-serif; background: var(--bg); color: var(--text); }
-a { color: var(--teal); }
+a { color: var(--link); }
 .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
 .sidebar { background: var(--navy); color: #fff; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
 .brand { font-weight: 700; font-size: 20px; margin: 0 8px 18px; }
@@ -44,7 +37,7 @@ h1 { font-size: 24px; margin: 0 0 4px; }
 .kpi .value { font-size: 30px; font-weight: 700; }
 .kpi .hint { color: var(--muted); font-size: 13px; }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-.badge.pass { background: rgba(22, 163, 74, 0.15); color: var(--good); }
+.badge.pass { background: rgba(22, 163, 74, 0.12); color: var(--tl-color-badge-pass, var(--good)); }
 .badge.fail { background: rgba(220, 38, 38, 0.15); color: var(--bad); }
 .badge.review { background: rgba(245, 185, 66, 0.2); color: var(--warn); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -54,8 +47,8 @@ tr.clickable { cursor: pointer; }
 tr.clickable:hover { background: rgba(20, 184, 166, 0.07); }
 .reason-good { color: var(--good); }
 .reason-bad { color: var(--warn); }
-.btn { background: var(--teal); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
-.btn.secondary { background: transparent; color: var(--teal); border: 1px solid var(--teal); }
+.btn { background: var(--tl-color-brand-teal-dark); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+.btn.secondary { background: transparent; color: var(--link); border: 1px solid var(--link); }
 .error { background: rgba(220, 38, 38, 0.08); border: 1px solid var(--bad); color: var(--bad); padding: 12px; border-radius: 8px; }
 .login { min-height: 100vh; display: grid; place-items: center; background: var(--navy); }
 .login form { background: var(--panel); padding: 28px; border-radius: 14px; width: min(380px, 92vw); display: grid; gap: 12px; }
@@ -113,7 +106,7 @@ tr.clickable:hover { background: rgba(20, 184, 166, 0.07); }
 .sidebar .nav button { text-align: left; }
 .portal-main { min-width: 0; }
 .portal-card .table-wrap { overflow-x: auto; }
-.portal-card .portal-table { min-width: 440px; }
+
 .sidebar .nav button { width: 100%; }
 .sidebar .nav button.active, .sidebar .nav button:hover { color: white; background: #25444c; }
 @media (max-width: 800px) {
@@ -125,3 +118,31 @@ tr.clickable:hover { background: rgba(20, 184, 166, 0.07); }
 .portal-card h2:focus { outline: none; }
 .case-close { margin-bottom: 12px; }
 .portal-event .portal-table { min-width: 0; }
+
+:root { color-scheme: light; --tl-color-badge-pass: #166534; }
+[data-theme="dark"] { color-scheme: dark; --tl-color-badge-pass: var(--good); }
+.badge.fail { color: #b91c1c; }
+[data-theme="dark"] .badge.fail { color: var(--bad); }
+.badge.review { color: #92400e; }
+[data-theme="dark"] .badge.review { color: var(--warn); }
+.reason-good { color: #15803d; }
+[data-theme="dark"] .reason-good { color: var(--good); }
+.sidebar > a { padding: 9px 12px; border-radius: 8px; color: #cbd5e1; text-decoration: none; }
+.sidebar > a:hover { background: rgba(20, 184, 166, 0.18); color: #fff; }
+:is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :is(a, button):focus-visible { outline-color: var(--teal); }
+.card { min-width: 0; }
+main { min-width: 0; }
+.back-link { display: inline-block; padding: 4px 0; }
+.queue-filter { min-height: 32px; }
+.queue-filter input { width: 18px; height: 18px; }
+.recharts-default-tooltip { background: var(--panel) !important; border-color: var(--border) !important; border-radius: 8px; }
+:root { --tl-color-band-fair: #92600a; }
+[data-theme="dark"] { --tl-color-band-fair: var(--tl-color-status-warn); }
+table + .subtitle, .table-wrap + .subtitle { margin-top: 12px; }
+.card > .subtitle:last-child { margin-bottom: 0; }
+.badge { white-space: nowrap; }
+@media (max-width: 800px) {
+  .wide-only { display: none; }
+  th, td { padding-inline: 5px; }
+}

@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Json } from "../lib/api";
-import { num2 } from "../lib/l10n";
+import { money } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { Icon, Spinner, useShowError } from "../ui";
 
@@ -117,8 +117,8 @@ export default function FarmPanel() {
                   {active.map((m) => (
                     <tr key={m.month}>
                       <td>{monthName(m.month)}</td>
-                      <td>{m.income_bdt ? `৳${num2(m.income_bdt, s.lang)}` : "–"}</td>
-                      <td>{m.cost_bdt ? `৳${num2(m.cost_bdt, s.lang)}` : "–"}</td>
+                      <td>{m.income_bdt ? money(m.income_bdt, s.lang) : "–"}</td>
+                      <td>{m.cost_bdt ? money(m.cost_bdt, s.lang) : "–"}</td>
                     </tr>
                   ))}
                 </tbody>

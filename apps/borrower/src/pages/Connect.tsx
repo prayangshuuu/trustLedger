@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Json } from "../lib/api";
-import { num2 } from "../lib/l10n";
+import { money, num2 } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import BankPanel from "./BankPanel";
 import TillPanel from "./TillPanel";
@@ -97,7 +97,7 @@ export default function Connect() {
   const docLabel =
     fields == null
       ? null
-      : `${s.t("bill_done")}: ${fields.provider ?? fields.merchant_or_platform ?? fields.shop_name ?? ""} · ৳${fields.amount_bdt ?? fields.page_total_bdt ?? khataTotal(fields)}`;
+      : `${s.t("bill_done")}: ${fields.provider ?? fields.merchant_or_platform ?? fields.shop_name ?? ""} · ${money(fields.amount_bdt ?? fields.page_total_bdt ?? khataTotal(fields), s.lang)}`;
 
   const toReview = !demo && (s.extractedTransactions.length > 0 || s.extractedBills.length > 0);
 

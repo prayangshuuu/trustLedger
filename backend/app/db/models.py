@@ -30,6 +30,11 @@ def get_utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def iso_utc(value: datetime) -> str:
+    """ISO time with its offset. SQLite returns naive values for UTC columns."""
+    return (value if value.tzinfo else value.replace(tzinfo=UTC)).isoformat()
+
+
 def generate_uuid() -> str:
     """Generate a UUID4 string representation."""
     return str(uuid.uuid4())

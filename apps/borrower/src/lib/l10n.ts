@@ -266,6 +266,14 @@ const strings: Record<string, { bn: string; en: string }> = {
   'band_Fair': {bn: 'মোটামুটি', en: 'Fair'},
   'band_Building': {bn: 'গড়ে উঠছে', en: 'Building'},
   'why': {bn: 'কেন এই স্কোর?', en: 'Why this score?'},
+  'tx_income': {bn: 'আয়', en: 'Income'},
+  'tx_bill': {bn: 'বিল', en: 'Bill'},
+  'tx_recharge': {bn: 'রিচার্জ', en: 'Recharge'},
+  'tx_transfer': {bn: 'টাকা পাঠানো', en: 'Transfer'},
+  'tx_savings': {bn: 'সঞ্চয়', en: 'Savings'},
+  'tx_remittance': {bn: 'পরিবারে পাঠানো', en: 'Sent to family'},
+  'tx_other': {bn: 'অন্যান্য', en: 'Other'},
+  'summary_score': {bn: 'আপনার ট্রাস্টলেজার স্কোর', en: 'Your TrustLedger score is'},
   'helped': {bn: 'যা সাহায্য করেছে', en: 'What helped'},
   'improve': {bn: 'যা উন্নত করা যায়', en: 'What to improve'},
   'tips': {bn: 'পরামর্শ', en: 'Tips'},
@@ -354,6 +362,49 @@ export function num2(value: number | string | null | undefined, lang: Lang): str
   return s.replace(/[0-9]/g, (c) => bnDigits[Number(c)]);
 }
 
+/** Server-written Bangla text with its digits in Bangla too. */
+export const bnText = (text: string) => text.replace(/[0-9]/g, (c) => bnDigits[Number(c)]);
+
+/** Money with separators: ৳ 1,50,000 or ৳ ১,৫০,০০০. */
+export const money = (value: number | string | null | undefined, lang: Lang) =>
+  `৳ ${Math.round(Number(value ?? 0)).toLocaleString(lang === "bn" ? "bn-BD" : "en-IN")}`;
+
+// The model stores its reasons and tips in Bangla; these are the English versions, by feature.
+const reasonsEn: Record<string, [good: string, bad: string]> = {
+  bills_on_time: ["Bills paid on time", "Bills paid late"],
+  income_volatility: ["Steady income", "Irregular income"],
+  monthly_inflow_bdt: ["Good monthly income", "Low monthly income"],
+  savings_ratio: ["Regular savings", "Low savings"],
+  recharge_regularity: ["Regular mobile recharge", "Irregular mobile recharge"],
+  months_on_wallet: ["Long wallet history", "Short wallet history"],
+  txn_per_month: ["Regular transactions", "Few transactions"],
+  sends_money_home: ["Regularly sends money home", "Irregular remittances"],
+  bhorsha_score: ["Good Bhorsha result", "Bhorsha result can improve"],
+  loan_to_income: ["Loan amount fits your income", "Loan amount is high for your income"],
+};
+const tipsEn: Record<string, string> = {
+  bills_on_time: "Pay each bill before its due date.",
+  income_volatility: "Deposit your income in your wallet to show a regular source.",
+  savings_ratio: "Save at least 5% of your income every month.",
+  loan_to_income: "Start with a small loan. Repaying on time raises your limit.",
+  months_on_wallet: "Keep using your wallet regularly.",
+  recharge_regularity: "Recharge your phone at regular times.",
+  bhorsha_score: "Take the Bhorsha chat again.",
+};
+const sourcesEn: Record<string, string> = {
+  "ঋণ পরিশোধের শৃঙ্খলা ও ক্রেডিট স্কোর উন্নয়ন নির্দেশিকা": "Guide to repayment discipline and improving your credit score",
+  "তথ্য অধিকার, সম্মতি ও ডিজিটাল নিরাপত্তা (Data Rights and Digital Safety)": "Data rights, consent and digital safety",
+  "পারিবারিক বাজেট ও সঞ্চয় নির্দেশিকা (Bangla Financial Literacy)": "Guide to family budgets and savings",
+  "ট্রাস্টলেজার স্কোর বোঝা ও উন্নত করার নির্দেশিকা (TrustLedger Score Guide)": "Guide to understanding and improving your TrustLedger score",
+};
+
+type ReasonText = { feature: string; kind: string; text: string; label: string };
+export const reasonText = (r: ReasonText, lang: Lang) =>
+  lang === "bn" ? r.text : reasonsEn[r.feature]?.[r.kind === "good" ? 0 : 1] ?? r.label;
+export const tipText = (tip: { feature: string; text: string }, lang: Lang) =>
+  lang === "bn" ? tip.text : tipsEn[tip.feature] ?? tip.text;
+export const sourceTitle = (title: string, lang: Lang) => (lang === "bn" ? title : sourcesEn[title] ?? title);
+
 export function personaName(key: string, lang: Lang) {
   const bn: Record<string, string> = {
     moon: "মুন — পোশাক শ্রমিক",
@@ -369,5 +420,6 @@ export function personaName(key: string, lang: Lang) {
   return en[key] ?? "Mitu — newcomer (no history)";
 }
 
-export const shortDate = (iso: string, lang: "bn" | "en") =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+/** Takes a plain date (due dates) or a full timestamp. */
+export const shortDate = (iso: string, lang: Lang) =>
+  new Date(iso.includes("T") ? iso : `${iso}T00:00:00`).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric" });

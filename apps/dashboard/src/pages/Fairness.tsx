@@ -44,12 +44,12 @@ export default function Fairness() {
             <ResponsiveContainer>
               <BarChart data={groups}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" />
-                <XAxis dataKey="group" stroke="var(--muted)" interval={0} tick={{ fontSize: 12 }} />
+                <XAxis dataKey="group" stroke="var(--muted)" interval={0} tick={{ fontSize: 12 }} angle={-20} textAnchor="end" height={58} />
                 <YAxis domain={[0, 1]} stroke="var(--muted)" tickFormatter={(v: number) => pct(v, 0)} />
                 <Tooltip formatter={(v: number) => pct(v)} />
                 <Legend />
                 <Bar dataKey="approval" name="Approval rate" fill="#14B8A6" />
-                <Bar dataKey="tpr" name="TPR" fill="#0F172A" />
+                <Bar dataKey="tpr" name="TPR" fill="#818CF8" />
                 <Bar dataKey="fpr" name="FPR" fill="#F5B942" />
               </BarChart>
             </ResponsiveContainer>
@@ -61,7 +61,7 @@ export default function Fairness() {
             <ResponsiveContainer>
               <BarChart data={gaps} layout="vertical" margin={{ left: 40 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" />
-                <XAxis type="number" domain={[0, Math.max(0.12, ...gaps.map((g) => g.value + 0.02))]} stroke="var(--muted)" />
+                <XAxis type="number" domain={[0, Math.max(0.12, ...gaps.map((g) => g.value + 0.02))]} stroke="var(--muted)" tickFormatter={(v: number) => v.toFixed(2)} />
                 <YAxis type="category" dataKey="name" width={140} stroke="var(--muted)" />
                 <Tooltip formatter={(v: number) => v.toFixed(3)} />
                 <ReferenceLine x={GAP_LIMIT} stroke="#DC2626" strokeDasharray="6 3" label={{ value: "0.05", fill: "#DC2626", position: "top" }} />
@@ -76,7 +76,7 @@ export default function Fairness() {
               <ResponsiveContainer>
                 <BarChart data={beforeAfter}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" />
-                  <XAxis dataKey="name" stroke="var(--muted)" />
+                  <XAxis dataKey="name" stroke="var(--muted)" interval={0} tick={{ fontSize: 12 }} />
                   <YAxis stroke="var(--muted)" />
                   <Tooltip />
                   <Legend />

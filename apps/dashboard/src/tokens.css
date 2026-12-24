@@ -29,6 +29,8 @@
   --tl-color-track: #CBD5E1;
   --tl-color-page-backdrop: #E6F7F5;
 
+  --tl-color-link: #0F766E;
+
   /* Typography */
   --tl-font-bangla: "Hind Siliguri", system-ui, sans-serif;
   --tl-font-latin: "Inter", system-ui, sans-serif;
@@ -72,4 +74,12 @@
   --tl-color-on-brand-muted: #CBD5E1;
   --tl-color-track: #334155;
   --tl-color-page-backdrop: #0B1220;
+  --tl-color-status-good: #4ADE80;
+  --tl-color-status-warn: #FBBF24;
+  --tl-color-status-bad: #F87171;
+  --tl-color-link: #2DD4BF;
+  --tl-color-band-excellent: #4ADE80;
+  --tl-color-band-good: #2DD4BF;
+  --tl-color-band-fair: #FBBF24;
+  --tl-color-band-building: #FB923C;
 }

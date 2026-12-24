@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ApiError, api, apiGet, getApiKey, getStaffToken, setApiKey, setStaffToken } from "./api/client";
 import Admin from "./pages/Admin";
@@ -59,12 +59,6 @@ const NAV = [
 
 export default function App() {
   const { pathname } = useLocation();
-  return pathname === "/admin" || pathname.startsWith("/admin/") ? <Admin /> : <LenderDashboard />;
-}
-
-function LenderDashboard() {
-  const [authed, setAuthed] = useState<boolean | null>(null);
-  const [decisionAccess, setDecisionAccess] = useState(!getStaffToken());
   const [theme, setTheme] = useState<Theme>(initialTheme);
 
   useEffect(() => {
@@ -75,6 +69,14 @@ function LenderDashboard() {
       /* ignore */
     }
   }, [theme]);
+
+  const themeButton = <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Light theme" : "Dark theme"}</button>;
+  return pathname === "/admin" || pathname.startsWith("/admin/") ? <Admin themeButton={themeButton} /> : <LenderDashboard themeButton={themeButton} />;
+}
+
+function LenderDashboard({ themeButton }: { themeButton: ReactNode }) {
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [decisionAccess, setDecisionAccess] = useState(!getStaffToken());
 
   useEffect(() => {
     // A stored key, or an API running without keys (local dev), skips the login form
@@ -111,7 +113,7 @@ function LenderDashboard() {
         </nav>
         <div className="spacer" />
         <Link to="/admin">{getStaffToken() ? "Staff workspace" : "Staff sign-in"}</Link>
-        <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Light theme" : "Dark theme"}</button>
+        {themeButton}
         {getApiKey() && (
           <button onClick={() => { setApiKey(null); setAuthed(false); }}>Sign out</button>
         )}

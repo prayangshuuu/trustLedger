@@ -1,7 +1,6 @@
 """Borrower accounts and permissioned operations for staff."""
 
 import secrets
-from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -12,7 +11,15 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.api.deps import CurrentUserId, DbSession
 from app.config import get_settings
-from app.db.models import Application, AuditLog, DecisionRecord, PortalAccount, PortalSession, User
+from app.db.models import (
+    Application,
+    AuditLog,
+    DecisionRecord,
+    PortalAccount,
+    PortalSession,
+    User,
+    iso_utc,
+)
 from app.llm.client import ai_available
 from app.parsers.ocr import get_active_ocr_backend
 from app.portal_auth import (
@@ -193,12 +200,6 @@ def borrower_profile(user_id: CurrentUserId, db: DbSession) -> dict[str, str]:
     return {"gender": user.gender, "region": user.region, "division": user.division}
 
 
-def _date(value: datetime) -> str:
-    if value.tzinfo is None:  # SQLite returns naive values for UTC columns.
-        value = value.replace(tzinfo=UTC)
-    return value.isoformat()
-
-
 def _applications(
     db: DbSession,
     limit: int,
@@ -227,7 +228,7 @@ def _applications(
             "id": application.id,
             "amount_bdt": application.amount_bdt,
             "status": application.status,
-            "created_at": _date(application.created_at),
+            "created_at": iso_utc(application.created_at),
             "decision_id": decision.id if decision else None,
             "score": decision.score if decision else None,
         }
@@ -493,7 +494,7 @@ def _event(entry: AuditLog) -> dict[str, Any]:
         "id": entry.id,
         "event": entry.event,
         "entity_id": entry.entity_id,
-        "created_at": _date(entry.created_at),
+        "created_at": iso_utc(entry.created_at),
         "details": entry.details,
     }
 

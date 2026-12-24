@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { num2, shortDate } from "../lib/l10n";
+import { money, num2, shortDate } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { Icon, Spinner, TLScaffold, useShowError } from "../ui";
 
@@ -66,7 +66,7 @@ export default function Repay() {
               <span className="source-icon"><Icon name="wallet" size={21} /></span>
               <h2>{s.t("current_limit")}</h2>
             </div>
-            <p className="limit-amount" data-testid="current_limit">{`৳ ${num2(limit, s.lang)}`}</p>
+            <p className="limit-amount" data-testid="current_limit">{money(limit, s.lang)}</p>
             <div className="repayment-progress" aria-hidden="true">
               {[0, 1, 2].map((i) => <span key={i} className={i < onTime ? "paid" : ""} />)}
             </div>
@@ -83,7 +83,7 @@ export default function Repay() {
                 return (
                   <li key={step}>
                     <Icon name={reached ? "check_circle" : "lock"} color={reached ? "var(--good)" : "var(--muted)"} size={18} />
-                    <strong>{`৳ ${num2(step, s.lang)}`}</strong>
+                    <strong>{money(step, s.lang)}</strong>
                   </li>
                 );
               })}

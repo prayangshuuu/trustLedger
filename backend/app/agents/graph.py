@@ -227,6 +227,7 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
             flags=["all_features_null", "needs_bhorsha"],
             confidence=0.5,
             notes_bn=["পর্যাপ্ত লেনদেনের তথ্য নেই, ভরসা মূল্যায়ন প্রয়োজন।"],
+            notes_en=["There are not enough transactions, so the Bhorsha chat is needed."],
         )
         return {
             "features": features,

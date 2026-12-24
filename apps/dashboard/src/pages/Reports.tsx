@@ -2,7 +2,7 @@ import { api } from "../api/client";
 import { useApi } from "../api/hooks";
 import { Card, ErrorBox, GateBadge, Loading } from "../components/ui";
 import { download, fairnessCsv, inclusionCsv } from "../lib/csv";
-import { GROUP_LABELS, pct } from "../lib/format";
+import { GROUP_LABELS, dateTime, pct } from "../lib/format";
 
 export default function Reports() {
   const fairness = useApi(api.fairness);
@@ -16,7 +16,7 @@ export default function Reports() {
   return (
     <>
       <h1>Reports</h1>
-      <p className="subtitle">Generated {new Date().toLocaleString()} from live data.</p>
+      <p className="subtitle">Generated {dateTime(new Date().toISOString())} from live data.</p>
       <div className="no-print" style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
         <button className="btn" data-testid="export-fairness" onClick={() => download(`fairness_${stamp}.csv`, fairnessCsv(f))}>Fairness CSV</button>
         <button className="btn" data-testid="export-inclusion" onClick={() => download(`inclusion_${stamp}.csv`, inclusionCsv(lift))}>Inclusion CSV</button>

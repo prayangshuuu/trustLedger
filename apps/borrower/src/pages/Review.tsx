@@ -1,18 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Json } from "../lib/api";
-import { num2 } from "../lib/l10n";
+import { money, num2, shortDate } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { Icon, Modal, Spinner, TLScaffold, useShowError } from "../ui";
 
-const txTypes: [string, string][] = [
-  ["income", "আয় (Income)"],
-  ["bill", "বিল (Bill)"],
-  ["recharge", "রিচার্জ (Recharge)"],
-  ["transfer", "লেনদেন (Transfer)"],
-  ["savings", "সঞ্চয় (Savings)"],
-  ["other", "অন্যান্য (Other)"],
-];
+const txTypes = ["income", "bill", "recharge", "transfer", "savings", "remittance", "other"];
+const txType = (type: unknown, t: (k: string) => string) => (txTypes.includes(String(type)) ? t(`tx_${type}`) : String(type ?? ""));
 
 function EditSheet({ tx, onSave, onClose }: { tx: Json; onSave: (t: Json) => void; onClose: () => void }) {
   const s = useAppState();
@@ -33,8 +27,8 @@ function EditSheet({ tx, onSave, onClose }: { tx: Json; onSave: (t: Json) => voi
         <label className="field">
           <span>{s.t("type")}</span>
           <select className="input" value={type} onChange={(e) => setType(e.target.value)}>
-            {!txTypes.some(([v]) => v === type) && <option value={type}>{type}</option>}
-            {txTypes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {!txTypes.includes(type) && <option value={type}>{type}</option>}
+            {txTypes.map((v) => <option key={v} value={v}>{s.t(`tx_${v}`)}</option>)}
           </select>
         </label>
         <label className="field">
@@ -139,7 +133,7 @@ function EditKhataSheet({ page, onSave, onClose }: { page: Json; onSave: (b: Jso
 const billTitle = (b: Json, lang: "bn" | "en", t: (k: string) => string) =>
   b.document_type === "khata_page"
     ? `${b.shop_name || t("khata")} · ${num2((b.entries ?? []).length, lang)} ${t("khata_entries")}`
-    : `${b.provider ?? b.merchant_or_platform ?? "Utility"} · ৳${num2(b.amount_bdt ?? 0, lang)}`;
+    : `${b.provider ?? b.merchant_or_platform ?? t("src_bills")} · ${money(b.amount_bdt ?? 0, lang)}`;
 
 export default function Review() {
   const s = useAppState();
@@ -221,12 +215,12 @@ export default function Review() {
             />
             <div className="tile-text">
               <div className="tile-title row">
-                <strong>{`৳${num2(tx.amount_bdt ?? 0, s.lang)}`}</strong>
-                <span className="muted small">{`(${tx.type ?? ""})`}</span>
+                <strong>{money(tx.amount_bdt ?? 0, s.lang)}</strong>
+                <span className="muted small">{txType(tx.type, s.t.bind(s))}</span>
                 <span className="spacer" />
                 {(tx.confidence ?? 1.0) < 0.7 && <span className="chip-warn">{s.t("low_confidence")}</span>}
               </div>
-              <div className="tile-subtitle small ellipsis">{`${tx.counterparty ?? tx.txn_id ?? ""}`}</div>
+              <div className="tile-subtitle small ellipsis">{[tx.date && shortDate(String(tx.date), s.lang), tx.counterparty ?? tx.txn_id].filter(Boolean).join(" · ")}</div>
             </div>
             <button className="icon-btn" aria-label={s.t("edit")} onClick={() => setEditing(i)}>
               <Icon name="edit" size={20} />

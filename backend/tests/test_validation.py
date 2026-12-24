@@ -132,7 +132,8 @@ def test_cross_source_consistency():
     ]
     flags, notes = check_cross_source_consistency(txs, docs)
     # Matched bill amount
-    assert any("সফলভাবে মেলানো হয়েছে" in n for n in notes)
+    assert any("সফলভাবে মেলানো হয়েছে" in bn for bn, _ in notes)
+    assert any("matches a payment" in en for _, en in notes)
     # Duplicate flagged
     assert any("duplicate_transactions_removed" in f for f in flags)
 
@@ -250,3 +251,16 @@ def test_upload_and_confirm_endpoints(client: TestClient):
     assert "data_quality" in cdata
     assert "feature_hash" in cdata
     assert isinstance(cdata["data_quality"]["notes_bn"], list)
+
+
+def test_quality_notes_are_bilingual_and_not_repeated():
+    bill = {"document_type": "utility_bill", "amount_bdt": 1450.0, "provider": "DESCO"}
+    sources = {
+        "transactions": [{"type": "bill", "amount_bdt": 300.0, "raw_hash": "h1"}],
+        "documents": [bill, bill, bill],
+    }
+    features = {"monthly_inflow_bdt": 15000.0, "months_on_wallet": 12.0}
+    quality = validate_features_before_scoring(features, sources).data_quality
+    assert len(quality.notes_en) == len(quality.notes_bn)
+    assert sum("DESCO" in note for note in quality.notes_en) == 1
+    assert "৳1,450" in " ".join(quality.notes_bn)

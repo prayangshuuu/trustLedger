@@ -15,8 +15,11 @@ from app.schemas.fairness import (
     InclusionLiftResponse,
 )
 
-BANK_RULE = "has_bank_account == 1 AND (has_salary_slip == 1 OR monthly_inflow_bdt >= 25000)"
 BANK_INFLOW_MIN = 25000.0
+BANK_RULE = (
+    "a bank account, plus a salary slip or at least "
+    f"BDT {BANK_INFLOW_MIN:,.0f} coming in each month"
+)
 
 
 def load_decisions(db: Session, since: datetime | None = None) -> list[DecisionRecord]:

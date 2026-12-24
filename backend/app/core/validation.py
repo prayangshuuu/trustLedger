@@ -63,6 +63,9 @@ class DataQualityBlock(BaseModel):
     notes_bn: list[str] = Field(
         default_factory=list, description="Simple Bangla user-facing data quality explanations"
     )
+    notes_en: list[str] = Field(
+        default_factory=list, description="The same notes in English, in the same order"
+    )
 
 
 class ValidationResult(BaseModel):
@@ -232,10 +235,10 @@ def check_out_of_distribution(features: dict[str, Any]) -> tuple[bool, list[str]
 def check_cross_source_consistency(
     transactions: list[Any],
     documents: list[Any],
-) -> tuple[list[str], list[str]]:
+) -> tuple[list[str], list[tuple[str, str]]]:
     """Cross-validate OCR documents against SMS transaction history."""
     flags: list[str] = []
-    notes_bn: list[str] = []
+    notes: list[tuple[str, str]] = []
 
     tx_list: list[dict[str, Any]] = [
         t.model_dump() if isinstance(t, BaseModel) else t for t in transactions
@@ -262,13 +265,19 @@ def check_cross_source_consistency(
                 None,
             )
             if match:
-                notes_bn.append(
-                    f"{provider or 'ইউটিলিটি'} বিলের পরিমাণ (৳{ocr_amt:.0f}) এবং এসএমএস পরিশোধের তথ্য সফলভাবে মেলানো হয়েছে।"
+                notes.append(
+                    (
+                        f"{provider or 'ইউটিলিটি'} বিলের পরিমাণ (৳{ocr_amt:,.0f}) এবং এসএমএস পরিশোধের তথ্য সফলভাবে মেলানো হয়েছে।",
+                        f"The {provider or 'utility'} bill (৳{ocr_amt:,.0f}) matches a payment in your SMS.",
+                    )
                 )
             else:
                 flags.append("bill_ocr_sms_unmatched")
-                notes_bn.append(
-                    f"{provider or 'ইউটিলিটি'} বিল (৳{ocr_amt:.0f}) এসএমএস রেকর্ডের সাথে মেলেনি (ক্যাশ পরিশোধ হতে পারে)।"
+                notes.append(
+                    (
+                        f"{provider or 'ইউটিলিটি'} বিল (৳{ocr_amt:,.0f}) এসএমএস রেকর্ডের সাথে মেলেনি (ক্যাশ পরিশোধ হতে পারে)।",
+                        f"The {provider or 'utility'} bill (৳{ocr_amt:,.0f}) has no matching SMS payment (it may have been paid in cash).",
+                    )
                 )
 
     # 2. Duplicate transaction detection
@@ -283,7 +292,7 @@ def check_cross_source_consistency(
     if dup_count > 0:
         flags.append(f"{dup_count}_duplicate_transactions_removed")
 
-    return flags, notes_bn
+    return flags, notes
 
 
 def validate_sufficiency(features: dict[str, Any]) -> tuple[bool, str | None]:
@@ -314,7 +323,7 @@ def validate_features_before_scoring(
     documents = sources_info.get("documents", [])
 
     all_flags: list[str] = []
-    notes_bn: list[str] = []
+    notes: list[tuple[str, str]] = []  # (Bangla, English)
 
     # 1. Type and basic sanity check
     sanitized: dict[str, Any] = {}
@@ -341,19 +350,29 @@ def validate_features_before_scoring(
     clipped, range_flags = check_feature_ranges(sanitized)
     all_flags.extend(range_flags)
     if range_flags:
-        notes_bn.append("অস্বাভাবিক কিছু সংখ্যা নির্ভরযোগ্য সীমার মধ্যে স্বয়ংক্রিয়ভাবে সামঞ্জস্য করা হয়েছে।")
+        notes.append(
+            (
+                "অস্বাভাবিক কিছু সংখ্যা নির্ভরযোগ্য সীমার মধ্যে স্বয়ংক্রিয়ভাবে সামঞ্জস্য করা হয়েছে।",
+                "Some unusual numbers were adjusted to stay within a reliable range.",
+            )
+        )
 
     # 4. Out-of-distribution check
     is_ood, ood_flags = check_out_of_distribution(clipped)
     all_flags.extend(ood_flags)
     if is_ood:
-        notes_bn.append("লেনদেনের কিছু বৈশিষ্ট্যে ভিন্নতর ধরন লক্ষ্য করা গেছে (পর্যালোচনা প্রয়োজন)।")
+        notes.append(
+            (
+                "লেনদেনের কিছু বৈশিষ্ট্যে ভিন্নতর ধরন লক্ষ্য করা গেছে (পর্যালোচনা প্রয়োজন)।",
+                "Some transactions follow an unusual pattern and need a review.",
+            )
+        )
 
     # 5. Cross-checks
     if transactions or documents:
         cross_flags, cross_notes = check_cross_source_consistency(transactions, documents)
         all_flags.extend(cross_flags)
-        notes_bn.extend(cross_notes)
+        notes.extend(cross_notes)
 
     # 6. Confidence calculation
     base_conf = 0.98
@@ -380,8 +399,14 @@ def validate_features_before_scoring(
         else int((clipped.get("txn_per_month") or 0.0) * max(1.0, months_covered))
     )
 
-    if not notes_bn:
-        notes_bn.append("যাচাইকৃত তথ্যের ভিত্তিতে স্কোর নির্ধারিত হয়েছে।")
+    if not notes:
+        notes.append(
+            (
+                "যাচাইকৃত তথ্যের ভিত্তিতে স্কোর নির্ধারিত হয়েছে।",
+                "Your score is based on data that passed our checks.",
+            )
+        )
+    notes = list(dict.fromkeys(notes))  # identical bills would repeat the same note
 
     data_quality = DataQualityBlock(
         sources_used=list(dict.fromkeys(sources_used)),
@@ -389,7 +414,8 @@ def validate_features_before_scoring(
         transactions_counted=tx_count,
         flags=all_flags,
         confidence=confidence,
-        notes_bn=notes_bn,
+        notes_bn=[bn for bn, _ in notes],
+        notes_en=[en for _, en in notes],
     )
 
     f_hash = compute_feature_hash(clipped)

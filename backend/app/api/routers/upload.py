@@ -206,6 +206,7 @@ def confirm_upload(
                 flags=["no_usable_features"],
                 confidence=0.5,
                 notes_bn=["এই তথ্য থেকে স্কোর হিসাব করা যায়নি, ভরসা মূল্যায়ন প্রয়োজন।"],
+                notes_en=["This data is not enough for a score, so the Bhorsha chat is needed."],
             ),
             feature_hash=compute_feature_hash(extraction.features),
             needs_bhorsha=True,

@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApplicationRow, Profile } from "../lib/api";
-import { num2 } from "../lib/l10n";
+import { money, shortDate } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { Icon, Modal, TLScaffold, useShowError, useToast } from "../ui";
 import { ProfileFields } from "./Account";
@@ -124,8 +124,8 @@ export default function Dashboard() {
           : <ul className="record-list">{rows.map((row) => (
             <li className="tile" key={row.id}>
               <div className="tile-text">
-                <strong>{`৳ ${num2(row.amount_bdt, s.lang)}`}</strong>
-                <p className="tile-subtitle">{new Date(row.created_at).toLocaleDateString(s.lang)} · {s.t(row.status === "approved" && s.personaKey === "real_user" ? "assessment_eligible" : `status_${row.status}`)}</p>
+                <strong>{money(row.amount_bdt, s.lang)}</strong>
+                <p className="tile-subtitle">{shortDate(row.created_at, s.lang)} · {s.t(row.status === "approved" && s.personaKey === "real_user" ? "assessment_eligible" : `status_${row.status}`)}</p>
               </div>
               {row.status === "draft" && <div className="wrap draft-actions">
                 <button className="btn btn-outlined" disabled={busy} onClick={() => start(row)}>{s.t("resume")}</button>

@@ -1,6 +1,7 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { API_BASE, ApiError, apiGet, getStaffToken, setStaffToken } from "../api/client";
+import { dateTime } from "../lib/format";
 
 type Staff = { id: string; username: string; role: string; active: boolean };
 type Actor = Staff & { permissions: string[] };
@@ -16,8 +17,8 @@ const labels: Record<string, string> = {
   staff_deleted: "Staff account deleted", application_reviewed: "Application review recorded",
   ai_brief_generated: "AI brief generated",
 };
-const date = (value: string) => new Date(value).toLocaleString();
-const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
+const readableStatus = (status: string) => status[0].toUpperCase() + status.slice(1).replaceAll("_", " ");
+const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 0 });
 
 async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const token = getStaffToken();
@@ -265,12 +266,12 @@ function Queue({ canReview, aiOn }: { canReview: boolean; aiOn: boolean }) {
         {error && <p className="error" role="alert">{error}</p>}
         {rows == null ? <p role="status">{error ? "Applications could not be loaded." : "Loading applications…"}</p> : rows.length === 0 ? <p className="subtitle">No applications on this page.</p> :
           <div className="table-wrap"><table className="portal-table">
-            <thead><tr><th>Received</th><th>Amount</th><th>Score</th><th>Decision status</th><th>Case</th></tr></thead>
+            <thead><tr><th className="wide-only">Received</th><th>Amount</th><th>Score</th><th>Status</th><th>Case</th></tr></thead>
             <tbody>{rows.map((row) => (
               <tr key={row.id}>
-                <td>{date(row.created_at)}</td><td>{money.format(row.amount_bdt)}</td><td>{row.score ?? "Pending"}</td>
-                <td>{row.status === "needs_review" ? <span className="badge review">needs review</span> : row.status.replaceAll("_", " ")}</td>
-                <td><button className="portal-secondary" disabled={busy} aria-expanded={chosen?.id === row.id} onClick={() => setChosen(chosen?.id === row.id ? null : row)}>Case details</button></td>
+                <td className="wide-only">{dateTime(row.created_at)}</td><td>{money.format(row.amount_bdt)}</td><td>{row.score ?? "Pending"}</td>
+                <td>{row.status === "needs_review" ? <span className="badge review">Needs review</span> : readableStatus(row.status)}</td>
+                <td><button className="portal-secondary" disabled={busy} aria-label={`Case details, ${money.format(row.amount_bdt)}, ${dateTime(row.created_at)}`} aria-expanded={chosen?.id === row.id} onClick={() => setChosen(chosen?.id === row.id ? null : row)}>Open</button></td>
               </tr>
             ))}</tbody>
           </table></div>}
@@ -282,7 +283,7 @@ function Queue({ canReview, aiOn }: { canReview: boolean; aiOn: boolean }) {
       {chosen && <section className="card portal-card">
         <h2 ref={panel} tabIndex={-1}>Case review</h2>
         <button className="portal-secondary case-close" onClick={() => setChosen(null)}>Back to the list</button>
-        <p className="subtitle">{chosen.id}</p>
+        <p className="subtitle">Received {dateTime(chosen.created_at)} · {money.format(chosen.amount_bdt)}<br /><small>{chosen.id}</small></p>
         {chosen.score != null && <EvidencePanel id={chosen.id} key={`evidence-${chosen.id}`} />}
         {canReview && aiOn && chosen.score != null && <AiBrief id={chosen.id} key={`brief-${chosen.id}`} />}
         {canReview && <form className="portal-form" onSubmit={record} key={chosen.id}>
@@ -294,7 +295,7 @@ function Queue({ canReview, aiOn }: { canReview: boolean; aiOn: boolean }) {
         {events?.map((event) => <article className="portal-event" key={event.id}>
           <strong>{labels[event.details.outcome ?? ""]}</strong>
           <p>{event.details.note}</p>
-          <p className="subtitle">{event.details.actor} · {date(event.created_at)}</p>
+          <p className="subtitle">{event.details.actor} · {dateTime(event.created_at)}</p>
         </article>)}
       </section>}
     </>
@@ -317,7 +318,7 @@ function Audit() {
     {error && <p className="error" role="alert">{error}</p>}
     {events == null && !error && <p role="status">Loading events…</p>}
     {events?.length === 0 && <p className="subtitle">No activity on this page.</p>}
-    {events?.map((event) => <article className="portal-event" key={event.id}><strong>{labels[event.event]}</strong><p className="subtitle">{event.details.actor} · {date(event.created_at)}</p></article>)}
+    {events?.map((event) => <article className="portal-event" key={event.id}><strong>{labels[event.event]}</strong><p className="subtitle">{event.details.actor} · {dateTime(event.created_at)}</p></article>)}
     <div className="portal-actions">
       <button className="portal-secondary" disabled={offset === 0} onClick={() => setOffset(offset - 50)}>Previous</button>
       <button className="portal-secondary" disabled={events?.length !== 50} onClick={() => setOffset(offset + 50)}>Next</button>
@@ -325,7 +326,7 @@ function Audit() {
   </section>;
 }
 
-export default function Admin() {
+export default function Admin({ themeButton }: { themeButton: ReactNode }) {
   const [actor, setActor] = useState<Actor | null>(null);
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -408,6 +409,7 @@ export default function Admin() {
         {allowed("reports:read") && <Link to="/">Portfolio reports</Link>}
       </nav>
       <div className="spacer" />
+      {themeButton}
       <button onClick={() => void signOut()}>Sign out</button>
     </aside>
     <main className="portal-main">

@@ -462,7 +462,7 @@ textarea.input { resize: vertical; }
 .farm-crops { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 14px; padding: 0; border: 0; }
 .farm-crops legend { margin-bottom: 6px; padding: 0; }
 .farm-crops label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.farm-crops input { width: 20px; height: 20px; }
+.farm-crops input { width: 24px; height: 24px; }
 .farm-location { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .farm-table { width: 100%; margin: 12px 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .farm-table th, .farm-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
@@ -471,3 +471,8 @@ textarea.input { resize: vertical; }
 .khata-row .icon-btn { justify-self: end; grid-column: 2; }
 .bank-accounts { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
 .bank-accounts legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
+
+/* Standalone links need a comfortable tap target */
+.landing-footer nav a, .demo-strip a { display: inline-flex; align-items: center; min-height: 32px; }
+.demo-strip > div { padding-block: 3px; align-items: center; }
+.account-switch { display: inline-flex; align-items: center; min-height: 32px; width: fit-content; }

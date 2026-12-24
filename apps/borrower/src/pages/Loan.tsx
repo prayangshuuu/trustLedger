@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Json } from "../lib/api";
-import { num2, shortDate } from "../lib/l10n";
+import { money, shortDate } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { Icon, Spinner, TLScaffold, useShowError } from "../ui";
 
@@ -45,12 +45,12 @@ export default function Loan() {
           <span className="source-icon"><Icon name="wallet" size={22} /></span>
           <h2>{s.t(demo ? "offer_amount" : "requested_amount")}</h2>
         </div>
-        <p className="offer-amount" data-testid="offer_amount">{`৳ ${num2(s.amount, s.lang)}`}</p>
+        <p className="offer-amount" data-testid="offer_amount">{money(s.amount, s.lang)}</p>
         {demo && <dl className="detail-list">
-          <div><dt>{s.t("installment_amount")}</dt><dd>{`৳ ${num2(s.amount / 3, s.lang)}`}</dd></div>
+          <div><dt>{s.t("installment_amount")}</dt><dd>{money(s.amount / 3, s.lang)}</dd></div>
           <div><dt>{s.t("repayment_schedule")}</dt><dd>{s.t("installments")}</dd></div>
           {schedule.map((i, n) => (
-            <div key={i.due_date} data-testid={`due_${n}`}><dt>{shortDate(i.due_date, s.lang)}</dt><dd>{`৳ ${num2(i.amount_bdt, s.lang)}`}</dd></div>
+            <div key={i.due_date} data-testid={`due_${n}`}><dt>{shortDate(i.due_date, s.lang)}</dt><dd>{money(i.amount_bdt, s.lang)}</dd></div>
           ))}
         </dl>}
         {demo && s.loan?.after_harvest && <p className="muted">{s.t("after_harvest")}</p>}

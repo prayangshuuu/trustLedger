@@ -6,7 +6,7 @@ from sqlalchemy import select, update
 from app.agents.graph import run_pipeline
 from app.api.deps import ApiKeyAuth, DbSession, authorize_user_access
 from app.core.validation import DataQualityBlock
-from app.db.models import Application, AuditLog, DecisionRecord, User
+from app.db.models import Application, AuditLog, DecisionRecord, User, iso_utc
 from app.parsers.ocr import get_active_ocr_backend
 from app.portal_auth import AuthHeader, KeyHeader
 from app.schemas.apply import ApplyDecision, ApplyRequest, ApplyResponse, TraceResponse
@@ -141,6 +141,6 @@ def get_trace(trace_id: str, db: DbSession, _api_key: ApiKeyAuth = None) -> Trac
     return TraceResponse(
         trace_id=trace_id,
         user_id=entry.user_id,
-        created_at=entry.created_at.isoformat(),
+        created_at=iso_utc(entry.created_at),
         details=entry.details,
     )
