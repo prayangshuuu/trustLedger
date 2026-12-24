@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DbSession, verify_api_key
 from app.config import get_settings
-from app.db.models import PortalAccount, PortalSession
+from app.db.models import Application, PortalAccount, PortalSession, User
 
 ROLES = {
     "admin": {
@@ -27,7 +27,11 @@ ROLES = {
     "reviewer": {"applications:read", "applications:review", "decisions:read"},
     "analyst": {"reports:read"},
     "auditor": {"applications:read", "audit:read", "reports:read"},
+    # Passwordless sample loan officer; see permissions() and demo_scope()
+    "demo": {"applications:read", "applications:review"},
 }
+# The space keeps this out of reach of registration, staff creation and password sign-in
+DEMO_STAFF_USERNAME = "demo officer"
 
 _passwords = PasswordHasher()
 _dummy_password = _passwords.hash(secrets.token_urlsafe(32))
@@ -52,6 +56,41 @@ def authenticate(db: Session, username: str, password: str, *, staff: bool) -> P
     return account
 
 
+def demo_staff_enabled() -> bool:
+    return get_settings().DEMO_MODE or get_settings().DEMO_LOGINS
+
+
+def permissions(account: PortalAccount) -> set[str]:
+    """Portfolio pages open to the demo officer only when every record is synthetic."""
+    if account.role == "demo" and get_settings().DEMO_MODE:
+        return ROLES["demo"] | {"decisions:read", "reports:read"}
+    return ROLES[account.role]
+
+
+def demo_scope(account: PortalAccount) -> list[str] | None:
+    """User fingerprints a demo officer is limited to, or None for no limit.
+
+    With DEMO_LOGINS the database may hold real borrowers, and anyone can open this role.
+    """
+    if account.role != "demo" or get_settings().DEMO_MODE:
+        return None
+    from app.demo_seed import demo_login_fingerprints
+
+    return demo_login_fingerprints()
+
+
+def visible_application(db: Session, account: PortalAccount, id: str) -> Application:
+    application = db.get(Application, id)
+    scope = demo_scope(account)
+    if application is not None and scope is not None:
+        owner = db.get(User, application.user_id)
+        if owner is None or owner.phone_hash not in scope:
+            application = None
+    if application is None or application.status == "draft":
+        raise HTTPException(404, "Application not found")
+    return application
+
+
 def issue_staff_session(db: Session, account: PortalAccount) -> str:
     token = "tlp_" + secrets.token_urlsafe(32)
     now = int(time.time())
@@ -72,7 +111,12 @@ def get_staff(db: DbSession, auth: AuthHeader = None) -> PortalAccount:
         session = db.get(PortalSession, token_digest(auth[7:]))
         if session and session.expires_at > time.time():
             account = db.get(PortalAccount, session.account_id)
-            if account and account.active and account.role in ROLES:
+            if (
+                account
+                and account.active
+                and account.role in ROLES
+                and (account.role != "demo" or demo_staff_enabled())
+            ):
                 return account
     raise HTTPException(401, "Staff sign-in required")
 
@@ -81,7 +125,7 @@ Staff = Annotated[PortalAccount, Depends(get_staff)]
 
 
 def require(account: PortalAccount, permission: str) -> None:
-    if permission not in ROLES[account.role]:
+    if permission not in permissions(account):
         raise HTTPException(403, "Your role does not have this permission")
 
 

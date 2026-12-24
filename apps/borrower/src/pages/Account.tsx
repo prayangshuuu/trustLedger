@@ -1,12 +1,10 @@
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ApiException, Profile } from "../lib/api";
-import { personaName } from "../lib/l10n";
 import { useAppState } from "../lib/state";
-import { Icon } from "../ui";
+import DemoRoles from "./DemoRoles";
 
 const divisions = ["Barishal", "Chattogram", "Dhaka", "Khulna", "Mymensingh", "Rajshahi", "Rangpur", "Sylhet"];
-const demoPersonas = ["moon", "student", "homemaker", "newcomer"];
 export const initialProfile: Profile = { gender: "", region: "", division: "" };
 
 export function ProfileFields({ profile, onChange }: { profile: Profile; onChange: (profile: Profile) => void }) {
@@ -58,19 +56,6 @@ export default function Account({ mode }: { mode: "register" | "login" }) {
     }
   };
 
-  const demoLogin = async (persona: string) => {
-    setError("");
-    setBusy(true);
-    try {
-      await s.enterDemo(persona);
-      navigate("/dashboard", { replace: true });
-    } catch {
-      setError(s.t("err_generic"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <main className="account-page site-width">
       <h1 tabIndex={-1}>{s.t(register ? "create_account" : "sign_in")}</h1>
@@ -88,22 +73,7 @@ export default function Account({ mode }: { mode: "register" | "login" }) {
         <button className="btn btn-filled" disabled={busy}>{s.t(register ? "create_account" : "sign_in")}</button>
       </form>
       <Link to={register ? "/login" : "/register"}>{s.t(register ? "sign_in" : "create_account")}</Link>
-      {!register && s.demoLogins && (
-        <section aria-labelledby="demo-logins-title">
-          <h2 id="demo-logins-title">{s.t("demo_logins_title")}</h2>
-          <p className="muted">{s.t("demo_logins_intro")}</p>
-          <ul className="persona-list">
-            {demoPersonas.map((key) => (
-              <li key={key}>
-                <button type="button" className="persona-button" data-testid={`demo_login_${key}`} disabled={busy} onClick={() => demoLogin(key)}>
-                  <span className="tile-text"><strong className="tile-title">{personaName(key, s.lang)}</strong></span>
-                  <Icon name="arrow_forward" size={17} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {s.demoLogins && <DemoRoles />}
     </main>
   );
 }

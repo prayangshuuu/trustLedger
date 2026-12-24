@@ -1,6 +1,6 @@
-import { type FormEvent, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { API_BASE, ApiError, getStaffToken, setStaffToken } from "../api/client";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { API_BASE, ApiError, apiGet, getStaffToken, setStaffToken } from "../api/client";
 
 type Staff = { id: string; username: string; role: string; active: boolean };
 type Actor = Staff & { permissions: string[] };
@@ -10,7 +10,7 @@ type Event = { id: string; event: string; entity_id: string; created_at: string;
 
 const roles = ["reviewer", "analyst", "auditor"];
 const labels: Record<string, string> = {
-  admin: "Administrator", reviewer: "Reviewer", analyst: "Analyst", auditor: "Auditor",
+  admin: "Administrator", reviewer: "Reviewer", analyst: "Analyst", auditor: "Auditor", demo: "Loan officer (demo)",
   in_review: "In review", follow_up: "Follow-up needed", closed: "Closed",
   staff_created: "Staff account created", staff_updated: "Staff account updated",
   staff_deleted: "Staff account deleted", application_reviewed: "Application review recorded",
@@ -205,21 +205,29 @@ function EvidencePanel({ id }: { id: string }) {
   </div>;
 }
 
-function Queue({ canReview }: { canReview: boolean }) {
+function Queue({ canReview, aiOn }: { canReview: boolean; aiOn: boolean }) {
   const [rows, setRows] = useState<Application[] | null>(null);
   const [chosen, setChosen] = useState<Application | null>(null);
   const [events, setEvents] = useState<Event[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const panel = useRef<HTMLHeadingElement>(null);
+
+  // The case opens under a long table, so take the officer there
+  useEffect(() => {
+    panel.current?.focus({ preventScroll: true });
+    panel.current?.scrollIntoView({ block: "start" });
+  }, [chosen]);
 
   useEffect(() => {
     let active = true;
     setRows(null);
     setError("");
-    request<Application[]>(`/applications?offset=${offset}`).then((result) => { if (active) setRows(result); }, (e) => { if (active) setError(e.message); });
+    request<Application[]>(`/applications?offset=${offset}${waiting ? "&status=needs_review" : ""}`).then((result) => { if (active) setRows(result); }, (e) => { if (active) setError(e.message); });
     return () => { active = false; };
-  }, [offset]);
+  }, [offset, waiting]);
 
   useEffect(() => {
     if (!chosen) return;
@@ -253,6 +261,7 @@ function Queue({ canReview }: { canReview: boolean }) {
     <>
       <section className="card portal-card">
         <h2>Borrower applications</h2>
+        <label className="portal-check queue-filter"><input type="checkbox" data-testid="only_waiting" checked={waiting} onChange={(e) => { setChosen(null); setOffset(0); setWaiting(e.target.checked); }} /> Only cases that need review</label>
         {error && <p className="error" role="alert">{error}</p>}
         {rows == null ? <p role="status">{error ? "Applications could not be loaded." : "Loading applications…"}</p> : rows.length === 0 ? <p className="subtitle">No applications on this page.</p> :
           <div className="table-wrap"><table className="portal-table">
@@ -260,7 +269,7 @@ function Queue({ canReview }: { canReview: boolean }) {
             <tbody>{rows.map((row) => (
               <tr key={row.id}>
                 <td>{date(row.created_at)}</td><td>{money.format(row.amount_bdt)}</td><td>{row.score ?? "Pending"}</td>
-                <td>{row.status.replaceAll("_", " ")}</td>
+                <td>{row.status === "needs_review" ? <span className="badge review">needs review</span> : row.status.replaceAll("_", " ")}</td>
                 <td><button className="portal-secondary" disabled={busy} aria-expanded={chosen?.id === row.id} onClick={() => setChosen(chosen?.id === row.id ? null : row)}>Case details</button></td>
               </tr>
             ))}</tbody>
@@ -271,10 +280,11 @@ function Queue({ canReview }: { canReview: boolean }) {
         </div>
       </section>
       {chosen && <section className="card portal-card">
-        <h2>Case review</h2>
+        <h2 ref={panel} tabIndex={-1}>Case review</h2>
+        <button className="portal-secondary case-close" onClick={() => setChosen(null)}>Back to the list</button>
         <p className="subtitle">{chosen.id}</p>
         {chosen.score != null && <EvidencePanel id={chosen.id} key={`evidence-${chosen.id}`} />}
-        {canReview && chosen.score != null && <AiBrief id={chosen.id} key={`brief-${chosen.id}`} />}
+        {canReview && aiOn && chosen.score != null && <AiBrief id={chosen.id} key={`brief-${chosen.id}`} />}
         {canReview && <form className="portal-form" onSubmit={record} key={chosen.id}>
           <label>Review status<select name="outcome"><option value="in_review">In review</option><option value="follow_up">Follow-up needed</option><option value="closed">Closed</option></select></label>
           <label className="portal-note">Internal note<textarea name="note" required maxLength={600} rows={3} placeholder="Record the next action without including personal data" /></label>
@@ -317,23 +327,18 @@ function Audit() {
 
 export default function Admin() {
   const [actor, setActor] = useState<Actor | null>(null);
-  const [checking, setChecking] = useState(Boolean(getStaffToken()));
+  const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [view, setView] = useState("");
-  useEffect(() => {
-    if (getStaffToken()) {
-      request<Actor>("/me").then(setActor, () => setStaffToken(null)).finally(() => setChecking(false));
-    }
-  }, []);
+  const [params, setParams] = useSearchParams();
+  const [config, setConfig] = useState({ demo_staff: false, ai_available: false });
 
-  const signIn = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  const enter = async (path: string, body?: unknown) => {
     setBusy(true);
     setError("");
     try {
-      const response = await request<{ account: Actor; token: string }>("/login", "POST", { username: data.get("username"), password: data.get("password") });
+      const response = await request<{ account: Actor; token: string }>(path, "POST", body);
       setStaffToken(response.token);
       setActor(response.account);
     } catch (e) {
@@ -341,6 +346,30 @@ export default function Admin() {
     } finally {
       setBusy(false);
     }
+  };
+
+  useEffect(() => {
+    const open = async () => {
+      if (getStaffToken()) {
+        try {
+          return setActor(await request<Actor>("/me"));
+        } catch {
+          setStaffToken(null);
+        }
+      }
+      if (params.has("demo")) await enter("/demo-login");
+    };
+    void open().finally(() => {
+      setChecking(false);
+      if (params.has("demo")) setParams({}, { replace: true }); // so signing out stays signed out
+    });
+    apiGet<typeof config>("/portal/config", "").then(setConfig, () => {});
+  }, []);
+
+  const signIn = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    await enter("/login", { username: data.get("username"), password: data.get("password") });
   };
 
   const signOut = async () => {
@@ -359,6 +388,7 @@ export default function Admin() {
       <label className="portal-login-field">Password<input name="password" type="password" autoComplete="current-password" required maxLength={128} /></label>
       {error && <div className="error" role="alert">{error}</div>}
       <button className="btn" disabled={busy}>Sign in</button>
+      {config.demo_staff && <button className="btn secondary" type="button" data-testid="demo_officer" disabled={busy} onClick={() => void enter("/demo-login")}>Try as a demo loan officer</button>}
       <a href="/app/">Borrower site</a>
     </form>
   </div>;
@@ -382,8 +412,11 @@ export default function Admin() {
     </aside>
     <main className="portal-main">
       <h1>Staff workspace</h1>
-      <p className="subtitle">{actor.username} · {labels[actor.role]}</p>
-      {selected === "applications" && <Queue canReview={allowed("applications:review")} />}
+      <p className="subtitle">{actor.role === "demo" ? labels.demo : `${actor.username} · ${labels[actor.role]}`}</p>
+      {actor.role === "demo" && <p className="demo-note" data-testid="demo_note">
+        Sample data only. Notes you record are visible to other demo visitors. <a href="/app/">Switch to the borrower side</a>
+      </p>}
+      {selected === "applications" && <Queue canReview={allowed("applications:review")} aiOn={config.ai_available} />}
       {selected === "staff" && <StaffAccounts actor={actor} />}
       {selected === "audit" && <Audit />}
       {!selected && <section className="card portal-card"><h2>Portfolio reports</h2><p>Review portfolio performance and fairness reporting.</p><Link to="/">Open reports</Link></section>}

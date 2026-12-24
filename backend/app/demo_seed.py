@@ -10,6 +10,9 @@ training notebook so the lender dashboard has realistic distributions. All data 
 """
 
 import hashlib
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -17,9 +20,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.core.decision import score_applicant
+from app.core.second_opinion import second_opinion
 from app.db.models import AuditLog, Consent, FeatureSnapshot, Repayment, User
 from app.db.session import get_session_factory, init_db
+from app.parsers.business import SELF_DECLARED_FLAG, apply_declared_income, business_health
 from app.services.decisions import fairness_check, persist_decision
 
 DIVISIONS = [
@@ -120,6 +126,9 @@ PERSONAS: list[dict[str, Any]] = [
 ]
 
 
+SHOP = "shopkeeper"  # only ever a case for the sample loan officer
+
+
 def hash_phone(phone: str) -> str:
     """SHA-256 fingerprint of a phone number (raw numbers are never stored)."""
     return hashlib.sha256(phone.encode("utf-8")).hexdigest()
@@ -139,6 +148,7 @@ def _create_scored_user(
     has_salary_slip: bool = False,
     repayments: list[tuple[float, bool]] | None = None,
     audit_meta: dict[str, Any] | None = None,
+    status: str | None = None,
 ) -> User:
     user = User(
         phone_hash=phone_hash,
@@ -164,6 +174,7 @@ def _create_scored_user(
         user=user,
         amount_bdt=amount,
         fairness=fairness,
+        status=status,
         event="demo_seed_scored",
         extra_audit={"demo": True, **(audit_meta or {})},
     )
@@ -221,18 +232,102 @@ def _create_persona(session: Session, p: dict[str, Any], phone_hash: str) -> Use
 def demo_login_user(session: Session, key: str) -> str:
     """Return the user id behind a one-click demo login, creating the persona on first use."""
     persona = next(p for p in PERSONAS if p["name"].lower() == key)
+    return _ensure(
+        session, _login_fingerprint(key), lambda phone: _create_persona(session, persona, phone)
+    )
+
+
+def _login_fingerprint(key: str) -> str:
     # Not a phone number, so a demo login can never resolve to a registered borrower
-    fingerprint = hash_phone(f"demo-login:{key}")
+    return hash_phone(f"demo-login:{key}")
+
+
+def _ensure(session: Session, fingerprint: str, create: Callable[[str], User]) -> str:
     find = select(User.id).where(User.phone_hash == fingerprint)
     user_id = session.scalar(find)
     if user_id is None:
         try:
-            user_id = _create_persona(session, persona, fingerprint).id
+            user_id = create(fingerprint).id
             session.commit()
         except IntegrityError:  # a simultaneous click created it first
             session.rollback()
             user_id = session.scalars(find).one()
     return user_id
+
+
+def restore_missing_personas(session: Session) -> None:
+    """Bring back personas removed with "delete my data", so the demo never runs out."""
+    for p in PERSONAS:
+        _ensure(session, hash_phone(p["phone"]), partial(_create_persona, session, p))
+
+
+def demo_login_fingerprints() -> list[str]:
+    return [_login_fingerprint(key) for key in (*(p["name"].lower() for p in PERSONAS), SHOP)]
+
+
+def prepare_officer_demo(session: Session) -> None:
+    """Give the sample loan officer cases to open, including one that needs a human review."""
+    _ensure(session, _login_fingerprint(SHOP), partial(_create_shop_case, session))
+    if not get_settings().DEMO_MODE:  # demo mode already has seeded applicants
+        for p in PERSONAS:
+            demo_login_user(session, p["name"].lower())
+
+
+def _create_shop_case(session: Session, fingerprint: str) -> User:
+    """A shopkeeper whose income comes from khata pages, scored like a real application."""
+    today = datetime.now(UTC).date()
+    rows = [  # days ago, customer, taka, direction
+        (58, "A", 4200, "out"), (52, "B", 3600, "out"), (45, "A", 4200, "in"),
+        (40, "C", 9800, "out"), (33, "B", 3600, "in"), (27, "C", 9000, "in"),
+        (21, "D", 7400, "out"), (15, "A", 8600, "out"), (9, "D", 6200, "in"),
+        (3, "A", 8600, "in"),
+    ]  # fmt: skip
+    entries = [
+        {
+            "customer_name": name,
+            "amount_bdt": amount,
+            "direction": direction,
+            "date": (today - timedelta(days=days)).isoformat(),
+        }
+        for days, name, amount, direction in rows
+    ]
+    shop = business_health([], [{"document_type": "khata_page", "entries": entries}])
+    amount = 12000.0
+    insights: dict[str, Any] = {
+        "business": shop.model_dump() if shop else None,
+        "wallet_inflow_bdt": 6500.0,
+    }
+    wallet = {
+        "monthly_inflow_bdt": 6500.0,
+        "income_volatility": 0.24,
+        "months_on_wallet": 16.0,
+        "txn_per_month": 21.0,
+        "bills_on_time": 0.9,
+        "recharge_regularity": 0.85,
+        "savings_ratio": 0.03,
+        "sends_money_home": 0.0,
+        "bhorsha_score": None,
+    }
+    features = apply_declared_income(wallet, insights, amount)
+    p_repay = score_applicant(features, group="M_rural").p_repay
+    return _create_scored_user(
+        session,
+        phone_hash=fingerprint,
+        gender="M",
+        region="rural",
+        division="Rajshahi",
+        features=features,
+        consents=["sms", "bills", "recharge", "ocr"],
+        amount=amount,
+        source_summary="Wallet SMS history + khata page",
+        status="needs_review",  # self-declared income always goes to a person
+        audit_meta={
+            "persona": "Shopkeeper",
+            "insights": insights,
+            "second_opinion": second_opinion(features, p_repay),
+            "data_quality": {"confidence": 0.8, "flags": [SELF_DECLARED_FLAG]},
+        },
+    )
 
 
 def seed_demo_personas(session: Session | None = None) -> list[User]:

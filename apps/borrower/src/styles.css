@@ -167,8 +167,17 @@ html[lang="bn"] .welcome h1 { font-size: clamp(39px, 4.6vw, 68px); line-height: 
 .welcome-actions .btn-hero { gap: 12px; }
 .welcome-privacy { display: flex; align-items: center; gap: 8px; width: fit-content; color: var(--muted); margin-top: 23px; font-size: .93em; }
 .welcome-privacy .icon { color: var(--teal-dark); }
-.personas { margin-top: 21px; }
-.personas h2 { font-size: 1.12em; margin-bottom: 10px; }
+.demo-roles { margin-top: 26px; }
+.demo-roles h2 { font-size: 1.12em; margin-bottom: 4px; }
+.demo-roles > .text-btn { padding-inline: 0; }
+.demo-role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block: 12px 8px; }
+.demo-role { display: grid; gap: 4px; align-content: start; text-align: left; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+.demo-role:hover:not(:disabled) { border-color: var(--teal-dark); background: var(--tint); }
+.demo-role:disabled { opacity: .6; }
+.demo-role .icon { color: var(--teal-dark); }
+.demo-role > span { color: var(--muted); font-size: .93em; }
+.demo-strip { background: var(--tint); border-top: 1px solid var(--border); font-size: .93em; }
+.demo-strip > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding-block: 7px; }
 .persona-list { border-block: 1px solid var(--border); }
 .persona-list li + li { border-top: 1px solid var(--border); }
 .persona-button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px 8px; width: 100%; border: 0; border-radius: 4px; background: transparent; }

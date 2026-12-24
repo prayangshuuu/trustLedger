@@ -110,6 +110,9 @@ export function useShowError(state: AppState) {
 }
 
 // ------------------------------------------------------------------ web shell
+export const staffUrl: string = import.meta.env.VITE_ADMIN_URL || "/admin";
+export const officerDemoUrl = `${staffUrl}?demo=1`;
+
 export function SiteHeader({ state }: { state: AppState }) {
   const { pathname } = useLocation();
   return (
@@ -152,6 +155,14 @@ export function SiteHeader({ state }: { state: AppState }) {
           )}
         </nav>
       </div>
+      {state.isDemoBorrower && (
+        <div className="demo-strip" data-testid="demo_strip">
+          <div className="site-width">
+            <span>{state.t("demo_you_are")}</span>
+            <a href={officerDemoUrl} data-testid="demo_switch">{state.t("demo_switch")}</a>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

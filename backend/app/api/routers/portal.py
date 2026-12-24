@@ -16,14 +16,19 @@ from app.db.models import Application, AuditLog, DecisionRecord, PortalAccount, 
 from app.llm.client import ai_available
 from app.parsers.ocr import get_active_ocr_backend
 from app.portal_auth import (
+    DEMO_STAFF_USERNAME,
     ROLES,
     AuthHeader,
     Staff,
     authenticate,
+    demo_scope,
+    demo_staff_enabled,
     issue_staff_session,
     password_hash,
+    permissions,
     require,
     token_digest,
+    visible_application,
 )
 from app.security import issue_token
 
@@ -93,7 +98,7 @@ def _account_row(account: PortalAccount) -> dict[str, Any]:
 
 
 def _staff_payload(account: PortalAccount) -> dict[str, Any]:
-    return {**_account_row(account), "permissions": sorted(ROLES[account.role])}
+    return {**_account_row(account), "permissions": sorted(permissions(account))}
 
 
 def _borrower_session(user_id: str) -> dict[str, Any]:
@@ -116,6 +121,7 @@ def portal_config() -> dict[str, bool]:
     return {
         "demo_mode": demo,
         "demo_logins": get_settings().DEMO_LOGINS and not demo,
+        "demo_staff": demo_staff_enabled(),
         "ai_available": live_ai,
         "bhorsha_available": demo or live_ai,
         "ocr_available": demo
@@ -191,7 +197,12 @@ def _date(value: datetime) -> str:
 
 
 def _applications(
-    db: DbSession, limit: int, offset: int, user_id: str | None = None
+    db: DbSession,
+    limit: int,
+    offset: int,
+    user_id: str | None = None,
+    fingerprints: list[str] | None = None,
+    status: str | None = None,
 ) -> list[dict[str, Any]]:
     statement = (
         select(Application, DecisionRecord)
@@ -202,6 +213,12 @@ def _applications(
         statement = statement.where(Application.user_id == user_id)
     else:
         statement = statement.where(Application.status != "draft")
+    if status is not None:
+        statement = statement.where(Application.status == status)
+    if fingerprints is not None:
+        statement = statement.join(User, User.id == Application.user_id).where(
+            User.phone_hash.in_(fingerprints)
+        )
     return [
         {
             "id": application.id,
@@ -266,6 +283,31 @@ def staff_login(payload: Login, db: DbSession) -> dict[str, Any]:
     return {"token": issue_staff_session(db, account), "account": _staff_payload(account)}
 
 
+@router.post("/staff/demo-login")
+def staff_demo_login(db: DbSession) -> dict[str, Any]:
+    """Passwordless sign-in as the sample loan officer, with DEMO_MODE or DEMO_LOGINS."""
+    if not demo_staff_enabled():
+        raise HTTPException(404, "Demo logins are not enabled")
+    from app.demo_seed import prepare_officer_demo
+
+    prepare_officer_demo(db)
+    find = select(PortalAccount).where(PortalAccount.username == DEMO_STAFF_USERNAME)
+    account = db.scalar(find)
+    if account is None:
+        account = PortalAccount(
+            username=DEMO_STAFF_USERNAME,
+            password_hash=password_hash(secrets.token_urlsafe(32)),
+            role="demo",
+        )
+        db.add(account)
+        try:
+            db.commit()
+        except IntegrityError:  # a simultaneous click created it first
+            db.rollback()
+            account = db.scalars(find).one()
+    return {"token": issue_staff_session(db, account), "account": _staff_payload(account)}
+
+
 @router.get("/staff/me")
 def staff_me(actor: Staff) -> dict[str, Any]:
     return _staff_payload(actor)
@@ -307,7 +349,7 @@ def list_staff(actor: Staff, db: DbSession) -> list[dict[str, Any]]:
         _account_row(account)
         for account in db.scalars(
             select(PortalAccount)
-            .where(PortalAccount.role != "borrower")
+            .where(PortalAccount.role.not_in(("borrower", "demo")))
             .order_by(PortalAccount.username)
         )
     ]
@@ -336,7 +378,7 @@ def _staff_target(id: str, actor: Staff, db: DbSession) -> PortalAccount:
     if id == actor.id:
         raise HTTPException(409, "Another administrator must make changes to your staff account")
     account = db.get(PortalAccount, id)
-    if not account or account.role not in ROLES:
+    if not account or account.role not in ROLES or account.role == "demo":
         raise HTTPException(404, "Staff account not found")
     return account
 
@@ -375,16 +417,20 @@ def delete_staff(id: str, actor: Staff, db: DbSession) -> None:
 
 @router.get("/staff/applications")
 def staff_applications(
-    actor: Staff, db: DbSession, offset: Annotated[int, Query(ge=0)] = 0
+    actor: Staff,
+    db: DbSession,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    status: Literal["needs_review"] | None = None,
 ) -> list[dict[str, Any]]:
     require(actor, "applications:read")
-    return _applications(db, 50, offset)
+    return _applications(db, 50, offset, fingerprints=demo_scope(actor), status=status)
 
 
 @router.get("/staff/applications/{id}/evidence")
 def application_evidence(id: str, actor: Staff, db: DbSession) -> dict[str, Any]:
     """Shop and farm records behind the latest decision, for the reviewer to check."""
     require(actor, "applications:read")
+    visible_application(db, actor, id)
     decision = db.scalars(
         select(DecisionRecord)
         .where(DecisionRecord.application_id == id)
@@ -410,6 +456,7 @@ def application_evidence(id: str, actor: Staff, db: DbSession) -> dict[str, Any]
 @router.get("/staff/applications/{id}/reviews")
 def application_reviews(id: str, actor: Staff, db: DbSession) -> list[dict[str, Any]]:
     require(actor, "applications:read")
+    visible_application(db, actor, id)
     return [
         _event(entry)
         for entry in db.scalars(
@@ -424,9 +471,7 @@ def application_reviews(id: str, actor: Staff, db: DbSession) -> list[dict[str, 
 @router.post("/staff/applications/{id}/reviews", status_code=201)
 def review_application(id: str, payload: Review, actor: Staff, db: DbSession) -> dict[str, str]:
     require(actor, "applications:review")
-    application = db.get(Application, id)
-    if application is None or application.status == "draft":
-        raise HTTPException(404, "Application not found")
+    application = visible_application(db, actor, id)
     db.add(
         AuditLog(
             event="application_reviewed",

@@ -201,9 +201,17 @@ The credit score itself comes from the audited XGBoost model. In a Bhorsha appli
 
 #### Synthetic demo
 
-For one-click sample borrowers on the normal sign-in page, set `DEMO_LOGINS=true` in `.env` and restart the API. They need no password and their records appear in staff reports, so leave this off in real deployments.
+The home page and sign-in pages offer two one-click demo roles, with no password:
 
-For the fully scripted demo:
+| Role | What you can do |
+|---|---|
+| **Borrower** (Moon) | Give consent, add records, see the score and its reasons, take the sample loan |
+| **Loan officer** | Open applications, check khata evidence and the second model, get an AI brief, record a review |
+
+Both roles share the same data, so an application sent as the borrower shows up for the loan officer. There are two ways to turn them on:
+
+- `DEMO_LOGINS=true` adds them to a normal server. The loan officer then sees only sample borrowers, never real ones, and has no portfolio reports. Sample records still count in staff reports, so leave this off in real deployments.
+- `DEMO_MODE=true` is the fully scripted demo, where every record is synthetic. The loan officer also sees the portfolio dashboard.
 
 Use a separate database, set `DEMO_MODE=true LLM_MODE=mock API_KEYS=dev-key`, then run `make seed`, `make ingest` and `make api`. Demo AI replies are canned.
 

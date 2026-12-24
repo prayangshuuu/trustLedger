@@ -10,7 +10,7 @@ from app.api.deps import CurrentUserId, DbSession
 from app.api.routers.stats import overview
 from app.db.models import AuditLog, DecisionRecord, User
 from app.llm.client import AIUnavailableError, ai_available
-from app.portal_auth import Staff, require
+from app.portal_auth import Staff, require, visible_application
 from app.services.ai_assist import (
     AssistantReply,
     CaseBrief,
@@ -55,6 +55,7 @@ def chat(payload: ChatRequest, user_id: CurrentUserId, db: DbSession) -> Assista
 )
 def application_brief(id: str, actor: Staff, db: DbSession) -> CaseBrief:
     require(actor, "applications:review")
+    visible_application(db, actor, id)
     username = actor.username
     decision = db.scalars(
         select(DecisionRecord)

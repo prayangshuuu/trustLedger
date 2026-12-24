@@ -15,26 +15,6 @@ Setup before going on stage (5 min earlier):
 | 2:10–2:35 | Zero history | Back home → **মিতু (কোনো ইতিহাস নেই)** → Bhorsha consent → answer 2–3 questions (or show a finished session) | "No wallet at all? A short Bangla conversation, Bhorsha, gives her a first score. Copy-paste and rushed answers are flagged." |
 | 2:35–3:00 | Dashboard | Overview → Fairness → Map | "Live: the bank rule approves 12%, TrustLedger 59%. Half of the people we approve would be rejected by the bank, and in our tests they repay just as well (83.6% vs 80.6%). These are synthetic borrowers: the next step is a pilot with a lender's real loans. Gaps between women and men, rural and urban stay under 0.05, and CI fails the build otherwise." |
 
-## Add-on: farmer and shopkeeper (90 seconds)
-
-Use this when you have five minutes, or when judges ask about satellite images or ledger photos.
-
-Setup: the farm check needs internet. The khata photo needs real AI, so run a second server with its own database
-(`DEMO_MODE=false`, `LLM_MODE=live`, Ollama running). On it, create a borrower account and a reviewer account, and
-do both flows once before going on stage.
-
-| Time | Screen | Click path | Say |
-|---|---|---|---|
-| 0:00–0:35 | Farm check (demo server) | **মিতু** → switch on **ধান চাষ** and Bhorsha → tick Boro and Aman, 300 decimals, latitude 24.851, longitude 89.371 → **জমি যাচাই করুন** | "A rice farmer has no payslip. We check the field on NASA satellite images, confirm a crop really grew, and forecast 12 months of cash flow. We don't store the location." |
-| 0:35–1:05 | Khata (live server) | Signed-in borrower → bill photo consent → choose `evals/khata/images/handwritten_0.jpg` → review → edit the page | "A shopkeeper's khata becomes business data. Handwriting is hard: about one amount in four is misread, unclear ones are flagged, and nothing counts until she has checked the page." |
-| 1:05–1:30 | Staff portal (live server) | `/admin` → **Case details** → Evidence | "The officer sees collections, unpaid credit and the harvest forecast. This income counts at half value and always gets a human review." |
-
-The satellite check usually takes about 30 seconds and can take a minute. Start it, then talk. If it fails, show a finished case in
-the staff portal instead.
-
-If asked about the data: the scoring model is trained on synthetic borrowers. The same method scores AUC 0.737 on
-422,373 real LendingClub loans, but it has not been tested on real borrowers in Bangladesh.
-
 Closing line: "Fair, private, explainable. So no responsible Bangladeshi is rejected just for being invisible to banks."
 
 ## Backup plan if the network fails

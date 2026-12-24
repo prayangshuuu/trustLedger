@@ -17,6 +17,7 @@ const kAmount = "tl.amount";
 const kLang = "tl.lang";
 const kToken = "tl.session";
 const kDraft = "tl.draft";
+const kDemo = "tl.demo";
 
 export function sessionGet(key: string): string | null {
   try {
@@ -54,6 +55,7 @@ export class AppState {
   draftId: string | null = null;
   demoEnabled = false;
   demoLogins = false;
+  demoSession = false; // signed in as a sample borrower with DEMO_LOGINS
   aiAvailable = false;
   bhorshaAvailable = false;
   ocrAvailable = false;
@@ -76,6 +78,10 @@ export class AppState {
 
   get hasSession() {
     return this.userId != null && this.api.client.token != null;
+  }
+
+  get isDemoBorrower() {
+    return this.hasSession && (this.demoSession || (this.demoEnabled && this.personaKey !== "real_user"));
   }
 
   toggleLanguage = () => {
@@ -113,10 +119,11 @@ export class AppState {
   }
 
   async enterDemo(persona: string) {
-    await this.openSession(await this.api.demoLogin(persona));
+    await this.openSession(await this.api.demoLogin(persona), true);
   }
 
-  private async openSession(userId: string) {
+  private async openSession(userId: string, demo = false) {
+    this.demoSession = demo;
     this.userId = userId;
     this.personaKey = "real_user";
     this.group = null;
@@ -147,6 +154,7 @@ export class AppState {
     sessionSet(kUser, this.userId);
     sessionSet(kPersona, this.personaKey);
     sessionSet(kDraft, this.draftId);
+    sessionSet(kDemo, this.userId && this.demoSession ? "1" : null);
     sessionSet(kToken, this.userId ? this.api.client.token : null);
     sessionSet(kAmount, this.userId == null ? null : String(this.amount));
   }
@@ -169,6 +177,7 @@ export class AppState {
       this.userId = saved;
       this.personaKey = sessionGet(kPersona);
       this.draftId = sessionGet(kDraft);
+      this.demoSession = sessionGet(kDemo) != null;
       const amt = Number.parseFloat(sessionGet(kAmount) ?? "");
       if (!Number.isNaN(amt)) this.amount = amt;
       const token = sessionGet(kToken);

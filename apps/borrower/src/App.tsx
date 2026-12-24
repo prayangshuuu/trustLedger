@@ -15,7 +15,7 @@ import Review from "./pages/Review";
 import Score from "./pages/Score";
 import Settings from "./pages/Settings";
 import Welcome from "./pages/Welcome";
-import { SiteHeader } from "./ui";
+import { SiteHeader, staffUrl } from "./ui";
 
 /** Routes behind the session redirect to / when it is missing; routes that need a decision fall back to /connect. */
 export function redirectFor(state: AppState, location: string): string | null {
@@ -76,7 +76,7 @@ export default function App() {
               <a href="#about">{state.t("about_title")}</a>
               <a href="#privacy">{state.t("privacy_title")}</a>
               {!state.demoEnabled && <Link to={state.hasSession ? "/dashboard" : "/login"}>{state.t(state.hasSession ? "my_dashboard" : "sign_in")}</Link>}
-              <a href={import.meta.env.VITE_ADMIN_URL || "/admin"}>{state.t("staff_portal")}</a>
+              <a href={staffUrl}>{state.t("staff_portal")}</a>
             </nav>
           </div>
         </footer>

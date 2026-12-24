@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from app.config import get_settings
 from app.core.model import get_model_version
-from app.db.models import PortalAccount
+from app.db.models import Application, PortalAccount, User
 from app.db.session import create_app_engine, get_db, get_session_factory, init_db
 from app.llm.client import reset_llm_client
 from app.main import create_app
@@ -188,6 +188,62 @@ def test_demo_logins_are_opt_in(portal_client: TestClient) -> None:
     assert portal_client.get("/portal/config").json()["demo_logins"] is False
     response = portal_client.post("/portal/borrower/demo-login", json={"persona": "moon"})
     assert response.status_code == 404
+    assert portal_client.post("/portal/staff/demo-login").status_code == 404
+
+
+def test_demo_officer_sees_only_sample_borrowers(
+    portal_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = next(portal_client.app.dependency_overrides[get_db]())  # type: ignore[attr-defined]
+    real = User(phone_hash="r" * 64, gender="F", region="rural", division="Sylhet")
+    db.add(real)
+    db.flush()
+    hidden = Application(user_id=real.id, status="needs_review", amount_bdt=7777)
+    db.add(hidden)
+    db.commit()
+    secret = f"/portal/staff/applications/{hidden.id}"
+
+    monkeypatch.setenv("DEMO_LOGINS", "true")
+    get_settings.cache_clear()
+    assert portal_client.get("/portal/config").json()["demo_staff"] is True
+    first = portal_client.post("/portal/staff/demo-login").json()
+    officer = bearer(portal_client.post("/portal/staff/demo-login").json()["token"])
+    assert first["account"]["permissions"] == ["applications:read", "applications:review"]
+
+    rows = portal_client.get("/portal/staff/applications", headers=officer).json()
+    assert len(rows) == 4 and 7777 not in [row["amount_bdt"] for row in rows]
+    for method, path in (
+        ("GET", f"{secret}/evidence"),
+        ("GET", f"{secret}/reviews"),
+        ("POST", f"{secret}/reviews"),
+        ("POST", f"/portal/staff/ai/applications/{hidden.id}/brief"),
+    ):
+        body = {"outcome": "closed", "note": "x"} if path.endswith("reviews") else None
+        assert portal_client.request(method, path, json=body, headers=officer).status_code == 404
+    for path in ("/decisions", "/stats/overview", "/portal/staff/audit", "/portal/staff/accounts"):
+        assert portal_client.get(path, headers=officer).status_code == 403
+
+    waiting = "/portal/staff/applications?status=needs_review"
+    [shop] = portal_client.get(waiting, headers=officer).json()
+    case = f"/portal/staff/applications/{shop['id']}"
+    evidence = portal_client.get(f"{case}/evidence", headers=officer).json()
+    assert evidence["self_declared_income"] and evidence["business"]["customers"] == 4
+    note = {"outcome": "in_review", "note": "Asked for the khata book"}
+    assert portal_client.post(f"{case}/reviews", json=note, headers=officer).status_code == 201
+
+    # A real administrator is not limited, cannot repurpose the demo account, and can end it
+    login = {"username": "operator", "password": PASSWORD}
+    admin = bearer(portal_client.post("/portal/staff/login", json=login).json()["token"])
+    assert portal_client.get(f"{secret}/reviews", headers=admin).status_code == 200
+    accounts = portal_client.get("/portal/staff/accounts", headers=admin).json()
+    assert [a["username"] for a in accounts] == ["operator"]
+    change = {"role": "reviewer", "active": True}
+    path = f"/portal/staff/accounts/{first['account']['id']}"
+    assert portal_client.put(path, json=change, headers=admin).status_code == 404
+
+    monkeypatch.setenv("DEMO_LOGINS", "false")
+    get_settings.cache_clear()
+    assert portal_client.get("/portal/staff/me", headers=officer).status_code == 401
 
 
 @pytest.mark.parametrize("persona", ["moon", "student", "homemaker", "newcomer"])

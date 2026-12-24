@@ -89,7 +89,7 @@ class Settings(BaseSettings):
 
     # Application & Workflow Settings
     DEMO_MODE: bool = False
-    # One-click sample borrowers on the normal sign-in page (no password; never enable with real users)
+    # One-click borrower and loan officer roles (no password; not for real deployments)
     DEMO_LOGINS: bool = False
     # Built dashboard served at / (relative to the repo root); ignored if no build exists
     DASHBOARD_DIR: str = "apps/dashboard/dist"

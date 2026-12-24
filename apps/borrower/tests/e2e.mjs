@@ -27,13 +27,12 @@ async function run(name) {
     await page.waitForURL(HOME);
     ok("deep link without a session redirects home");
     await tid("lang_toggle").click();
-    await page.getByText("Try a demo", { exact: true }).waitFor();
+    await page.getByText("Loan officer", { exact: true }).waitFor();
     await tid("lang_toggle").click();
     ok("language toggle");
 
     // Moon: SMS + bill -> score -> reasons -> offer -> 3 repayments -> limit unlock
-    await tid("try_demo_switch").click();
-    await tid("persona_moon").click();
+    await tid("demo_role_borrower").click();
     await page.waitForURL(`${BASE}/consent`);
     for (const src of ["sms", "bills"]) {
       if ((await tid(`consent_${src}`).getAttribute("aria-checked")) !== "true") await tid(`consent_${src}`).click();
@@ -63,6 +62,20 @@ async function run(name) {
     await tid("unlock_limit").click();
     await page.waitForFunction(() => !document.querySelector('[data-testid="unlock_limit"]'));
     ok("3 repayments + limit unlock:", await tid("current_limit").innerText());
+
+    // Same tab, other role: the loan officer sees this application and reviews a case
+    await tid("demo_switch").click();
+    await page.getByTestId("demo_note").waitFor();
+    await page.getByText("disbursed").or(page.getByText("repaid")).first().waitFor();
+    await tid("only_waiting").check();
+    await page.locator("tr", { hasText: "needs review" }).first().getByRole("button").click();
+    await page.getByTestId("evidence").getByText("Khata pages").waitFor();
+    await page.locator("textarea[name=note]").fill("Asked for the original khata book.");
+    await page.getByRole("button", { name: "Record review" }).click();
+    await page.getByText("Asked for the original khata book.").first().waitFor();
+    ok("loan officer: sees the application, checks evidence, records a review");
+    await page.goto(`${BASE}/repay`);
+    await tid("current_limit").waitFor();
 
     await tid("open_settings").click();
     await tid("delete_data").click();
