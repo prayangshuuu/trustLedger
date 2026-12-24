@@ -44,7 +44,7 @@ export default function Settings() {
     <TLScaffold state={s} title={s.t("settings")} intro={s.t("settings_intro")}>
       <h2 className="list-heading">{s.t("active_consents")}</h2>
       <div className="preference-list">
-        {consentSources.map((src) => (
+        {consentSources(s).map((src) => (
           <SwitchTile
             key={src}
             testId={`settings_consent_${src}`}

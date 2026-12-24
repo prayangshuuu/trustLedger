@@ -469,3 +469,5 @@ textarea.input { resize: vertical; }
 .farm-table th:first-child, .farm-table td:first-child { text-align: left; }
 .khata-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: end; padding-bottom: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
 .khata-row .icon-btn { justify-self: end; grid-column: 2; }
+.bank-accounts { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
+.bank-accounts legend { font-weight: 650; padding: 0; margin-bottom: 8px; }

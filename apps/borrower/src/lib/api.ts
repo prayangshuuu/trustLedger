@@ -105,11 +105,17 @@ export class ApiClient {
   }
 }
 
+export interface BankAccount {
+  bank_id: string;
+  account_id: string;
+  label: string;
+}
+
 /** Typed wrappers around the TrustLedger REST API. */
 export class TrustLedgerApi {
   constructor(public client: ApiClient) {}
 
-  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
+  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; bank_available: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
     return this.client.get("/portal/config");
   }
   async borrowerAccount(mode: "login" | "register", values: Credentials | (Credentials & Profile)) {
@@ -206,6 +212,15 @@ export class TrustLedgerApi {
       bill_records: billRecords,
       requested_amount_bdt: requestedAmount,
     });
+  }
+  bankAccounts(userId: string, token: string): Promise<{ accounts: BankAccount[] }> {
+    return this.client.post("/connect/open-bank/accounts", { user_id: userId, access_token: token });
+  }
+  bankTransactions(userId: string, token: string, account: BankAccount): Promise<{ transactions: Json[] }> {
+    return this.client.post("/connect/open-bank", { user_id: userId, access_token: token, bank_id: account.bank_id, account_id: account.account_id });
+  }
+  sampleBank(userId: string): Promise<{ transactions: Json[] }> {
+    return this.client.post("/connect/open-bank/sample", { user_id: userId });
   }
   assessFarm(userId: string, latitude: number, longitude: number, areaDecimal: number, crops: string[]) {
     return this.client.post("/farm/assess", { user_id: userId, latitude, longitude, area_decimal: areaDecimal, crops });

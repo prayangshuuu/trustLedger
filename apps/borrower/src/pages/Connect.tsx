@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Json } from "../lib/api";
 import { num2 } from "../lib/l10n";
 import { useAppState } from "../lib/state";
+import BankPanel from "./BankPanel";
 import FarmPanel from "./FarmPanel";
 import { Icon, Spinner, TLScaffold, pickFile, useShowError } from "../ui";
 
@@ -54,13 +55,13 @@ export default function Connect() {
     try {
       if (s.personaKey === "real_user") {
         const res = await s.api.uploadSms(s.userId!, source);
-        s.extractedTransactions = res.transactions;
+        s.setTransactions("sms", res.transactions);
       }
       if ("rawText" in source || s.personaKey !== "real_user") {
         const text = "rawText" in source ? source.rawText : await source.file.text();
         s.sms = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       } else {
-        s.sms = s.extractedTransactions.map((tx) => JSON.stringify(tx));
+        s.sms = s.extractedTransactions.slice(0, s.extractedTransactions.length - s.bankCount).map((tx) => JSON.stringify(tx));
       }
       s.notify();
     } catch (e) {
@@ -98,6 +99,7 @@ export default function Connect() {
   const toReview = !demo && (s.extractedTransactions.length > 0 || s.extractedBills.length > 0);
 
   const hasFarmConsent = s.consents.has("farm");
+  const hasBankConsent = s.consents.has("bank");
   const hasSmsConsent = s.consents.has("sms");
 
   return (
@@ -181,9 +183,11 @@ export default function Connect() {
         </section>
       ) : <p className="notice">{s.t("ocr_unavailable")}</p>)}
 
+      {hasBankConsent && <BankPanel />}
+
       {hasFarmConsent && <FarmPanel />}
 
-      {!hasSmsConsent && !hasBillConsent && !hasFarmConsent && <p className="notice">{s.t("no_upload_sources")}</p>}
+      {!hasSmsConsent && !hasBillConsent && !hasFarmConsent && !hasBankConsent && <p className="notice">{s.t("no_upload_sources")}</p>}
     </TLScaffold>
   );
 }

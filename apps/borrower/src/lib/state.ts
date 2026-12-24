@@ -45,7 +45,8 @@ export class AppState {
   consents = new Set<string>();
   sms: string[] = [];
   lastDocument: Json | null = null;
-  extractedTransactions: Json[] = [];
+  extractedTransactions: Json[] = []; // SMS and bank together, as reviewed
+  private imported: Record<"sms" | "bank", Json[]> = { sms: [], bank: [] };
   extractedBills: Json[] = [];
   farm: Json | null = null; // POST /farm/assess response
   lastDataQuality: Json | null = null;
@@ -57,6 +58,7 @@ export class AppState {
   demoLogins = false;
   demoSession = false; // signed in as a sample borrower with DEMO_LOGINS
   aiAvailable = false;
+  bankAvailable = false;
   bhorshaAvailable = false;
   ocrAvailable = false;
 
@@ -91,6 +93,22 @@ export class AppState {
     this.notify();
   };
 
+  /** A new SMS import must not drop the bank records, and the other way round. */
+  setTransactions(source: "sms" | "bank", rows: Json[]) {
+    this.imported[source] = rows;
+    this.extractedTransactions = [...this.imported.sms, ...this.imported.bank];
+    this.notify();
+  }
+
+  get bankCount() {
+    return this.imported.bank.length;
+  }
+
+  /** Shown when a bank server is set up, for one-click demo borrowers, or to withdraw consent. */
+  get bankOffered() {
+    return this.bankAvailable || this.demoSession || this.consents.has("bank");
+  }
+
   private resetData() {
     this.result = null;
     this.loan = null;
@@ -98,6 +116,7 @@ export class AppState {
     this.sms = [];
     this.lastDocument = null;
     this.extractedTransactions = [];
+    this.imported = { sms: [], bank: [] };
     this.extractedBills = [];
     this.farm = null;
     this.lastDataQuality = null;
@@ -167,6 +186,7 @@ export class AppState {
     const config = await this.api.config().catch(() => null);
     this.demoEnabled = config?.demo_mode ?? false;
     this.demoLogins = config?.demo_logins ?? false;
+    this.bankAvailable = config?.bank_available ?? false;
     this.aiAvailable = config?.ai_available ?? false;
     this.bhorshaAvailable = config?.bhorsha_available ?? false;
     this.ocrAvailable = config?.ocr_available ?? false;

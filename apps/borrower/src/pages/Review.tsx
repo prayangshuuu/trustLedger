@@ -208,7 +208,7 @@ export default function Review() {
           ))}
         </>
       )}
-      <h2 className="list-heading">{`${s.t("src_sms")} (${num2(txs.length, s.lang)})`}</h2>
+      <h2 className="list-heading">{`${s.t("transactions")} (${num2(txs.length, s.lang)})`}</h2>
       {txs.length === 0 ? (
         <div className="notice muted">{s.t("no_transactions")}</div>
       ) : (

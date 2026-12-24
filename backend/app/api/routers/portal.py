@@ -122,6 +122,7 @@ def portal_config() -> dict[str, bool]:
         "demo_mode": demo,
         "demo_logins": get_settings().DEMO_LOGINS and not demo,
         "demo_staff": demo_staff_enabled(),
+        "bank_available": bool(get_settings().OBP_BASE_URL.strip()),
         "ai_available": live_ai,
         "bhorsha_available": demo or live_ai,
         "ocr_available": demo

@@ -194,7 +194,11 @@ _NOT_DONE_RE = re.compile(
 
 
 _MPESA_RE = re.compile(r"^\s*[A-Z0-9]{10}\s+confirmed\b", re.IGNORECASE)
-_KSH_RE = re.compile(r"\bKsh\.?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", re.IGNORECASE)
+# a balance check: no money moved
+_MPESA_BALANCE_RE = re.compile(
+    r"confirmed\s*\.?\s*your\b[^.]*\bbalance (?:is|was)\b", re.IGNORECASE
+)
+_KSH_RE = re.compile(r"\b(?:Ksh|KES)\.?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", re.IGNORECASE)
 # first match wins; names in the message are never kept
 _MPESA_KINDS: tuple[tuple[str, TransactionDirection, TransactionType, str], ...] = (
     (r"revers|fuliza m-?pesa amount", "out", "other", "M-Pesa"),
@@ -202,9 +206,9 @@ _MPESA_KINDS: tuple[tuple[str, TransactionDirection, TransactionType, str], ...]
     (r"you have received", "in", "income", "Money Received"),
     (r"\bgive\b.*\bcash to\b", "in", "transfer", "Cash deposit"),
     (r"airtime", "out", "recharge", "Mobile Airtime"),
-    (r"m-?shwari|kcb m-?pesa|\block savings\b|ziidi", "out", "savings", "Savings"),
-    (r"\bwithdraw", "out", "transfer", CASH_OUT),
-    (r"kplc|water|\bdstv\b|gotv|zuku|nhif|\bsha\b", "out", "bill", "Utility Bill"),
+    (r"transferred\b.*(?:m-?shwari|kcb m-?pesa|\block savings\b|ziidi)", "out", "savings", "Savings"),
+    (r"withdraw", "out", "transfer", CASH_OUT),
+    (r"kplc|\bwater\b|\bdstv\b|gotv|zuku|nhif|\bsha\b", "out", "bill", "Utility Bill"),
     (r"\bpaid to\b", "out", "transfer", SHOP_PAYMENT),
     (r"\bsent to\b.*\bfor account\b", "out", "transfer", SHOP_PAYMENT),
     (r"\bsent to\b", "out", "transfer", "Send Money"),
@@ -242,7 +246,7 @@ def is_notice(text: str) -> bool:
     Counting a reminder as a paid bill would improve a borrower's payment record for nothing.
     """
     if _MPESA_RE.search(text):  # confirmations often end with an advert
-        return False
+        return bool(_MPESA_BALANCE_RE.search(text))
     if _NOT_DONE_RE.search(text):
         return True
     return bool(_NOTICE_RE.search(text)) and not _DONE_RE.search(text)

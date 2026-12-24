@@ -177,8 +177,8 @@ uv run python -m app.provision_staff operator   # first run, in a second termina
 - To use DeepSeek instead, set `DEEPSEEK_API_KEY` in `.env`. Text then goes to DeepSeek after identifiers are redacted. Photos are still read on your own server by the bundled Tesseract; `OCR_BACKEND=deepseek-vision` sends the photos themselves instead. This route is unit-tested but has not been run against the live DeepSeek API.
 - `LLM_MODE=local` runs scoring and SMS rules with no generative AI.
 - The rice-farming check sends the field's coordinates (rounded to about 100 m, no identity) to a NASA data service at ORNL. Set `NDVI_BASE_URL=` to turn it off.
-- `POST /connect/open-bank` reads bank transactions through an Open Bank Project server, using the borrower's own token once. Set `OBP_BASE_URL` to turn it on. It is tested against the documented format, not a live account, and has no screen yet.
-- M-Pesa messages from Kenya are understood and converted to taka at the fixed rates in `backend/app/data/fx.yaml`.
+- Borrowers can add a bank account on the web app through an Open Bank Project server: they enter their own token, pick an account and review the transactions. The token is never stored. Set `OBP_BASE_URL` to turn it on. It is tested against a stand-in bank server, not a live account. Demo borrowers (`DEMO_LOGINS`) also get a sample bank account.
+- M-Pesa messages from Kenya are understood and converted to taka at the fixed rates in `backend/app/data/fx.yaml`. The wording was checked against samples in open-source M-Pesa parsers; Safaricom publishes no official format.
 - Loans to rice farmers fall due after the forecast harvest when one is within about 7 months.
 - `SINGLE_CUTOFF=true` approves everyone at one cut-off. Group is then never used, but the approval gap is about 10 points instead of 1.3.
 - The dashboard map page compares approvals with the 70 million adults who have no account (WorldPop population, national Findex rate).

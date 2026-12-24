@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAppState } from "../lib/state";
+import { AppState, useAppState } from "../lib/state";
 import { Spinner, SwitchTile, TLScaffold, useShowError } from "../ui";
 
-export const consentSources = ["sms", "bills", "recharge", "ocr", "bhorsha", "farm"] as const;
+const allSources = ["sms", "bills", "recharge", "ocr", "bank", "bhorsha", "farm"] as const;
+export const consentSources = (s: AppState) => allSources.filter((src) => src !== "bank" || s.bankOffered);
 export const consentIcons = {
-  sms: "sms", bills: "receipt", recharge: "wallet", ocr: "camera", bhorsha: "sms", farm: "chart",
+  sms: "sms", bills: "receipt", recharge: "wallet", ocr: "camera", bank: "wallet", bhorsha: "sms", farm: "chart",
 } as const;
 
 export default function Consent() {
@@ -27,7 +28,7 @@ export default function Consent() {
     setBusy(true);
     try {
       await s.saveConsents(selected);
-      const hasData = selected.has("sms") || selected.has("ocr") || selected.has("bills") || selected.has("farm");
+      const hasData = selected.has("sms") || selected.has("ocr") || selected.has("bills") || selected.has("bank") || selected.has("farm");
       navigate(hasData ? "/connect" : "/processing");
     } catch (e) {
       showError(e, cont);
@@ -48,7 +49,7 @@ export default function Consent() {
       }
     >
       <div className="preference-list">
-        {consentSources.map((src) => (
+        {consentSources(s).map((src) => (
           <SwitchTile
             key={src}
             testId={`consent_${src}`}

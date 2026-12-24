@@ -12,6 +12,7 @@ from app.core.schedule import build_schedule
 from app.db.base import Base
 from app.db.models import Application, AuditLog, DecisionRecord, User
 from app.db.session import create_app_engine, get_db
+from app.demo_seed import demo_login_user
 from app.main import create_app
 from app.parsers.khata_grid import read_page, to_amount
 from app.parsers.sms import is_notice, parse_sms, parse_sms_batch
@@ -68,6 +69,30 @@ def test_mpesa_messages(body: str, direction: str, kind: str) -> None:
     assert len(parse_sms_batch([text, text], use_llm_fallback=False)) == 1
 
 
+def test_mpesa_wording_seen_in_other_parsers() -> None:
+    """Layouts found in open-source M-Pesa parsers, with invented names and codes."""
+
+    def read(body: str):
+        return parse_sms(f"SJ51ABC2DE Confirmed.{body}{BALANCE}", use_llm_fallback=False)
+
+    cash = read("on 5/10/26 at 3:45 PMWithdraw Ksh1,500.00 from 123 - AGENT")
+    assert (cash.direction, cash.type) == ("out", "transfer")
+    assert (
+        read(" Ksh1,500.00 paid to WATERFRONT GROCERS. on 5/10/26 at 3:45 PM.").type == "transfer"
+    )
+    assert (
+        read(" Ksh1,500.00 paid to TOWN WATER for account 7 on 5/10/26 at 3:45 PM.").type == "bill"
+    )
+    kes = read(" KES 1,500.00 sent to SOME SHOP for account 7 on 5/10/26 at 3:45 PM")
+    assert kes.amount_bdt == to_bdt(1500, "KES")
+    balance = (
+        "SJ51ABC2DE Confirmed . Your M-Shwari Deposit Account balance is Ksh1,400.17 ."
+        "Transaction cost Ksh 0.00."
+    )
+    assert is_notice(balance)
+    assert parse_sms_batch([balance], use_llm_fallback=False) == []
+
+
 def test_unknown_currency_is_refused() -> None:
     with pytest.raises(ValueError, match="XYZ"):
         to_bdt(1, "XYZ")
@@ -118,6 +143,45 @@ def test_open_bank_reads_reviewable_transactions(env, monkeypatch, caplog) -> No
     assert "Secret Person" not in r.text
     confirm = {"user_id": uid, "transactions": r.json()["transactions"]}
     assert client.post("/upload/confirm", json=confirm).status_code == 200
+
+
+def test_open_bank_lists_accounts(env, monkeypatch) -> None:
+    client, db, uid = env
+    grant_consent(db, uid, "bank")
+    monkeypatch.setattr(
+        "app.connectors.open_bank.get_settings", lambda: Settings(OBP_BASE_URL="https://bank.test")
+    )
+    seen = {}
+
+    def fake(url, **kw):
+        seen["url"] = url
+        good = {"id": "123", "label": "Savings", "bank_id": "rbs", "views": []}
+        return httpx.Response(200, json={"accounts": [good, {**good, "id": "../other"}]})
+
+    monkeypatch.setattr("app.connectors.open_bank.httpx.get", fake)
+    path = "/connect/open-bank/accounts"
+    r = client.post(path, json={"user_id": uid, "access_token": " tok-secret "})
+    assert r.json() == {"accounts": [{"bank_id": "rbs", "account_id": "123", "label": "Savings"}]}
+    assert seen["url"] == "https://bank.test/obp/v5.1.0/my/accounts"
+    bad = client.post(path, json={"user_id": uid, "access_token": "tok\nsecret"})
+    assert bad.status_code == 422
+    assert "secret" not in bad.text
+
+
+def test_sample_bank_is_for_demo_borrowers_only(env, monkeypatch) -> None:
+    client, db, uid = env
+    grant_consent(db, uid, "bank")
+    path = "/connect/open-bank/sample"
+    monkeypatch.setattr("app.api.routers.connect.demo_staff_enabled", lambda: True)
+    assert client.post(path, json={"user_id": uid}).status_code == 404
+    demo = demo_login_user(db, "newcomer")
+    assert client.post(path, json={"user_id": demo}).status_code == 403  # consent first
+    grant_consent(db, demo, "bank")
+    r = client.post(path, json={"user_id": demo})
+    kinds = {t["type"] for t in r.json()["transactions"]}
+    assert kinds == {"income", "bill", "recharge", "savings", "transfer"}
+    monkeypatch.setattr("app.api.routers.connect.demo_staff_enabled", lambda: False)
+    assert client.post(path, json={"user_id": demo}).status_code == 404
 
 
 @pytest.mark.parametrize(("status", "expected"), [(401, 403), (404, 403), (500, 503), (200, 503)])
