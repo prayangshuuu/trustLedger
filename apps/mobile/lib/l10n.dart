@@ -120,6 +120,15 @@ const Map<String, Map<String, String>> _strings = {
     'bn': 'নিচের তথ্যগুলো যাচাই করুন। ভুল থাকলে পরিবর্তন বা মুছে ফেলতে পারেন।',
     'en': 'Please review the extracted data. You can edit or remove any incorrect rows.',
   },
+  'months': {'bn': 'মাস', 'en': 'months'},
+  'summary_score': {'bn': 'আপনার ট্রাস্টলেজার স্কোর', 'en': 'Your TrustLedger score is'},
+  'tx_income': {'bn': 'আয়', 'en': 'Income'},
+  'tx_bill': {'bn': 'বিল', 'en': 'Bill'},
+  'tx_recharge': {'bn': 'রিচার্জ', 'en': 'Recharge'},
+  'tx_transfer': {'bn': 'টাকা পাঠানো', 'en': 'Transfer'},
+  'tx_savings': {'bn': 'সঞ্চয়', 'en': 'Savings'},
+  'tx_remittance': {'bn': 'পরিবারে পাঠানো', 'en': 'Sent to family'},
+  'tx_other': {'bn': 'অন্যান্য', 'en': 'Other'},
   'low_confidence': {'bn': 'যাচাই প্রয়োজন', 'en': 'Verify'},
   'confirm_data': {'bn': 'নিশ্চিত করুন এবং স্কোর হিসাব করুন', 'en': 'Confirm & Calculate Score'},
   'data_quality_title': {'bn': 'তথ্যের মান ও সত্যতা', 'en': 'Data Quality & Verification'},
@@ -218,8 +227,66 @@ const _bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮'
 /// Format a number with Bangla digits when the language is Bangla.
 String num2(num value, String lang) {
   final s = value is int ? value.toString() : value.toStringAsFixed(0);
-  if (lang != 'bn') return s;
-  return s.split('').map((c) => int.tryParse(c) != null ? _bnDigits[int.parse(c)] : c).join();
+  return lang == 'bn' ? bnText(s) : s;
+}
+
+/// Server-written Bangla text with its digits in Bangla too.
+String bnText(String text) => text.replaceAllMapped(RegExp('[0-9]'), (m) => _bnDigits[int.parse(m[0]!)]);
+
+/// Money with South Asian separators: ৳ 1,50,000 or ৳ ১,৫০,০০০.
+String money(num value, String lang) {
+  final s = value.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d\d)*\d{3}$)'), (m) => '${m[1]},');
+  return '৳ ${lang == 'bn' ? bnText(s) : s}';
+}
+
+// The model stores its reasons and tips in Bangla; these are the English versions, by feature.
+// Keep in step with apps/borrower/src/lib/l10n.ts.
+const _reasonsEn = <String, (String good, String bad)>{
+  'bills_on_time': ('Bills paid on time', 'Bills paid late'),
+  'income_volatility': ('Steady income', 'Irregular income'),
+  'monthly_inflow_bdt': ('Good monthly income', 'Low monthly income'),
+  'savings_ratio': ('Regular savings', 'Low savings'),
+  'recharge_regularity': ('Regular mobile recharge', 'Irregular mobile recharge'),
+  'months_on_wallet': ('Long wallet history', 'Short wallet history'),
+  'txn_per_month': ('Regular transactions', 'Few transactions'),
+  'sends_money_home': ('Regularly sends money home', 'Irregular remittances'),
+  'bhorsha_score': ('Good Bhorsha result', 'Bhorsha result can improve'),
+  'loan_to_income': ('Loan amount fits your income', 'Loan amount is high for your income'),
+};
+const _tipsEn = {
+  'bills_on_time': 'Pay each bill before its due date.',
+  'income_volatility': 'Deposit your income in your wallet to show a regular source.',
+  'savings_ratio': 'Save at least 5% of your income every month.',
+  'loan_to_income': 'Start with a small loan. Repaying on time raises your limit.',
+  'months_on_wallet': 'Keep using your wallet regularly.',
+  'recharge_regularity': 'Recharge your phone at regular times.',
+  'bhorsha_score': 'Take the Bhorsha chat again.',
+};
+const _sourcesEn = {
+  'ঋণ পরিশোধের শৃঙ্খলা ও ক্রেডিট স্কোর উন্নয়ন নির্দেশিকা': 'Guide to repayment discipline and improving your credit score',
+  'তথ্য অধিকার, সম্মতি ও ডিজিটাল নিরাপত্তা (Data Rights and Digital Safety)': 'Data rights, consent and digital safety',
+  'পারিবারিক বাজেট ও সঞ্চয় নির্দেশিকা (Bangla Financial Literacy)': 'Guide to family budgets and savings',
+  'ট্রাস্টলেজার স্কোর বোঝা ও উন্নত করার নির্দেশিকা (TrustLedger Score Guide)': 'Guide to understanding and improving your TrustLedger score',
+};
+
+String reasonText(Map<String, dynamic> r, String lang) {
+  if (lang == 'bn') return r['text'] as String;
+  final en = _reasonsEn[r['feature']];
+  if (en == null) return r['label'] as String;
+  return r['kind'] == 'good' ? en.$1 : en.$2;
+}
+
+String tipText(Map<String, dynamic> tip, String lang) =>
+    lang == 'bn' ? bnText(tip['text'] as String) : _tipsEn[tip['feature']] ?? tip['text'] as String;
+
+String sourceTitle(String title, String lang) => lang == 'bn' ? title : _sourcesEn[title] ?? title;
+
+/// Date read from a bill or message ("2027-05-01", "2027-05-01T10:00:00" or "2027-05"); other text unchanged.
+String readDate(Object? raw, String lang) {
+  final text = '${raw ?? ''}';
+  final m = RegExp(r'^\d{4}-(0[1-9]|1[0-2])(-\d{2})?(?=$|[T ])').firstMatch(text);
+  if (m == null) return text;
+  return m[2] == null ? monthName(m[0]!, lang) : shortDate(m[0]!, lang);
 }
 
 const _monthsBn = [

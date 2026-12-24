@@ -26,7 +26,7 @@ void main() {
     final sent = jsonDecode(backend.requests.last.body) as Map;
     expect(sent['crops'], ['aman']);
     expect(sent['area_decimal'], 300);
-    expect(find.textContaining('১৬৩০৮৪'), findsOneWidget);
+    expect(find.textContaining('১,৬৩,০৮৪'), findsOneWidget);
   });
 
   testWidgets('a khata page counts only after the borrower saves it', (tester) async {

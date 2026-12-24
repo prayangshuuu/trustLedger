@@ -82,7 +82,7 @@ class _FarmPanelState extends State<FarmPanel> {
     final months = ((farm?['months'] as List?) ?? []).cast<Map<String, dynamic>>().where(
       (m) => (m['income_bdt'] as num) > 0 || (m['cost_bdt'] as num) > 0,
     );
-    String taka(Object? v) => (v as num) > 0 ? '৳${num2(v.round(), s.lang)}' : '–';
+    String taka(Object? v) => (v as num) > 0 ? money(v, s.lang) : '–';
     return Card(
       key: const Key('farm_panel'),
       child: Padding(

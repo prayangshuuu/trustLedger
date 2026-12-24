@@ -9,6 +9,8 @@ import '../widgets/common.dart';
 import '../widgets/khata_sheet.dart';
 import 'scaffold.dart';
 
+const _txTypes = ['income', 'bill', 'recharge', 'transfer', 'savings', 'remittance', 'other'];
+
 class ReviewScreen extends StatefulWidget {
   const ReviewScreen({super.key, required this.state});
 
@@ -44,7 +46,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final tx = s.extractedTransactions[index];
     final amtCtrl = TextEditingController(text: tx['amount_bdt']?.toString() ?? '0');
     final counterCtrl = TextEditingController(text: tx['counterparty']?.toString() ?? '');
-    String selectedType = tx['type']?.toString() ?? 'other';
+    String selectedType = _txTypes.contains(tx['type']) ? tx['type'] as String : 'other';
 
     showModalBottomSheet<void>(
       context: context,
@@ -75,13 +77,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
               DropdownButtonFormField<String>(
                 initialValue: selectedType,
                 decoration: InputDecoration(labelText: s.t('type'), border: const OutlineInputBorder()),
-                items: const [
-                  DropdownMenuItem(value: 'income', child: Text('আয় (Income)')),
-                  DropdownMenuItem(value: 'bill', child: Text('বিল (Bill)')),
-                  DropdownMenuItem(value: 'recharge', child: Text('রিচার্জ (Recharge)')),
-                  DropdownMenuItem(value: 'transfer', child: Text('লেনদেন (Transfer)')),
-                  DropdownMenuItem(value: 'savings', child: Text('সঞ্চয় (Savings)')),
-                  DropdownMenuItem(value: 'other', child: Text('অন্যান্য (Other)')),
+                items: [
+                  for (final type in _txTypes) DropdownMenuItem(value: type, child: Text(s.t('tx_$type'))),
                 ],
                 onChanged: (val) {
                   if (val != null) setModalState(() => selectedType = val);
@@ -123,7 +120,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   String _billTitle(Map<String, dynamic> b) => _isKhata(b)
       ? '${b['shop_name'] ?? s.t('khata')} · ${num2(((b['entries'] as List?) ?? []).length, s.lang)} ${s.t('khata_entries')}'
-      : '${b['provider'] ?? b['merchant_or_platform'] ?? 'Utility'} · ৳${num2(b['amount_bdt'] ?? 0, s.lang)}';
+      : '${b['provider'] ?? b['merchant_or_platform'] ?? 'Utility'} · ${money(b['amount_bdt'] ?? 0, s.lang)}';
 
   void _editKhata(Map<String, dynamic> page) => showModalBottomSheet<void>(
     context: context,
@@ -169,7 +166,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                         ? ((bills[i]['confidence'] as num?) ?? 1) < 0.8
                               ? s.t('khata_unchecked')
                               : ''
-                        : '${bills[i]['due_date'] ?? bills[i]['bill_month'] ?? ''}',
+                        : readDate(bills[i]['due_date'] ?? bills[i]['bill_month'], s.lang),
                     style: const TextStyle(fontSize: TType.bodySmall),
                   ),
                   onTap: _isKhata(bills[i]) ? () => _editKhata(bills[i]) : null,
@@ -220,15 +217,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   title: Row(
                     children: [
                       Text(
-                        '৳${num2(txs[i]['amount_bdt'] ?? 0, s.lang)}',
+                        money(txs[i]['amount_bdt'] ?? 0, s.lang),
                         style: const TextStyle(fontWeight: TFont.bold),
                       ),
                       const SizedBox(width: TSpace.xs),
-                      Text(
-                        '(${txs[i]['type'] ?? ''})',
-                        style: const TextStyle(fontSize: TType.bodySmall, color: TColor.lightTextMuted),
+                      Expanded(
+                        child: Text(
+                          _txTypes.contains(txs[i]['type']) ? s.t('tx_${txs[i]['type']}') : '${txs[i]['type'] ?? ''}',
+                          style: const TextStyle(fontSize: TType.bodySmall, color: TColor.lightTextMuted),
+                        ),
                       ),
-                      const Spacer(),
                       if ((txs[i]['confidence'] as num? ?? 1.0) < 0.70)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -248,7 +246,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     ],
                   ),
                   subtitle: Text(
-                    '${txs[i]['counterparty'] ?? txs[i]['txn_id'] ?? ''}',
+                    [readDate(txs[i]['date'], s.lang), '${txs[i]['counterparty'] ?? txs[i]['txn_id'] ?? ''}']
+                        .where((part) => part.isNotEmpty)
+                        .join(' · '),
                     style: const TextStyle(fontSize: TType.bodySmall),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -257,10 +257,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
+                        tooltip: s.t('edit'),
                         icon: const Icon(Icons.edit_outlined, size: 20),
                         onPressed: () => _editTransaction(i),
                       ),
                       IconButton(
+                        tooltip: s.t('delete'),
                         icon: const Icon(Icons.delete_outline, size: 20, color: TColor.bad),
                         onPressed: () => _deleteTransaction(i),
                       ),

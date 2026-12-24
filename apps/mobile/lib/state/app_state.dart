@@ -146,10 +146,12 @@ class AppState extends ChangeNotifier {
     result = {
       'status': status == 'disbursed' || status == 'repaid' ? 'approved' : status,
       'trace': <dynamic>[],
-      'summary_bn': null,
+      'summary_bn': explain['summary_bn'],
       'grounded_tips': [
-        for (final tip in (explain['tips'] as List).cast<String>())
-          {'feature': '', 'text': tip, 'source': null},
+        if ((explain['grounded_tips'] as List? ?? []).isNotEmpty)
+          ...(explain['grounded_tips'] as List).cast<Map<String, dynamic>>()
+        else
+          for (final tip in (explain['tips'] as List).cast<String>()) {'feature': '', 'text': tip, 'source': null},
       ],
       'decision': {
         ...latest,

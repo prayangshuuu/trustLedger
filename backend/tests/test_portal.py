@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Generator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -267,3 +268,29 @@ def test_demo_login_opens_one_reusable_borrower(
     before = db.query(Application).count()
     portal_client.post("/portal/staff/demo-login")
     assert db.query(Application).count() == before == 4
+
+
+def test_demo_login_clears_only_old_abandoned_drafts(
+    portal_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DEMO_LOGINS", "true")
+    get_settings.cache_clear()
+    path, body = "/portal/borrower/demo-login", {"persona": "moon"}
+    user_id = portal_client.post(path, json=body).json()["user_id"]
+    db = next(portal_client.app.dependency_overrides[get_db]())  # type: ignore[attr-defined]
+    other = User(phone_hash="o" * 64, gender="F", region="rural", division="Sylhet")
+    db.add(other)
+    db.flush()
+    old = datetime.now(UTC) - timedelta(hours=3)
+    db.add_all(
+        [
+            Application(user_id=user_id, status="draft", amount_bdt=1, created_at=old),
+            Application(user_id=user_id, status="draft", amount_bdt=2),
+            Application(user_id=user_id, status="needs_review", amount_bdt=3, created_at=old),
+            Application(user_id=other.id, status="draft", amount_bdt=4, created_at=old),
+        ]
+    )
+    db.commit()
+    portal_client.post(path, json=body)
+    left = {a.amount_bdt for a in db.query(Application).filter(Application.amount_bdt < 5)}
+    assert left == {2, 3, 4}

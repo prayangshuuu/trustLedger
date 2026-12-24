@@ -58,7 +58,7 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
               children: [
                 Text(s.t('current_limit')),
                 Text(
-                  '৳ ${num2(limit, s.lang)}',
+                  money(limit, s.lang),
                   key: const Key('current_limit'),
                   style: const TextStyle(
                     fontSize: TType.headline - 2,
@@ -84,7 +84,7 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
                       ),
                   ],
                 ),
-                Text('${num2(onTime, s.lang)}/৩ ${s.t('paid_on_time')}', key: const Key('paid_count')),
+                Text('${num2(onTime, s.lang)}/${num2(3, s.lang)} ${s.t('paid_on_time')}', key: const Key('paid_count')),
                 if (onTime < schedule.length)
                   Text(
                     '${s.t('next_due')} ${shortDate(schedule[onTime]['due_date'] as String, s.lang)}',
@@ -105,7 +105,7 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
                 limit >= ladder[i] - 1 ? Icons.check_circle : Icons.lock_outline,
                 color: limit >= ladder[i] - 1 ? TColor.good : TColor.lightTextMuted,
               ),
-              title: Text('৳ ${num2(ladder[i], s.lang)}'),
+              title: Text(money(ladder[i], s.lang)),
             ),
         ];
 

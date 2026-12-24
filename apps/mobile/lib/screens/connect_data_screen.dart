@@ -128,10 +128,11 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
   @override
   Widget build(BuildContext context) {
     final fields = s.lastDocument?['extracted_fields'] as Map<String, dynamic>?;
+    final docAmount = fields?['amount_bdt'] ?? fields?['page_total_bdt'];
     final docLabel = fields == null
         ? null
         : '${s.t('bill_done')}: ${fields['provider'] ?? fields['merchant_or_platform'] ?? fields['shop_name'] ?? ''}'
-              ' · ৳${fields['amount_bdt'] ?? fields['page_total_bdt'] ?? ''}';
+              '${docAmount is num ? ' · ${money(docAmount, s.lang)}' : ''}';
     return ListenableBuilder(
       listenable: s,
       builder: (context, _) => TLScaffold(

@@ -16,14 +16,14 @@ from functools import partial
 from typing import Any
 
 import numpy as np
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.core.decision import score_applicant
 from app.core.second_opinion import second_opinion
-from app.db.models import AuditLog, Consent, FeatureSnapshot, Repayment, User
+from app.db.models import Application, AuditLog, Consent, FeatureSnapshot, Repayment, User
 from app.db.session import get_session_factory, init_db
 from app.parsers.business import SELF_DECLARED_FLAG, apply_declared_income, business_health
 from app.services.decisions import fairness_check, persist_decision
@@ -126,6 +126,7 @@ PERSONAS: list[dict[str, Any]] = [
 ]
 
 
+DRAFT_HOURS = 2  # abandoned drafts on a shared demo login are cleared after this
 SHOP = "shopkeeper"  # only ever a case for the sample loan officer
 
 
@@ -232,9 +233,19 @@ def _create_persona(session: Session, p: dict[str, Any], phone_hash: str) -> Use
 def demo_login_user(session: Session, key: str) -> str:
     """Return the user id behind a one-click demo login, creating the persona on first use."""
     persona = next(p for p in PERSONAS if p["name"].lower() == key)
-    return _ensure(
+    user_id = _ensure(
         session, _login_fingerprint(key), lambda phone: _create_persona(session, persona, phone)
     )
+    # Visitors share this borrower: clear drafts they left, but not one somebody may still be on
+    session.execute(
+        delete(Application).where(
+            Application.user_id == user_id,
+            Application.status == "draft",
+            Application.created_at < datetime.now(UTC) - timedelta(hours=DRAFT_HOURS),
+        )
+    )
+    session.commit()
+    return user_id
 
 
 def _login_fingerprint(key: str) -> str:

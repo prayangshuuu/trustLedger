@@ -54,14 +54,14 @@ class _LoanOfferScreenState extends State<LoanOfferScreen> {
               style: const TextStyle(fontSize: TType.body),
             ),
             Text(
-              '৳ ${num2(s.amount, s.lang)}',
+              money(s.amount, s.lang),
               key: const Key('offer_amount'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: TType.headline + 6, fontWeight: TFont.bold, color: TColor.navy),
             ),
             const SizedBox(height: TSpace.sm),
             Text(
-              '${s.t('installments')} · ৳ ${num2(s.amount / 3, s.lang)}',
+              '${s.t('installments')} · ${money(s.amount / 3, s.lang)}',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: TType.body),
             ),
