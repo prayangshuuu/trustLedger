@@ -33,6 +33,8 @@ TrustLedger transforms everyday digital phone habits (mobile wallet transactions
 | **Privacy-Preserving Federated AUC** | — | **0.759 AUC** | 8 administrative divisions via Flower DP-FedAvg, ε = 1 per borrower |
 | **CI Quality Gates** | — | **14 / 14 Pass** | Automated regression, fairness, and quality suites |
 
+These results come from **synthetic borrowers** (100,000 simulated, 20,000 held out), not real loans. The same method scores AUC 0.737 on 422,373 real LendingClub loans. It has not yet been tested on real borrowers in Bangladesh.
+
 ---
 
 ## The Problem & Moon's Story
