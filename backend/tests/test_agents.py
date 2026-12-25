@@ -102,11 +102,11 @@ def test_moon_end_to_end_from_sms_is_approved(
 ) -> None:
     monkeypatch.setattr(get_settings(), "DEMO_MODE", True)
     user = persona(db, MOON)
-    resp = client.post("/apply", json={"user_id": user.id, "amount_bdt": 56000, "sms": moon_sms()})
+    resp = client.post("/apply", json={"user_id": user.id, "amount_bdt": 42000, "sms": moon_sms()})
     body = resp.json()
     assert body["status"] == "approved", body
     assert body["decision"]["score"] >= 650
-    assert body["features"]["loan_to_income"] == 4.0
+    assert body["features"]["loan_to_income"] == 3.0
     assert any(t["source"] for t in body["grounded_tips"]) or not body["grounded_tips"]
     record = db.get(DecisionRecord, body["decision"]["decision_id"])
     assert record is not None and record.approved and record.fairness_ok

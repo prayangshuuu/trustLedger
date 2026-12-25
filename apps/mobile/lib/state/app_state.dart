@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../api/trustledger_api.dart';
 import '../l10n.dart';
 import '../platform/web_bridge.dart';
+import 'biometrics.dart';
 
 const _apiBaseDefine = String.fromEnvironment('API_BASE_URL', defaultValue: '');
 const apiKey = String.fromEnvironment('API_KEY', defaultValue: 'dev-key');
@@ -34,11 +35,14 @@ enum Source { statement, sms, bank, till }
 /// The 12-hour session is kept in the phone's encrypted storage (or the browser tab), so the app
 /// opens signed in. Uploaded records stay in memory.
 class AppState extends ChangeNotifier {
-  AppState({TrustLedgerApi? api}) : api = api ?? TrustLedgerApi(ApiClient(baseUrl: resolveApiBase())) {
+  AppState({TrustLedgerApi? api, Biometrics? biometrics})
+    : api = api ?? TrustLedgerApi(ApiClient(baseUrl: resolveApiBase())),
+      biometrics = biometrics ?? Biometrics() {
     this.api.client.onExpired = signOut;
   }
 
   final TrustLedgerApi api;
+  final Biometrics biometrics;
   String lang = 'bn';
   String? userId;
   String? personaKey;
@@ -66,6 +70,7 @@ class AppState extends ChangeNotifier {
   bool tillAvailable = false;
   bool externalAi = false;
   bool hostedAbroad = false;
+  String? privacyContact;
   bool bhorshaAvailable = true;
   bool ocrAvailable = true;
   final _imported = <Source, List<Map<String, dynamic>>>{};
@@ -92,6 +97,7 @@ class AppState extends ChangeNotifier {
     tillAvailable = config['till_available'] == true;
     externalAi = config['external_ai'] == true;
     hostedAbroad = config['hosted_abroad'] == true;
+    privacyContact = config['privacy_contact'] as String?;
     bhorshaAvailable = config['bhorsha_available'] == true;
     ocrAvailable = config['ocr_available'] == true;
     api.client.apiKey = demoEnabled ? apiKey : '';
@@ -133,9 +139,11 @@ class AppState extends ChangeNotifier {
     lastDataQuality = null;
   }
 
-  Future<void> enterAccount(String username, String password, {Map<String, String>? profile}) async => _openSession(
-    profile == null ? await api.login(username, password) : await api.register(username, password, profile),
-  );
+  /// The last sign-in step: a fingerprint or face check on this phone.
+  Future<void> finishSignIn({required String username, required String ticket, required String challenge}) async {
+    final proof = await biometrics.sign(account: username.toLowerCase(), challenge: challenge, prompt: t('bio_title'));
+    await _openSession(await api.finishSignIn(ticket, proof.publicKey, proof.signature));
+  }
 
   Future<void> enterSample(String persona) async => _openSession(await api.demoLogin(persona), sample: true);
 

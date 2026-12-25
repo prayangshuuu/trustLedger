@@ -71,6 +71,14 @@ class Settings(BaseSettings):
     SINGLE_CUTOFF: bool = False
     # The server is outside Bangladesh: the privacy notice and consent screen then say so
     HOSTED_ABROAD: bool = False
+    # Who answers questions about personal data; shown in the privacy notice
+    PRIVACY_CONTACT: str = ""
+
+    # Mailbox that sends sign-in codes. Borrower accounts need it; sample logins do not.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 465  # 465 = TLS from the start, 587 = STARTTLS
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
 
     # RAG
     EMBEDDINGS_MODE: str = "hash"  # hash | bge-m3

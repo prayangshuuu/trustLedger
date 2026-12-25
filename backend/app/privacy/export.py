@@ -12,8 +12,10 @@ from app.db.models import (
     BhorshaSession,
     Consent,
     DecisionRecord,
+    DeviceKey,
     DocumentRecord,
     FeatureSnapshot,
+    PortalAccount,
     Repayment,
     User,
     get_utc_now,
@@ -50,6 +52,14 @@ def export_user_data(db: Session, user_id: str) -> dict[str, Any] | None:
     for name, model in TABLES.items():
         owner = model.user_id  # type: ignore[attr-defined]
         out[name] = [_row(r) for r in db.scalars(select(model).where(owner == user_id))]
+    account = db.scalar(select(PortalAccount).where(PortalAccount.user_id == user_id))
+    if account:
+        keys = db.scalars(select(DeviceKey).where(DeviceKey.account_id == account.id))
+        out["account"] = {
+            "username": account.username,
+            "email": account.email,
+            "devices": [{"kind": k.kind, "last_used_at": k.last_used_at} for k in keys],
+        }
     out["repayments"] = [
         _row(r)
         for r in db.scalars(

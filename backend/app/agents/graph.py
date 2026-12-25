@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.agents.explainer import explain_decision
 from app.agents.prompts import prompt_versions
 from app.config import get_settings
+from app.core.debt import debt_check
 from app.core.decision import Decision, score_applicant
 from app.core.features import FEATURE_NAMES
 from app.core.model import get_model_version
@@ -59,6 +60,7 @@ class PipelineState(TypedDict, total=False):
     group: str
     amount_bdt: float
     application_id: str | None
+    existing_monthly_bdt: int | None
     consents: list[str]
     sms: list[str] | None
     input_features: dict[str, Any] | None
@@ -68,6 +70,7 @@ class PipelineState(TypedDict, total=False):
     feature_hash: str
     insights: dict[str, Any]
     second_opinion: dict[str, Any] | None
+    debt: dict[str, Any] | None
     sources: list[str]
     needs_bhorsha: bool
     bhorsha_required: bool
@@ -342,6 +345,11 @@ def fairness_agent(state: PipelineState, config: RunnableConfig) -> dict[str, An
     decision = Decision.model_validate(state["decision"]) if state.get("decision") else None
     check = fairness_check(decision, state["group"], state.get("features", {}))
     flags = state.get("data_quality", {}).get("flags", [])
+    debt = debt_check(
+        float(state.get("amount_bdt") or 0),
+        state.get("existing_monthly_bdt"),
+        state.get("features", {}).get("loan_to_income"),
+    )
     if not check.ok or decision is None:
         status = "blocked"
     elif (
@@ -354,8 +362,11 @@ def fairness_agent(state: PipelineState, config: RunnableConfig) -> dict[str, An
         status = "needs_review"
     else:
         status = "approved" if decision.approved else "rejected"
+    if status == "approved" and debt and debt["heavy"]:
+        status = "needs_review"
     return {
         "fairness": check.model_dump(),
+        "debt": debt,
         "status": status,
         "_detail": {"status": status, **check.checks, "blocked_reason": check.blocked_reason},
     }
@@ -403,6 +414,7 @@ def finalize(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
                 "feature_hash": state.get("feature_hash"),
                 "insights": state.get("insights"),
                 "second_opinion": state.get("second_opinion"),
+                "debt": state.get("debt"),
                 "explanation": state.get("explanation"),
                 "ocr_backend": get_active_ocr_backend(),
             },
@@ -453,12 +465,14 @@ def run_pipeline(
 ) -> PipelineState:
     """Run the full agent graph for one application and store its trace in audit_log."""
     trace_id = f"trace_{uuid.uuid4().hex[:16]}"
+    application = db.get(Application, application_id) if application_id else None
     initial: PipelineState = {
         "trace_id": trace_id,
         "user_id": user.id,
         "group": f"{user.gender}_{user.region}",
         "amount_bdt": amount_bdt,
         "application_id": application_id,
+        "existing_monthly_bdt": application.existing_monthly_bdt if application else None,
         "consents": get_active_consents(db, user.id),
         "sms": sms,
         "input_features": features,

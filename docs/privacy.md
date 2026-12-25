@@ -32,6 +32,13 @@ When a real user connects their data (`POST /upload/sms`, `POST /documents`, `PO
 4. **Validation Guardrails**: Validated feature values are clipped to empirical training bounds (`models/feature_ranges.json`), checked for out-of-distribution drift, gated for >= 3 months history sufficiency, and cross-checked (e.g. OCR bill amounts vs SMS bill payments).
 5. **Document Encryption & TTL**: Uploaded bill/receipt photos are encrypted with Fernet before writing to object storage and automatically expire after 30 days.
 
+## Signing in
+
+Borrowers sign in with a password, a 6-digit code sent by email, and a fingerprint or face check. The check happens on their
+own device, which then signs a one-time challenge. We store only the public key, never a fingerprint or a face. Codes last
+10 minutes, allow five tries and are stored as keyed hashes. An unfinished sign-up is deleted within a day.
+Code: `backend/app/api/routers/sign_in.py`.
+
 ## Copy of your data
 
 `GET /me/export` returns everything held about the borrower as JSON: "Download my data" on the web, "Copy my data" in the
@@ -91,6 +98,6 @@ from object storage (`backend/app/privacy/deletion.py`, tests `test_deletion.py`
 
 - Set `STORAGE_ENCRYPTION_KEY`, `SESSION_SECRET` and `API_KEYS` in production (dev fallbacks exist only for local use).
 - Add an R2 lifecycle rule that deletes objects after 30 days (`infra/r2-lifecycle.json`).
-- Put `POST /auth/session` behind phone OTP (today it requires the app's API key only).
+- `POST /auth/session` is for lender systems and needs their API key. Borrowers never use it.
 - See [compliance.md](compliance.md) for each rule in Bangladesh and [breach-plan.md](breach-plan.md) for a leak.
 - Run a data protection impact assessment against Bangladesh's data protection rules before handling real users.

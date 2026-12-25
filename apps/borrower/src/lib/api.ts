@@ -3,9 +3,10 @@
 
 export type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type Profile = { gender: string; region: string; division: string };
-export type Credentials = { username: string; password: string };
+export type Credentials = { username: string; password: string; email?: string };
+export type SignInStep = { step: "email" | "code" | "biometric"; ticket?: string; email?: string; web_create?: Json; web_get?: Json };
 export type ApplicationRow = {
-  id: string; amount_bdt: number; status: string; created_at: string; decision_id: string | null; score: number | null;
+  id: string; amount_bdt: number; status: string; created_at: string; decision_id: string | null; score: number | null; existing_monthly_bdt?: number | null;
 };
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type AssistantReply = { answer: string; off_topic: boolean; sources: { title: string; url: string }[] };
@@ -115,11 +116,20 @@ export interface BankAccount {
 export class TrustLedgerApi {
   constructor(public client: ApiClient) {}
 
-  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; android_app_mb: number | null; bank_available: boolean; till_available: boolean; external_ai?: boolean; hosted_abroad?: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
+  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; android_app_mb: number | null; bank_available: boolean; till_available: boolean; external_ai?: boolean; hosted_abroad?: boolean; privacy_contact?: string | null; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
     return this.client.get("/portal/config");
   }
-  async borrowerAccount(mode: "login" | "register", values: Credentials | (Credentials & Profile)) {
-    const session = await this.client.post(`/portal/borrower/${mode}`, values);
+  startSignIn(mode: "login" | "register", values: Credentials | (Credentials & Profile), lang: string): Promise<SignInStep> {
+    return this.client.post(`/portal/borrower/${mode === "login" ? "sign-in" : "sign-up"}`, { ...values, lang });
+  }
+  checkCode(ticket: string, code: string): Promise<SignInStep> {
+    return this.client.post("/portal/borrower/code", { ticket, code });
+  }
+  resendCode(ticket: string) {
+    return this.client.post("/portal/borrower/code/resend", { ticket });
+  }
+  async finishSignIn(ticket: string, web: Json) {
+    const session = await this.client.post("/portal/borrower/biometric", { ticket, web });
     this.client.token = session.token;
     return session.user_id as string;
   }
@@ -134,11 +144,11 @@ export class TrustLedgerApi {
   saveProfile(profile: Profile): Promise<Profile> {
     return this.client.put("/portal/borrower/profile", profile);
   }
-  createDraft(amount: number): Promise<{ id: string; amount_bdt: number }> {
-    return this.client.post("/portal/borrower/applications", { amount_bdt: amount });
+  createDraft(amount: number, existing: number): Promise<{ id: string; amount_bdt: number }> {
+    return this.client.post("/portal/borrower/applications", { amount_bdt: amount, existing_monthly_bdt: existing });
   }
-  updateDraft(id: string, amount: number) {
-    return this.client.put(`/portal/borrower/applications/${id}`, { amount_bdt: amount });
+  updateDraft(id: string, amount: number, existing: number) {
+    return this.client.put(`/portal/borrower/applications/${id}`, { amount_bdt: amount, existing_monthly_bdt: existing });
   }
   deleteDraft(id: string) {
     return this.client.delete(`/portal/borrower/applications/${id}`);

@@ -172,6 +172,61 @@ const Map<String, Map<String, String>> _strings = {
   },
   'ev_asked': {'bn': 'আবেদনকারী দেখতে বলেছেন', 'en': 'Borrower asked for a check'},
   'yes': {'bn': 'হ্যাঁ', 'en': 'Yes'},
+  'email': {'bn': 'ইমেইল', 'en': 'Email'},
+  'email_hint': {'bn': 'সাইন ইনের কোড এই ঠিকানায় যাবে।', 'en': 'Your sign-in codes go to this address.'},
+  'email_add': {
+    'bn': 'এই অ্যাকাউন্টে ইমেইল নেই। কোড পেতে একটি ইমেইল যোগ করুন।',
+    'en': 'This account has no email yet. Add one to get your code.',
+  },
+  'email_taken': {'bn': 'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে।', 'en': 'This email already has an account.'},
+  'code_title': {'bn': 'ইমেইলের কোড দিন', 'en': 'Enter the code from your email'},
+  'code_sent': {
+    'bn': '{email} ঠিকানায় ৬ সংখ্যার কোড পাঠিয়েছি। না পেলে স্প্যাম ফোল্ডার দেখুন।',
+    'en': 'We sent a 6-digit code to {email}. If you can’t find it, check your spam folder.',
+  },
+  'code': {'bn': 'কোড', 'en': 'Code'},
+  'code_resend': {'bn': 'নতুন কোড পাঠান', 'en': 'Send a new code'},
+  'code_resent': {'bn': 'নতুন কোড পাঠানো হয়েছে।', 'en': 'A new code is on its way.'},
+  'code_wrong': {'bn': 'কোডটি মেলেনি। আবার দেখে লিখুন।', 'en': 'That code is not right. Check it and try again.'},
+  'step_expired': {'bn': 'সময় শেষ হয়ে গেছে। আবার শুরু করুন।', 'en': 'This sign-in has expired. Start again.'},
+  'try_later': {
+    'bn': 'অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করুন।',
+    'en': 'Too many tries. Wait a little and try again.',
+  },
+  'mail_failed': {
+    'bn': 'কোড পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।',
+    'en': 'We couldn’t send the code. Try again in a moment.',
+  },
+  'bio_title': {'bn': 'আঙুলের ছাপ বা মুখ যাচাই', 'en': 'Check your fingerprint or face'},
+  'bio_note': {
+    'bn': 'যাচাই হয় আপনার ডিভাইসেই। আপনার আঙুলের ছাপ বা মুখের ছবি আমাদের কাছে আসে না।',
+    'en': 'Your device does the check. Your fingerprint or face is never sent to us.',
+  },
+  'bio_button': {'bn': 'আঙুলের ছাপ বা মুখ দিয়ে এগিয়ে যান', 'en': 'Continue with fingerprint or face'},
+  'bio_failed': {'bn': 'যাচাই হয়নি। আবার চেষ্টা করুন।', 'en': 'The check didn’t go through. Try again.'},
+  'bio_missing': {
+    'bn': 'এই ডিভাইসে আঙুলের ছাপ বা মুখ যাচাই চালু নেই। ডিভাইসের সেটিংসে চালু করুন, অথবা অন্য ডিভাইস ব্যবহার করুন।',
+    'en':
+        'Fingerprint or face check is not set up on this device. Turn it on in the device settings, or use another device.',
+  },
+  'start_again': {'bn': 'আবার শুরু করুন', 'en': 'Start again'},
+  'amount_limit': {'bn': 'সর্বোচ্চ ৳ ৫০,০০০', 'en': 'Up to ৳ 50,000'},
+  'existing_loans': {'bn': 'অন্য ঋণের মাসিক কিস্তি (৳)', 'en': 'Monthly payments on other loans (BDT)'},
+  'existing_hint': {'bn': 'অন্য ঋণ না থাকলে ০ লিখুন।', 'en': 'Enter 0 if you have no other loans.'},
+  'notice_sign_in_t': {'bn': 'সাইন ইন', 'en': 'Signing in'},
+  'notice_sign_in': {
+    'bn':
+        'আপনার ইমেইল শুধু সাইন ইনের কোড পাঠাতে ব্যবহার হয়। আঙুলের ছাপ বা মুখ আপনার ডিভাইসেই থাকে, আমরা শুধু একটি ডিজিটাল চাবি রাখি।',
+    'en':
+        'We use your email only to send sign-in codes. Your fingerprint or face stays on your device, and we keep only a digital key.',
+  },
+  'notice_contact_t': {'bn': 'যোগাযোগ', 'en': 'Contact'},
+  'notice_contact': {
+    'bn': 'আপনার তথ্য নিয়ে প্রশ্ন থাকলে লিখুন: {contact}',
+    'en': 'Questions about your data: {contact}',
+  },
+  'ev_debt': {'bn': 'অন্য ঋণের মাসিক কিস্তি (আবেদনকারীর কথা)', 'en': 'Payments on other loans (borrower’s own word)'},
+  'ev_debt_share': {'bn': 'সব কিস্তি আয়ের কত অংশ', 'en': 'All repayments as a share of income'},
   'bill_done': {'bn': 'বিল পড়া হয়েছে', 'en': 'Bill read'},
   'web_sms_note': {
     'bn': 'লেনদেনের এসএমএস পেস্ট করুন। আমরা একবার পড়ে শুধু হিসাব রাখি; কাঁচা এসএমএস সংরক্ষণ হয় না।',

@@ -1,5 +1,6 @@
 """Portal integration tests using SQLite and the local scoring pipeline, without an LLM mock."""
 
+import base64
 import json
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
@@ -7,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from app.api.routers import sign_in
 from app.config import get_settings
 from app.core.model import get_model_version
 from app.db.models import Application, AuditLog, DecisionRecord, PortalAccount, User
@@ -15,9 +17,12 @@ from app.llm.client import reset_llm_client
 from app.main import create_app
 from app.portal_auth import password_hash
 from app.security import issue_token
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 PASSWORD = "integration-only-passphrase"
+SENT: list[tuple[str, str]] = []
 
 
 @pytest.fixture
@@ -27,6 +32,8 @@ def portal_client(
     monkeypatch.setenv("DEMO_MODE", "false")
     monkeypatch.setenv("LLM_MODE", "local")
     monkeypatch.setenv("API_KEYS", "")
+    SENT.clear()
+    monkeypatch.setattr(sign_in, "send_mail", lambda to, _subject, body: SENT.append((to, body)))
     get_settings.cache_clear()
     reset_llm_client()
     engine = create_app_engine(f"sqlite:///{tmp_path / 'portal.db'}")
@@ -57,18 +64,53 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def register(client: TestClient, username: str) -> dict[str, Any]:
-    result = client.post(
-        "/portal/borrower/register",
-        json={
-            "username": username,
-            "password": PASSWORD,
-            "gender": "F",
-            "region": "urban",
-            "division": "Dhaka",
-        },
+class Phone:
+    """The app on one phone: a key that only signs after a fingerprint or face match."""
+
+    def __init__(self) -> None:
+        self.key = ec.generate_private_key(ec.SECP256R1())
+
+    def proof(self, challenge: str) -> dict[str, str]:
+        der = self.key.public_key().public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+        )
+        signature = self.key.sign(challenge.encode(), ec.ECDSA(hashes.SHA256()))
+        return {
+            "public_key": base64.b64encode(der).decode(),
+            "signature": base64.b64encode(signature).decode(),
+        }
+
+
+def sign_up_values(username: str) -> dict[str, str]:
+    return {
+        "username": username,
+        "password": PASSWORD,
+        "email": f"{username}@example.com",
+        "gender": "F",
+        "region": "urban",
+        "division": "Dhaka",
+        "lang": "en",
+    }
+
+
+def code_for(email: str) -> str:
+    return next(body for to, body in reversed(SENT) if to == email).split("code is ")[1][:6]
+
+
+def finish(client: TestClient, step: dict[str, Any], email: str, phone: Phone) -> Any:
+    ticket = {"ticket": step["ticket"]}
+    checked = client.post("/portal/borrower/code", json={**ticket, "code": code_for(email)}).json()
+    return client.post(
+        "/portal/borrower/biometric", json={**ticket, "app": phone.proof(checked["challenge"])}
     )
-    assert result.status_code == 201
+
+
+def register(client: TestClient, username: str, phone: Phone | None = None) -> dict[str, Any]:
+    values = sign_up_values(username)
+    step = client.post("/portal/borrower/sign-up", json=values)
+    assert step.status_code == 200, step.text
+    result = finish(client, step.json(), values["email"], phone or Phone())
+    assert result.status_code == 200, result.text
     return result.json()
 
 

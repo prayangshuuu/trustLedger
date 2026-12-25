@@ -38,6 +38,7 @@ dependencies = [
     "temporalio>=1.36.1",
     "tesserocr>=2.13.0",
     "uvicorn>=0.30.0",
+    "webauthn>=3.0,<3.1",
     "xgboost>=3.4.1",
 ]
 

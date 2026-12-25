@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
@@ -125,6 +125,8 @@ class Application(Base):
     )
     amount_bdt: Mapped[float] = mapped_column(Float, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    # What the borrower says they already repay each month. None when never asked.
+    existing_monthly_bdt: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utc_now)
 
     user: Mapped["User"] = relationship(back_populates="applications")
@@ -263,7 +265,45 @@ class PortalAccount(Base):
     user_id: Mapped[str | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), unique=True
     )
+    email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utc_now)
+
+
+class DeviceKey(Base):
+    """Public half of a key that a borrower's fingerprint or face unlocks on their own device."""
+
+    __tablename__ = "device_keys"
+
+    credential_id: Mapped[str] = mapped_column(String(1400), primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        ForeignKey("portal_accounts.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)  # web | app
+    public_key: Mapped[str] = mapped_column(Text, nullable=False)
+    sign_count: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    last_used_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class SignInStep(Base):
+    """A sign-in or sign-up in progress. Holds digests of the ticket and code, never the values."""
+
+    __tablename__ = "sign_in_steps"
+
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    account_id: Mapped[str | None] = mapped_column(
+        ForeignKey("portal_accounts.id", ondelete="CASCADE"), index=True
+    )
+    email: Mapped[str] = mapped_column(String(254), index=True, nullable=False)
+    lang: Mapped[str] = mapped_column(String(2), nullable=False)
+    pending: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # the account to create
+    code_hash: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    sends: Mapped[int] = mapped_column(Integer, nullable=False)
+    tries: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    challenge: Mapped[str | None] = mapped_column(String(64))
+    sent_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    expires_at: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
 
 
 class PortalSession(Base):

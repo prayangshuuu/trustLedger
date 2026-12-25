@@ -18,6 +18,9 @@ String bandOf(int score) => score >= 750
     ? 'Fair'
     : 'Building';
 
+/// Largest e-loan a bank may offer in Bangladesh; the server refuses more.
+const maxLoan = 50000;
+
 /// Home of a signed-in borrower: latest score, applications and profile.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.state});
@@ -30,6 +33,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final _amount = TextEditingController(text: '15000');
+  final _existing = TextEditingController(text: '0');
   List<Map<String, dynamic>>? _rows;
   Map<String, String>? _profile;
   Object? _failed;
@@ -46,6 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _amount.dispose();
+    _existing.dispose();
     super.dispose();
   }
 
@@ -81,7 +86,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _start() => _run(() async {
-    final draft = await s.api.createDraft(int.parse(_amount.text));
+    final draft = await s.api.createDraft(int.parse(_amount.text), int.parse(_existing.text));
     s.startApplication(draft['id'] as String, (draft['amount_bdt'] as num).toDouble());
     if (mounted) await _open(Routes.consent);
   });
@@ -111,7 +116,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         content: TextField(
           controller: field,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(labelText: s.t('amount')),
+          decoration: InputDecoration(labelText: s.t('amount'), helperText: s.t('amount_limit')),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.t('cancel'))),
@@ -119,7 +124,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
     );
-    if (amount == null) return;
+    if (amount == null || amount < 1 || amount > maxLoan) return;
     await _run(() async {
       await s.api.updateDraft(row['id'] as String, amount);
       await _load();
@@ -184,6 +189,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final rows = _rows;
       final latest = rows?.where((r) => r['score'] != null && r['decision_id'] != null).firstOrNull;
       final amount = int.tryParse(_amount.text) ?? 0;
+      final existing = int.tryParse(_existing.text) ?? -1;
       return TLScaffold(
         state: s,
         title: s.t('my_dashboard'),
@@ -228,25 +234,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
               SectionHeader(s.t('new_application')),
               const SizedBox(height: TSpace.xs),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('new_amount'),
-                      controller: _amount,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: s.t('amount')),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                  ),
-                  const SizedBox(width: TSpace.sm),
-                  FilledButton(
-                    key: const Key('new_application'),
-                    style: FilledButton.styleFrom(minimumSize: const Size(120, 56)),
-                    onPressed: _busy || amount < 1 || amount > 500000 ? null : _start,
-                    child: Text(s.t('continue')),
-                  ),
-                ],
+              const SizedBox(height: TSpace.sm),
+              TextField(
+                key: const Key('new_amount'),
+                controller: _amount,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: s.t('amount'), helperText: s.t('amount_limit')),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: TSpace.md),
+              TextField(
+                key: const Key('existing_loans'),
+                controller: _existing,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: s.t('existing_loans'), helperText: s.t('existing_hint')),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: TSpace.md),
+              FilledButton(
+                key: const Key('new_application'),
+                onPressed: _busy || amount < 1 || amount > maxLoan || existing < 0 || existing > 1000000
+                    ? null
+                    : _start,
+                child: Text(s.t('continue')),
               ),
               if (rows != null) ...[
                 SectionHeader(s.t('applications')),

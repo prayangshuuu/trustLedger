@@ -14,11 +14,20 @@ class TrustLedgerApi {
     return session['user_id'] as String;
   }
 
-  Future<String> login(String username, String password) =>
-      _open('/portal/borrower/login', {'username': username, 'password': password});
+  /// The first of three steps. The reply says which comes next: email, code or biometric.
+  Future<Map<String, dynamic>> startSignIn(Map<String, String> values, {required bool register}) async =>
+      await client.post('/portal/borrower/${register ? 'sign-up' : 'sign-in'}', values) as Map<String, dynamic>;
 
-  Future<String> register(String username, String password, Map<String, String> profile) =>
-      _open('/portal/borrower/register', {'username': username, 'password': password, ...profile});
+  Future<Map<String, dynamic>> checkCode(String ticket, String code) async =>
+      await client.post('/portal/borrower/code', {'ticket': ticket, 'code': code}) as Map<String, dynamic>;
+
+  Future<void> resendCode(String ticket) => client.post('/portal/borrower/code/resend', {'ticket': ticket});
+
+  Future<String> finishSignIn(String ticket, String publicKey, String signature) =>
+      _open('/portal/borrower/biometric', {
+        'ticket': ticket,
+        'app': {'public_key': publicKey, 'signature': signature},
+      });
 
   Future<String> demoLogin(String persona) => _open('/portal/borrower/demo-login', {'persona': persona});
 
@@ -29,8 +38,9 @@ class TrustLedgerApi {
   Future<List<Map<String, dynamic>>> applications() async =>
       (await client.get('/portal/borrower/applications') as List).cast<Map<String, dynamic>>();
 
-  Future<Map<String, dynamic>> createDraft(int amount) async =>
-      await client.post('/portal/borrower/applications', {'amount_bdt': amount}) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> createDraft(int amount, int existing) async =>
+      await client.post('/portal/borrower/applications', {'amount_bdt': amount, 'existing_monthly_bdt': existing})
+          as Map<String, dynamic>;
 
   Future<void> updateDraft(String id, int amount) =>
       client.put('/portal/borrower/applications/$id', {'amount_bdt': amount});

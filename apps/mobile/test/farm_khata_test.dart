@@ -111,6 +111,7 @@ void main() {
       ..externalAi = true
       ..toggleLanguage();
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining('server outside Bangladesh'), 100);
     expect(find.textContaining('server outside Bangladesh'), findsOneWidget);
     await tester.scrollUntilVisible(find.textContaining('DeepSeek'), 100);
     expect(find.textContaining('DeepSeek'), findsOneWidget);

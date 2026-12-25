@@ -69,15 +69,16 @@ export default function Dashboard() {
 
   const saveDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const amount = Number(new FormData(event.currentTarget).get("amount"));
+    const form = new FormData(event.currentTarget);
+    const [amount, existing] = [Number(form.get("amount")), Number(form.get("existing"))];
     setBusy(true);
     try {
       if (editing) {
-        await s.api.updateDraft(editing.id, amount);
+        await s.api.updateDraft(editing.id, amount, existing);
         setEditing(null);
         setReload(reload + 1);
       } else {
-        start(await s.api.createDraft(amount));
+        start(await s.api.createDraft(amount, existing));
       }
     } catch (e) {
       showError(e);
@@ -115,7 +116,12 @@ export default function Dashboard() {
         <h2 className="section-header">{s.t(editing ? "edit_draft" : "new_application")}</h2>
         <form className="new-application-form" onSubmit={saveDraft} key={editing?.id ?? "new"}>
           <label className="field">{s.t("amount")}
-            <input className="input" name="amount" type="number" min="1" max="500000" step="1" defaultValue={editing?.amount_bdt ?? s.amount} required />
+            <input className="input" name="amount" type="number" min="1" max="50000" step="1" defaultValue={editing?.amount_bdt ?? s.amount} required />
+            <span className="muted">{s.t("amount_limit")}</span>
+          </label>
+          <label className="field">{s.t("existing_loans")}
+            <input className="input" name="existing" data-testid="existing_loans" type="number" min="0" max="1000000" step="1" defaultValue={editing?.existing_monthly_bdt ?? 0} required />
+            <span className="muted">{s.t("existing_hint")}</span>
           </label>
           <button className="btn btn-filled" disabled={busy}>
             {s.t(editing ? "save" : "continue")} <Icon name="arrow_forward" size={17} />

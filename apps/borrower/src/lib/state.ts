@@ -2,7 +2,7 @@
 //
 // The borrower session is retained for this browser tab. Uploaded records stay in memory.
 import { useEffect, useReducer } from "react";
-import { ApiClient, ApiException, Credentials, Json, Profile, TrustLedgerApi } from "./api";
+import { ApiClient, ApiException, Json, TrustLedgerApi } from "./api";
 import { Lang, tr } from "./l10n";
 
 const apiBaseEnv = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -64,6 +64,7 @@ export class AppState {
   tillAvailable = false;
   externalAi = false;
   hostedAbroad = false;
+  privacyContact: string | null = null;
   bhorshaAvailable = false;
   ocrAvailable = false;
   androidAppMb: number | null = null; // size of the APK this server offers
@@ -152,8 +153,8 @@ export class AppState {
     await this.refreshProfile();
   }
 
-  async enterAccount(mode: "login" | "register", values: Credentials | (Credentials & Profile)) {
-    await this.openSession(await this.api.borrowerAccount(mode, values));
+  async finishSignIn(ticket: string, credential: Json) {
+    await this.openSession(await this.api.finishSignIn(ticket, credential));
   }
 
   async enterDemo(persona: string) {
@@ -209,6 +210,7 @@ export class AppState {
     this.bankAvailable = config?.bank_available ?? false;
     this.externalAi = config?.external_ai ?? false;
     this.hostedAbroad = config?.hosted_abroad ?? false;
+    this.privacyContact = config?.privacy_contact ?? null;
     this.aiAvailable = config?.ai_available ?? false;
     this.bhorshaAvailable = config?.bhorsha_available ?? false;
     this.ocrAvailable = config?.ocr_available ?? false;
