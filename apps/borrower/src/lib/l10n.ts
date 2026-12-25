@@ -109,7 +109,7 @@ const strings: Record<string, { bn: string; en: string }> = {
   'app_title': {bn: 'ফোনে ট্রাস্টলেজার', en: 'TrustLedger on your phone'},
   'app_intro': {bn: 'বিলের ছবি তুলুন, জমি যাচাই করুন, স্কোর ও কিস্তি দেখুন। ওয়েবের একই অ্যাকাউন্ট অ্যাপেও কাজ করে।', en: 'Photograph a bill, check your field, and see your score and repayments. The same account works in the app and on the web.'},
   'app_steps_title': {bn: 'যেভাবে ইনস্টল করবেন', en: 'How to install'},
-  'app_step_1': {bn: 'অ্যান্ড্রয়েড ফোনে ফাইলটি নামান।', en: 'Download the file on your Android phone.'},
+  'app_step_1': {bn: 'অ্যান্ড্রয়েড ফোনে ক্রোম দিয়ে এই পাতা খুলে ফাইলটি নামান। ফেসবুক বা মেসেঞ্জারের ভেতর থেকে নামবে না।', en: 'Open this page in Chrome on your Android phone and download the file. It will not download inside Facebook or Messenger.'},
   'app_step_2': {bn: 'ফাইলটি খুলুন। ফোন জিজ্ঞেস করলে এই উৎস থেকে ইনস্টলের অনুমতি দিন।', en: 'Open it. If your phone asks, allow installs from this source.'},
   'app_step_3': {bn: 'ইনস্টল চাপুন, তারপর প্রবেশ করুন।', en: 'Tap Install, then sign in.'},
   'app_iphone': {bn: 'আইফোনে এই ওয়েবসাইটটিই ব্যবহার করুন। শেয়ার থেকে “Add to Home Screen” চাপলে অ্যাপের মতো খুলবে।', en: 'On iPhone, use this website. Tap Share, then Add to Home Screen, and it opens like an app.'},

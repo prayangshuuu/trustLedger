@@ -37,7 +37,8 @@ def mount_downloads(application: FastAPI) -> None:
             path,
             media_type="application/vnd.android.package-archive",
             filename="TrustLedger.apk",
-            headers={"Cache-Control": "no-cache"},
+            # A proxy that compresses this drops the size, and Android then saves a broken file
+            headers={"Cache-Control": "no-cache, no-transform", "Content-Encoding": "identity"},
         )
 
 

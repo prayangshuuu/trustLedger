@@ -44,6 +44,15 @@ android {
         }
     }
 
+    // Compressed inside the APK, which halves the download for people on mobile data
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            // One plugin ships this without Flutter itself, which would crash on such a device
+            excludes += "lib/x86_64/**"
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")

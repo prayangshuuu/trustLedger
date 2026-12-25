@@ -13,8 +13,12 @@ function DownloadApp() {
   );
 }
 
+/** An Android file is no use on an iPhone, so the website itself comes first there. */
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 export default function Welcome() {
   const s = useAppState();
+  const offerApk = s.androidAppMb != null && !isApple;
   return (
     <main className="welcome">
       <div className="welcome-grid site-width">
@@ -24,9 +28,9 @@ export default function Welcome() {
           </h1>
           <p className="welcome-tagline">{s.t("welcome_intro")}</p>
           <div className="welcome-actions">
-            {s.androidAppMb != null && <DownloadApp />}
-            <Link className={`btn ${s.androidAppMb != null ? "btn-outlined" : "btn-filled"} btn-hero`} data-testid="use_own_data" to={s.hasSession ? "/dashboard" : s.demoEnabled ? "/login" : "/register"}>
-              {s.t(s.hasSession ? "my_dashboard" : s.androidAppMb != null ? "use_on_web" : "get_score")}
+            {offerApk && <DownloadApp />}
+            <Link className={`btn ${offerApk ? "btn-outlined" : "btn-filled"} btn-hero`} data-testid="use_own_data" to={s.hasSession ? "/dashboard" : s.demoEnabled ? "/login" : "/register"}>
+              {s.t(s.hasSession ? "my_dashboard" : offerApk ? "use_on_web" : "get_score")}
             </Link>
             {!s.hasSession && <Link className="text-btn" data-testid="home_sign_in" to="/login">{s.t("sign_in")}</Link>}
           </div>
@@ -59,7 +63,7 @@ export default function Welcome() {
           <div>
             <h2 id="app-title">{s.t("app_title")}</h2>
             <p className="muted">{s.t("app_intro")}</p>
-            <DownloadApp />
+            {offerApk && <DownloadApp />}
           </div>
           <div>
             <h3>{s.t("app_steps_title")}</h3>

@@ -345,6 +345,10 @@ def test_android_app_download(
     reply = portal_client.get("/download/trustledger.apk")
     assert reply.headers["content-type"] == "application/vnd.android.package-archive"
     assert "TrustLedger.apk" in reply.headers["content-disposition"]
+    # nothing on the way may compress it: Android needs the exact size and bytes
+    assert "no-transform" in reply.headers["cache-control"]
+    assert reply.headers["content-encoding"] == "identity"
+    assert reply.headers["content-length"] == "2000000"
 
 
 def test_account_route_scores_messages_like_the_demo_route(
