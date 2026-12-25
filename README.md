@@ -2,6 +2,8 @@
 
 **Fair, private, and explainable alternative credit scoring for Bangladesh's unbanked.**
 
+**Live: [trustledger.dipanwitamaitra.com](https://trustledger.dipanwitamaitra.com/)** ([borrower app](https://trustledger.dipanwitamaitra.com/app/), [Android download](https://trustledger.dipanwitamaitra.com/download/trustledger.apk))
+
 TrustLedger transforms everyday digital phone habits (mobile wallet transactions, utility bill payments, and recharge regularity) into a transparent **300–900 credit score**. Every decision is explained with actionable reasons in **Bangla**, and every approval is audited to eliminate **gender and regional bias**.
 
 [![CI](https://github.com/prayangshuuu/trustLedger/actions/workflows/ci.yml/badge.svg)](https://github.com/prayangshuuu/trustLedger/actions/workflows/ci.yml)

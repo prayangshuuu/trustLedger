@@ -8,7 +8,7 @@ import '../platform/web_bridge.dart';
 const _apiBaseDefine = String.fromEnvironment('API_BASE_URL', defaultValue: '');
 const apiKey = String.fromEnvironment('API_KEY', defaultValue: 'dev-key');
 
-const liveUrl = 'https://trustledger.139-99-97-191.sslip.io';
+const liveUrl = 'https://trustledger.dipanwitamaitra.com';
 
 /// API origin: the live site, unless API_BASE_URL names another server. In a browser the page's own
 /// origin is used, because the API serves the web app.
