@@ -133,7 +133,7 @@ export default function Dashboard() {
             <li className="tile draft-row" key={row.id}>
               <div className="tile-text">
                 <strong className="entry-amount">{money(row.amount_bdt, s.lang)}</strong>
-                <p className="tile-subtitle">{shortDate(row.created_at, s.lang)} <span className={`status status-${row.status}`}>{s.t(row.status === "approved" && s.personaKey === "real_user" ? "assessment_eligible" : `status_${row.status}`)}</span></p>
+                <p className="tile-subtitle">{shortDate(row.created_at, s.lang)} <span className={`status status-${row.status}`}>{s.t(row.status === "approved" && !s.isDemoBorrower ? "assessment_eligible" : `status_${row.status}`)}</span></p>
               </div>
               {row.status === "draft" && <div className="row-actions">
                 <button className="btn btn-outlined" disabled={busy} onClick={() => start(row)}>{s.t("resume")}</button>

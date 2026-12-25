@@ -30,7 +30,7 @@ export default function Reasons() {
   const bad = reasons.filter((r) => r.kind === "bad");
   const tips = (result.grounded_tips ?? []) as Json[];
   const status = result.status as string;
-  const demo = s.demoEnabled && s.personaKey !== "real_user";
+  const demo = s.isDemoBorrower;
   const dq = result.data_quality ?? d.data_quality ?? s.lastDataQuality;
 
   const names = (rows: Json[]) => rows.map((r) => reasonText(r as Parameters<typeof reasonText>[0], "en").toLowerCase()).join(", ");

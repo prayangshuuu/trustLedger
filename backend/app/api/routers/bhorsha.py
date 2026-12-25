@@ -92,6 +92,7 @@ def submit_answer_endpoint(
             answer_text=payload.answer,
             elapsed_seconds=payload.elapsed_seconds,
             db=db,
+            lang=payload.lang,
         )
     except AIUnavailableError as e:
         raise HTTPException(

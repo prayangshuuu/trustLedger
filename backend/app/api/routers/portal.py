@@ -38,6 +38,7 @@ from app.portal_auth import (
     visible_application,
 )
 from app.security import issue_token
+from app.web import android_apk
 
 router = APIRouter(prefix="/portal", tags=["Web portals"])
 
@@ -122,13 +123,14 @@ def _commit_account(db: DbSession) -> None:
 
 
 @router.get("/config")
-def portal_config() -> dict[str, bool]:
+def portal_config() -> dict[str, bool | float | None]:
     demo = get_settings().DEMO_MODE
     live_ai = ai_available()
     return {
         "demo_mode": demo,
         "demo_logins": get_settings().DEMO_LOGINS and not demo,
         "demo_staff": demo_staff_enabled(),
+        "android_app_mb": round(apk.stat().st_size / 1e6, 1) if (apk := android_apk()) else None,
         "bank_available": bool(get_settings().OBP_BASE_URL.strip()),
         "till_available": bool(get_settings().MPESA_BASE_URL.strip()),
         "ai_available": live_ai,

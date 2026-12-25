@@ -43,6 +43,18 @@ class ReasonsScreen extends StatelessWidget {
             padding: const EdgeInsets.all(TSpace.lg),
             children: [
               if (summary.isNotEmpty) Text(summary, style: const TextStyle(fontSize: TType.body, height: 1.5)),
+              if (state.aiAvailable)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: TSpace.md),
+                    child: OutlinedButton(
+                      key: const Key('ask_ai'),
+                      onPressed: () => context.push(Routes.assistant),
+                      child: Text(state.t('assistant_ask_score')),
+                    ),
+                  ),
+                ),
               if (good.isNotEmpty) SectionHeader(state.t('helped')),
               if (good.isNotEmpty)
                 Sheet(
@@ -136,9 +148,12 @@ class ReasonsScreen extends StatelessWidget {
               ? FilledButton(
                   key: const Key('see_offer'),
                   onPressed: () => context.push(Routes.loan),
-                  child: Text(state.t('see_offer')),
+                  child: Text(state.t(state.isSampleBorrower ? 'see_offer' : 'view_assessment')),
                 )
-              : OutlinedButton(onPressed: () => context.go(Routes.home), child: Text(state.t('home'))),
+              : OutlinedButton(
+                  onPressed: () => context.go(state.hasAccount ? Routes.dashboard : Routes.home),
+                  child: Text(state.t('home')),
+                ),
         );
       },
     );

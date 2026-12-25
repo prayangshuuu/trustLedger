@@ -11,6 +11,8 @@ class PickedFile {
   final Uint8List bytes;
 }
 
+Future<void> loadSession() async {}
+
 String? sessionGet(String key) {
   try {
     return web.window.sessionStorage.getItem(key);

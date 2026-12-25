@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:typed_data';
 
-/// A file chosen or dropped in the browser.
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+/// A file chosen on the phone or dropped in the browser.
 class PickedFile {
   PickedFile(this.name, this.bytes);
 
@@ -8,13 +12,38 @@ class PickedFile {
   final Uint8List bytes;
 }
 
-/// Session values kept for the browser tab only (never sensitive data).
-String? sessionGet(String key) => null;
+// The phone's encrypted storage (Keychain, Android Keystore), read once at start
+const _storage = FlutterSecureStorage();
+final _values = <String, String>{};
 
-void sessionSet(String key, String? value) {}
+Future<void> loadSession() async {
+  try {
+    _values.addAll(await _storage.readAll());
+  } catch (_) {
+    // no secure storage here: the borrower signs in again next time
+  }
+}
 
-/// Opens the browser file picker (camera capture on phones when [camera] is true).
-Future<PickedFile?> pickFile({required String accept, bool camera = false}) async => null;
+String? sessionGet(String key) => _values[key];
 
-/// Starts listening for files dropped anywhere on the page; returns a function that stops it.
+void sessionSet(String key, String? value) {
+  value == null ? _values.remove(key) : _values[key] = value;
+  unawaited((value == null ? _storage.delete(key: key) : _storage.write(key: key, value: value)).catchError((_) {}));
+}
+
+/// Opens the phone's file browser. [accept] and [camera] only matter in a browser.
+Future<PickedFile?> pickFile({required String accept, bool camera = false}) async {
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        extensions: ['txt', 'csv', 'xml'],
+        mimeTypes: ['text/plain', 'text/csv', 'text/comma-separated-values', 'text/xml', 'application/xml'],
+        uniformTypeIdentifiers: ['public.plain-text', 'public.comma-separated-values-text', 'public.xml'],
+      ),
+    ],
+  );
+  return file == null ? null : PickedFile(file.name, await file.readAsBytes());
+}
+
+/// Starts listening for files dropped anywhere on the page; only browsers have this.
 void Function() listenForDrops(void Function(PickedFile file) onFile) => () {};

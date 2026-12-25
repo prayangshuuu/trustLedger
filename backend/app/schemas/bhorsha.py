@@ -1,5 +1,7 @@
 """Schemas for Bhorsha psychometric chat assessment."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -30,6 +32,7 @@ class BhorshaAnswerRequest(BaseModel):
     elapsed_seconds: float = Field(
         default=10.0, ge=0.0, description="Response latency in seconds for anti-gaming detection"
     )
+    lang: Literal["bn", "en"] = Field(default="bn", description="Language of the short replies")
 
 
 class BhorshaAnswerResponse(BaseModel):

@@ -132,7 +132,7 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
           state: s,
           title: s.t('repay_title'),
           body: ListView(padding: const EdgeInsets.all(TSpace.lg), children: [limitCard, ...ladderList]),
-          bottom: payBtn ?? actionBtn,
+          bottom: s.isSampleBorrower ? payBtn ?? actionBtn : null,
         );
       },
     );

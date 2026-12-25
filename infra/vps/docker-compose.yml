@@ -41,6 +41,7 @@ services:
       CORS_ORIGINS: ${PUBLIC_URL:?set it in .env}
     volumes:
       - documents:/srv/.storage
+      - ./downloads:/srv/downloads:ro # trustledger.apk, offered on the home page
     mem_limit: 2g
     cpus: 2
     healthcheck:

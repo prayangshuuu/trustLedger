@@ -44,7 +44,11 @@ class ScoreRevealScreen extends StatelessWidget {
                 children: [
                   _Fact(
                     label: state.t('decision'),
-                    value: state.t('status_${state.result!['status']}'),
+                    value: state.t(
+                      state.result!['status'] == 'approved' && !state.isSampleBorrower
+                          ? 'assessment_eligible'
+                          : 'status_${state.result!['status']}',
+                    ),
                     color: state.result!['status'] == 'approved' ? TColor.good : TColor.warn,
                   ),
                   _Fact(label: state.t('requested_amount'), value: money(state.amount, state.lang)),

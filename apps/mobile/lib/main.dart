@@ -14,8 +14,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics(); // screen readers + keyboard on the web
   final state = AppState();
-  await state.restore();
-  runApp(TrustLedgerApp(state: state));
+  await state.restoreSession();
+  final refreshed = state.refresh();
+  if (kIsWeb) await refreshed; // a deep link such as /score needs the decision first
+  runApp(TrustLedgerApp(state: state, initialLocation: !kIsWeb && state.hasSession ? Routes.dashboard : null));
 }
 
 class TrustLedgerApp extends StatefulWidget {

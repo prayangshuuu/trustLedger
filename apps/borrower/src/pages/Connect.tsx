@@ -22,7 +22,7 @@ export default function Connect() {
   const [paste, setPaste] = useState("");
 
   const [importing, setImporting] = useState(false);
-  const demo = s.demoEnabled && s.personaKey !== "real_user";
+  const demo = s.isDemoBorrower;
   const hasBillConsent = s.consents.has("ocr") || s.consents.has("bills");
 
   const upload = async (file: Blob, name: string, detect = false) => {
@@ -44,7 +44,9 @@ export default function Connect() {
     // Demo: synthetic SMS bundled with the app. The phone app reads SMS on the device.
     try {
       const data = await (await fetch(`${base}demo/moon_sms.json`)).json();
-      s.sms = data.sms as string[];
+      const lines = data.sms as string[];
+      if (s.demoSession) return await importSms({ rawText: lines.join("\n") }); // read by the server, then reviewed
+      s.sms = lines;
       s.notify();
     } catch (e) {
       showError(e);
@@ -99,7 +101,7 @@ export default function Connect() {
       ? null
       : `${s.t("bill_done")}: ${fields.provider ?? fields.merchant_or_platform ?? fields.shop_name ?? ""} · ${money(fields.amount_bdt ?? fields.page_total_bdt ?? khataTotal(fields), s.lang)}`;
 
-  const toReview = !demo && (s.extractedTransactions.length > 0 || s.extractedBills.length > 0);
+  const toReview = s.personaKey === "real_user" && (s.extractedTransactions.length > 0 || s.extractedBills.length > 0);
 
   const hasFarmConsent = s.consents.has("farm");
   const hasBankConsent = s.consents.has("bank");

@@ -3,6 +3,16 @@ import { num2 } from "../lib/l10n";
 import { useAppState } from "../lib/state";
 import { ScoreMeter, bandColor } from "../ui";
 
+function DownloadApp() {
+  const s = useAppState();
+  const mb = num2(Math.round(s.androidAppMb ?? 0), s.lang);
+  return (
+    <a className="btn btn-filled btn-hero" data-testid="download_app" href="/download/trustledger.apk" download>
+      {s.t("app_download")} ({mb} {s.t("megabytes")})
+    </a>
+  );
+}
+
 export default function Welcome() {
   const s = useAppState();
   return (
@@ -14,10 +24,11 @@ export default function Welcome() {
           </h1>
           <p className="welcome-tagline">{s.t("welcome_intro")}</p>
           <div className="welcome-actions">
-            <Link className="btn btn-filled btn-hero" data-testid="use_own_data" to={s.hasSession ? "/dashboard" : s.demoEnabled ? "/login" : "/register"}>
-              {s.t(s.hasSession ? "my_dashboard" : "get_score")}
+            {s.androidAppMb != null && <DownloadApp />}
+            <Link className={`btn ${s.androidAppMb != null ? "btn-outlined" : "btn-filled"} btn-hero`} data-testid="use_own_data" to={s.hasSession ? "/dashboard" : s.demoEnabled ? "/login" : "/register"}>
+              {s.t(s.hasSession ? "my_dashboard" : s.androidAppMb != null ? "use_on_web" : "get_score")}
             </Link>
-            {!s.hasSession && <Link className="btn btn-outlined btn-hero" data-testid="home_sign_in" to="/login">{s.t("sign_in")}</Link>}
+            {!s.hasSession && <Link className="text-btn" data-testid="home_sign_in" to="/login">{s.t("sign_in")}</Link>}
           </div>
         </section>
 
@@ -43,6 +54,24 @@ export default function Welcome() {
           </ol>
         </div>
       </section>
+      {s.androidAppMb != null && (
+        <section className="get-app site-width" id="app" aria-labelledby="app-title">
+          <div>
+            <h2 id="app-title">{s.t("app_title")}</h2>
+            <p className="muted">{s.t("app_intro")}</p>
+            <DownloadApp />
+          </div>
+          <div>
+            <h3>{s.t("app_steps_title")}</h3>
+            <ol>
+              {["app_step_1", "app_step_2", "app_step_3"].map((key, index) => (
+                <li key={key}><span aria-hidden="true">{num2(index + 1, s.lang)}</span>{s.t(key)}</li>
+              ))}
+            </ol>
+            <p className="muted">{s.t("app_iphone")}</p>
+          </div>
+        </section>
+      )}
       <section className="landing-about site-width" id="about" aria-labelledby="about-title">
         <div>
           <h2 id="about-title">{s.t("about_title")}</h2>

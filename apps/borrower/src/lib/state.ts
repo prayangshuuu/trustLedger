@@ -64,6 +64,7 @@ export class AppState {
   tillAvailable = false;
   bhorshaAvailable = false;
   ocrAvailable = false;
+  androidAppMb: number | null = null; // size of the APK this server offers
 
   private listeners = new Set<() => void>();
 
@@ -196,6 +197,7 @@ export class AppState {
     this.aiAvailable = config?.ai_available ?? false;
     this.bhorshaAvailable = config?.bhorsha_available ?? false;
     this.ocrAvailable = config?.ocr_available ?? false;
+    this.androidAppMb = config?.android_app_mb ?? null;
     if (this.demoEnabled) this.api.client.apiKey = apiKey;
     const saved = sessionGet(kUser);
     if (saved == null) return;

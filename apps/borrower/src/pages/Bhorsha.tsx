@@ -60,7 +60,7 @@ export default function Bhorsha() {
     setInput("");
     setBusy(true);
     try {
-      const r = await s.api.bhorshaAnswer(sessionId, text, elapsed);
+      const r = await s.api.bhorshaAnswer(sessionId, text, elapsed, s.lang);
       const add: Msg[] = [];
       if (r.acknowledgement != null) add.push(bot(r.acknowledgement));
       if (r.completed === true) {

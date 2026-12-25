@@ -21,6 +21,10 @@ from app.parsers.sms import CASH_OUT, SHOP_PAYMENT, Transaction, find_date, norm
 DEFAULT_RANGES_PATH = Path(__file__).resolve().parents[3] / "models" / "feature_ranges.json"
 
 
+# Bills are assumed due on this day of the month when no bill photo says otherwise
+DEFAULT_DUE_DAY = 25
+
+
 class FeatureExtractionResult(BaseModel):
     """Result of feature extraction from transactions."""
 
@@ -115,7 +119,7 @@ def extract_features(
     transactions: list[Transaction],
     requested_amount_bdt: float | None = None,
     ocr_bills: list[dict[str, Any]] | None = None,
-    default_due_day: int = 25,
+    default_due_day: int = DEFAULT_DUE_DAY,
     ranges_path: Path | str | None = None,
     farm: dict[str, Any] | None = None,
 ) -> FeatureExtractionResult:

@@ -7,7 +7,7 @@ from app.api.deps import DbSession, authorize_user_access
 from app.config import get_settings
 from app.core.schedule import build_schedule
 from app.db.models import Application, AuditLog, DecisionRecord, Repayment
-from app.portal_auth import AuthHeader, KeyHeader
+from app.portal_auth import AuthHeader, KeyHeader, is_sample_borrower
 from app.schemas.loans import (
     Installment,
     LimitUpgradeRequest,
@@ -17,6 +17,11 @@ from app.schemas.loans import (
 )
 
 router = APIRouter(prefix="/loans", tags=["Loans"])
+
+
+def _self_service(db: DbSession, app: Application) -> bool:
+    """No money moves for sample borrowers, so they can play the lender's part themselves."""
+    return get_settings().DEMO_MODE or is_sample_borrower(db, app.user_id)
 
 
 def _limit(db: DbSession, app: Application) -> float:
@@ -103,7 +108,7 @@ def add_repayment(
     """Idempotent when idempotency_key is given (Temporal activities may retry)."""
     app = _get_app(db, application_id)
     authorize_user_access(app.user_id, authorization, x_api_key)
-    if not get_settings().DEMO_MODE and authorization:
+    if authorization and not _self_service(db, app):
         raise HTTPException(403, "Repayments must be confirmed by a lender")
     if app.status not in ("approved", "disbursed", "repaid"):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Loan is '{app.status}', not repayable")
@@ -144,7 +149,7 @@ def upgrade_limit(
     """Raise the limit by `factor` (default +20%). Requires >= 3 on-time and no late repayments."""
     app = _get_app(db, application_id)
     authorize_user_access(app.user_id, authorization, x_api_key)
-    if not get_settings().DEMO_MODE and authorization:
+    if authorization and not _self_service(db, app):
         raise HTTPException(403, "Limit changes must be confirmed by a lender")
     loan = _loan(db, app)
     if loan.on_time_repayments < 3 or loan.late_repayments > 0:
@@ -178,7 +183,7 @@ def disburse(
     """Mock disbursement (no money moves). Idempotent: an already disbursed loan is returned."""
     app = _get_app(db, application_id)
     authorize_user_access(app.user_id, authorization, x_api_key)
-    if not get_settings().DEMO_MODE:
+    if not _self_service(db, app):
         raise HTTPException(409, "Disbursement requires a configured lender integration")
     if app.status == "approved":
         app.status = "disbursed"

@@ -37,12 +37,20 @@ void main() {
     Routes.loan,
     Routes.repay,
     Routes.settings,
+    Routes.login,
+    Routes.register,
+    Routes.dashboard,
+    Routes.assistant,
+    Routes.officer,
   ]) {
     testWidgets('English mode has no Bangla text on $route', (tester) async {
       final state = await signedIn(FakeBackend(), withResult: true);
       state.toggleLanguage();
       expect(state.lang, 'en');
-      state.consents = {'sms', 'bills', 'recharge', 'ocr', 'farm', 'bhorsha'};
+      await state.loadConfig();
+      state.sampleSession = true;
+      state.demoLogins = true;
+      state.consents = {'bank', 'sms', 'bills', 'recharge', 'ocr', 'farm', 'bhorsha'};
       state.extractedTransactions = [
         {'amount_bdt': 150000, 'type': 'remittance', 'direction': 'out', 'date': '2027-05-01', 'counterparty': 'Ma'},
       ];

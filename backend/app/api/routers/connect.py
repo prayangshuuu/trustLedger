@@ -19,7 +19,7 @@ from app.connectors.open_bank import (
 )
 from app.db.models import User
 from app.parsers.sms import Transaction
-from app.portal_auth import AuthHeader, KeyHeader, demo_staff_enabled
+from app.portal_auth import AuthHeader, KeyHeader, is_sample_borrower
 from app.privacy.consent import ConsentMissingError, has_consent
 
 router = APIRouter(prefix="/connect", tags=["Open Banking"])
@@ -71,10 +71,8 @@ def _borrower(db: DbSession, user_id: str, auth: str | None, key: str | None) ->
     return user
 
 
-def _demo_only(user: User) -> None:
-    from app.demo_seed import demo_login_fingerprints
-
-    if not demo_staff_enabled() or user.phone_hash not in demo_login_fingerprints():
+def _demo_only(db: DbSession, user: User) -> None:
+    if not is_sample_borrower(db, user.id):
         raise HTTPException(404, "The sample account is for demo borrowers only")
 
 
@@ -125,7 +123,7 @@ def open_bank_sample(
     payload: BankUser, db: DbSession, authorization: AuthHeader = None, x_api_key: KeyHeader = None
 ) -> OpenBankResponse:
     """Made-up transactions, only for the one-click demo borrowers."""
-    _demo_only(_borrower(db, payload.user_id, authorization, x_api_key))
+    _demo_only(db, _borrower(db, payload.user_id, authorization, x_api_key))
     return OpenBankResponse(transactions=sample_transactions())
 
 
@@ -153,5 +151,5 @@ def mpesa_till_sample(
     payload: BankUser, db: DbSession, authorization: AuthHeader = None, x_api_key: KeyHeader = None
 ) -> OpenBankResponse:
     """Made-up sales, only for the one-click demo borrowers."""
-    _demo_only(_borrower(db, payload.user_id, authorization, x_api_key))
+    _demo_only(db, _borrower(db, payload.user_id, authorization, x_api_key))
     return OpenBankResponse(transactions=sample_payments())

@@ -79,7 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SectionHeader(s.t('active_consents')),
           Sheet(
             children: [
-              for (final src in consentSources)
+              for (final src in consentSources(s))
                 SwitchListTile(
                   key: Key('settings_consent_$src'),
                   title: Text(s.t('src_$src')),

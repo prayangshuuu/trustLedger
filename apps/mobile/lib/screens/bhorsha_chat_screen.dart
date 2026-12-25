@@ -84,7 +84,7 @@ class _BhorshaChatScreenState extends State<BhorshaChatScreen> {
       _busy = true;
     });
     try {
-      final r = await s.api.bhorshaAnswer(_sessionId!, text, elapsed);
+      final r = await s.api.bhorshaAnswer(_sessionId!, text, elapsed, s.lang);
       setState(() {
         if (r['acknowledgement'] != null) _addBot(r['acknowledgement'] as String);
         if (r['completed'] == true) {

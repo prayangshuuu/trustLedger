@@ -10,8 +10,35 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 
+from app.config import get_settings
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
 # Keep in sync with the <Route> paths in apps/dashboard/src/App.tsx.
 SPA_ROUTES = ("distribution", "fairness", "map", "feed", "applicant", "reports", "admin")
+
+
+def android_apk() -> Path | None:
+    """The Android app file, if this server has one."""
+    path = Path(get_settings().ANDROID_APK)
+    path = path if path.is_absolute() else REPO_ROOT / path
+    return path if path.is_file() else None
+
+
+def mount_downloads(application: FastAPI) -> None:
+    @application.api_route(
+        "/download/trustledger.apk", methods=["GET", "HEAD"], include_in_schema=False
+    )
+    def download_apk() -> FileResponse:
+        path = android_apk()
+        if path is None:
+            raise HTTPException(status_code=404, detail="The Android app is not available here")
+        return FileResponse(
+            path,
+            media_type="application/vnd.android.package-archive",
+            filename="TrustLedger.apk",
+            headers={"Cache-Control": "no-cache"},
+        )
 
 
 def mount_borrower_app(application: FastAPI, dist: Path, prefix: str = "/app") -> bool:

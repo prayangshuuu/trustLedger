@@ -14,6 +14,7 @@ from app.db.session import create_app_engine, get_db, get_session_factory, init_
 from app.llm.client import reset_llm_client
 from app.main import create_app
 from app.portal_auth import password_hash
+from app.security import issue_token
 from fastapi.testclient import TestClient
 
 PASSWORD = "integration-only-passphrase"
@@ -294,3 +295,78 @@ def test_demo_login_clears_only_old_abandoned_drafts(
     portal_client.post(path, json=body)
     left = {a.amount_bdt for a in db.query(Application).filter(Application.amount_bdt < 5)}
     assert left == {2, 3, 4}
+
+
+def test_sample_borrower_can_finish_a_loan_but_a_real_one_cannot(
+    portal_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DEMO_LOGINS", "true")
+    get_settings.cache_clear()
+    db = next(portal_client.app.dependency_overrides[get_db]())  # type: ignore[attr-defined]
+    session = portal_client.post("/portal/borrower/demo-login", json={"persona": "moon"}).json()
+    sample = Application(user_id=session["user_id"], status="approved", amount_bdt=3000)
+    real = User(phone_hash="q" * 64, gender="F", region="rural", division="Sylhet")
+    db.add_all([sample, real])
+    db.flush()
+    owned = Application(user_id=real.id, status="approved", amount_bdt=3000)
+    db.add(owned)
+    db.commit()
+
+    headers = bearer(session["token"])
+    assert portal_client.post(f"/loans/{sample.id}/disburse", headers=headers).status_code == 200
+    for n in range(3):
+        body = {"amount_bdt": 1000, "on_time": True, "idempotency_key": f"k{n}"}
+        reply = portal_client.post(f"/loans/{sample.id}/repayments", json=body, headers=headers)
+        assert reply.status_code == 200
+    upgrade = portal_client.post(f"/loans/{sample.id}/limit-upgrade", json={}, headers=headers)
+    assert upgrade.json()["credit_limit_bdt"] == 3600
+
+    theirs = bearer(issue_token(real.id)[0])
+    assert portal_client.post(f"/loans/{owned.id}/disburse", headers=theirs).status_code == 409
+    body = {"amount_bdt": 1000, "on_time": True}
+    reply = portal_client.post(f"/loans/{owned.id}/repayments", json=body, headers=theirs)
+    assert reply.status_code == 403
+
+    monkeypatch.setenv("DEMO_LOGINS", "false")
+    get_settings.cache_clear()
+    assert portal_client.post(f"/loans/{sample.id}/disburse", headers=headers).status_code == 409
+
+
+def test_android_app_download(
+    portal_client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    apk = tmp_path / "app.apk"
+    monkeypatch.setenv("ANDROID_APK", str(apk))
+    get_settings.cache_clear()
+    assert portal_client.get("/portal/config").json()["android_app_mb"] is None
+    assert portal_client.get("/download/trustledger.apk").status_code == 404
+    apk.write_bytes(b"x" * 2_000_000)
+    assert portal_client.get("/portal/config").json()["android_app_mb"] == 2.0
+    reply = portal_client.get("/download/trustledger.apk")
+    assert reply.headers["content-type"] == "application/vnd.android.package-archive"
+    assert "TrustLedger.apk" in reply.headers["content-disposition"]
+
+
+def test_account_route_scores_messages_like_the_demo_route(
+    portal_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bills paid on the 12th are on time unless a bill photo shows an earlier due date."""
+    monkeypatch.setenv("DEMO_LOGINS", "true")
+    get_settings.cache_clear()
+    session = portal_client.post("/portal/borrower/demo-login", json={"persona": "newcomer"}).json()
+    headers, user_id = bearer(session["token"]), session["user_id"]
+    portal_client.post("/consent", json={"user_id": user_id, "source": "sms"}, headers=headers)
+    sample = Path(__file__).parents[2] / "apps/borrower/public/demo/moon_sms.json"
+    messages = json.loads(sample.read_text(encoding="utf-8"))["sms"]
+    parsed = portal_client.post(
+        "/upload/sms",
+        json={"user_id": user_id, "raw_text": "\n".join(messages)},
+        headers=headers,
+    ).json()
+    body = {"user_id": user_id, "transactions": parsed["transactions"]}
+    saved = portal_client.post("/upload/confirm", json=body, headers=headers).json()
+    assert saved["features"]["bills_on_time"] > 0.95
+    result = portal_client.post(
+        "/apply", json={"user_id": user_id, "amount_bdt": 15000}, headers=headers
+    ).json()
+    assert result["status"] == "approved"

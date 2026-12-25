@@ -125,6 +125,7 @@ export function SiteHeader({ state }: { state: AppState }) {
         <nav className="header-actions" aria-label={state.t("site_navigation")}>
           {pathname === "/" && <>
             <a className="landing-nav-link" href="#how-it-works">{state.t("how_it_works")}</a>
+            {state.androidAppMb != null && <a className="landing-nav-link" href="#app">{state.t("app_nav")}</a>}
             <a className="landing-nav-link" href="#about">{state.t("about_title")}</a>
           </>}
           <button

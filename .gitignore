@@ -30,3 +30,6 @@ coverage/
 build/
 *.log
 _video_export.tgz
+
+# Signed Android app (built, not committed)
+downloads/

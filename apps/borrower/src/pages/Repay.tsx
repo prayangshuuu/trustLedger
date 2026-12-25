@@ -37,7 +37,7 @@ export default function Repay() {
   const ladder = [s.amount, s.amount * 1.2, s.amount * 1.44];
 
   const showUnlock = onTime >= 3 && !upgraded;
-  const actions = !s.demoEnabled || s.personaKey === "real_user" || s.loan == null || (onTime >= 3 && upgraded) ? null : (
+  const actions = !s.isDemoBorrower || s.loan == null || (onTime >= 3 && upgraded) ? null : (
     <button
       className="btn btn-filled"
       data-testid={showUnlock ? "unlock_limit" : "pay_installment"}

@@ -34,7 +34,7 @@ from app.config import get_settings
 from app.core.features import AllFeaturesMissingError
 from app.observability import GuardMiddleware, install_log_filter, json_log, metrics_response
 from app.privacy.consent import ConsentMissingError
-from app.web import mount_borrower_app, mount_dashboard
+from app.web import mount_borrower_app, mount_dashboard, mount_downloads
 
 logger = logging.getLogger("trustledger.api")
 
@@ -212,6 +212,7 @@ def create_app() -> FastAPI:
         p = Path(path)
         return p if p.is_absolute() else REPO_ROOT / p
 
+    mount_downloads(application)
     mount_borrower_app(application, resolve(settings.BORROWER_WEB_DIR))
     mount_dashboard(application, resolve(settings.DASHBOARD_DIR))
 

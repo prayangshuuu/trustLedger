@@ -14,7 +14,7 @@ export default function Loan() {
   useEffect(() => {
     if (s.loan == null && s.applicationId) s.refreshLoan().catch(() => {}); // the page still works without the dates
   }, [s]);
-  const demo = s.demoEnabled && s.personaKey !== "real_user";
+  const demo = s.isDemoBorrower;
 
   const accept = async () => {
     setBusy(true);

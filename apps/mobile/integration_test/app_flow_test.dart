@@ -34,6 +34,7 @@ void main() {
 
   testWidgets('Moon: consent, SMS + bill, score, reasons, loan, 3 repayments, limit +20%', (tester) async {
     final state = AppState();
+    await state.loadConfig();
     await state.api.resetDemo();
     await tester.pumpWidget(TrustLedgerApp(state: state));
     if (find.byKey(const Key('try_demo_switch')).evaluate().isNotEmpty) {
@@ -73,6 +74,7 @@ void main() {
 
   testWidgets('Newcomer: zero history -> Bhorsha chat -> score; then delete my data', (tester) async {
     final state = AppState();
+    await state.loadConfig();
     await state.api.resetDemo();
     await tester.pumpWidget(TrustLedgerApp(state: state));
     if (find.byKey(const Key('try_demo_switch')).evaluate().isNotEmpty) {

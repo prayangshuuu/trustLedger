@@ -35,7 +35,9 @@ void main() {
   });
 
   testWidgets('sample accounts open in a sheet, not on the welcome page', (tester) async {
-    await pumpApp(tester, FakeBackend().state(), '/');
+    final state = FakeBackend().state();
+    await state.loadConfig();
+    await pumpApp(tester, state, '/');
     expect(find.byKey(const Key('persona_moon')), findsNothing);
     await tester.tap(find.byKey(const Key('try_demo_switch')));
     await tester.pumpAndSettle();

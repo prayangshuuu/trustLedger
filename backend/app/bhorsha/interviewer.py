@@ -25,6 +25,11 @@ DEFAULT_ACK = "ধন্যবাদ, আপনার উত্তরটি ল�
 OFF_TOPIC_REPLY = (
     "দুঃখিত, এই আলাপে আমি শুধু আপনার দৈনন্দিন টাকা-পয়সার অভ্যাস নিয়ে প্রশ্ন করতে পারি। চলুন প্রশ্নটিতে ফিরে যাই।"
 )
+ENGLISH = {
+    "ack": "Thank you. Your answer is saved.",
+    "off_topic": "Sorry, I can only ask about your everyday money habits here. Let’s go back to the question.",
+    "done": "Thank you! Your answers are complete.",
+}
 OFF_TOPIC_MARKERS = (
     "cricket",
     "ক্রিকেট",
@@ -158,6 +163,7 @@ def answer_bhorsha_question(
     answer_text: str,
     elapsed_seconds: float = 10.0,
     db: Session | None = None,
+    lang: str = "bn",
 ) -> dict[str, Any]:
     """Process an applicant's answer, score it, and advance to the next scenario."""
     state = _load(session_id, db)
@@ -167,7 +173,9 @@ def answer_bhorsha_question(
     if state.completed:
         return {
             "completed": True,
-            "message": "মূল্যায়ন সম্পূর্ণ হয়েছে। আপনি এখন আপনার ফলাফল দেখতে পারেন।",
+            "message": ENGLISH["done"]
+            if lang == "en"
+            else "মূল্যায়ন সম্পূর্ণ হয়েছে। আপনি এখন আপনার ফলাফল দেখতে পারেন।",
         }
 
     questions = load_question_bank()
@@ -181,7 +189,7 @@ def answer_bhorsha_question(
             "off_topic": True,
             "turn": state.current_index + 1,
             "total_turns": min(MAX_TURNS, len(questions)),
-            "acknowledgement": OFF_TOPIC_REPLY,
+            "acknowledgement": ENGLISH["off_topic"] if lang == "en" else OFF_TOPIC_REPLY,
             "question_id": curr_q["id"],
             "dimension": curr_q["dimension"],
             "question_text": curr_q["bangla"],
@@ -208,7 +216,9 @@ def answer_bhorsha_question(
         return {
             "completed": True,
             "turn": state.current_index,
-            "message": "ধন্যবাদ! আপনার সকল উত্তরের ভিত্তিতে ভরসা মূল্যায়ন সম্পন্ন হয়েছে।",
+            "message": ENGLISH["done"]
+            if lang == "en"
+            else "ধন্যবাদ! আপনার সকল উত্তরের ভিত্তিতে ভরসা মূল্যায়ন সম্পন্ন হয়েছে।",
         }
 
     _save(state, db)
@@ -217,7 +227,7 @@ def answer_bhorsha_question(
         "completed": False,
         "turn": state.current_index + 1,
         "total_turns": min(MAX_TURNS, len(questions)),
-        "acknowledgement": turn.acknowledgement,
+        "acknowledgement": ENGLISH["ack"] if lang == "en" else turn.acknowledgement,
         "question_id": next_q["id"],
         "dimension": next_q["dimension"],
         "question_text": next_q["bangla"],

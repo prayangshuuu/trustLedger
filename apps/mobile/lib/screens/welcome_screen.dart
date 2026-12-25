@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../design/theme.dart';
+import '../l10n.dart';
 import '../router.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
@@ -18,14 +19,8 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  late Future<List<dynamic>> _personas;
+  Future<List<dynamic>>? _personas;
   bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _personas = widget.state.api.personas();
-  }
 
   Future<void> _startReal() async {
     setState(() => _busy = true);
@@ -56,6 +51,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   /// Sample accounts, in a sheet over the page rather than on it.
   Future<void> _chooseSample() async {
     final s = widget.state;
+    _personas ??= s.api.personas();
     final picked = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
@@ -86,7 +82,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ListTile(
                     key: Key('persona_${p['key']}'),
                     contentPadding: EdgeInsets.zero,
-                    title: Text(_personaName(p['key'] as String, s.lang)),
+                    title: Text(personaName(p['key'] as String, s.lang)),
                     trailing: const Icon(Icons.arrow_forward, color: TColor.ink),
                     onTap: () => Navigator.pop(sheet, p),
                   ),
@@ -130,20 +126,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             const SizedBox(height: TSpace.xl),
             FilledButton(
               key: const Key('use_own_data'),
-              onPressed: _busy ? null : _startReal,
-              child: Text(s.t('get_score')),
+              onPressed: _busy
+                  ? null
+                  : s.demoEnabled
+                  ? _startReal
+                  : () => context.push(s.hasAccount ? Routes.dashboard : Routes.register),
+              child: Text(s.t(s.hasAccount ? 'my_dashboard' : 'get_score')),
             ),
             const SizedBox(height: TSpace.sm),
-            TextButton(
-              key: const Key('try_demo_switch'),
-              style: TextButton.styleFrom(
-                foregroundColor: TColor.ink,
-                minimumSize: const Size.fromHeight(48),
-                textStyle: const TextStyle(fontFamily: TFont.bangla, fontSize: TType.body, fontWeight: TFont.semibold),
+            if (!s.hasAccount)
+              TextButton(
+                key: const Key('try_demo_switch'),
+                style: TextButton.styleFrom(
+                  foregroundColor: TColor.ink,
+                  minimumSize: const Size.fromHeight(48),
+                  textStyle: const TextStyle(
+                    fontFamily: TFont.bangla,
+                    fontSize: TType.body,
+                    fontWeight: TFont.semibold,
+                  ),
+                ),
+                onPressed: _busy ? null : (s.demoEnabled ? _chooseSample : () => context.push(Routes.login)),
+                child: Text(s.t(s.demoEnabled ? 'try_demo' : 'sign_in')),
               ),
-              onPressed: _busy ? null : _chooseSample,
-              child: Text(s.t('try_demo')),
-            ),
           ],
         );
         final example = Column(
@@ -202,14 +207,3 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     );
   }
 }
-
-String _personaName(String key, String lang) => switch ((key, lang)) {
-  ('moon', 'bn') => 'মুন, পোশাক শ্রমিক',
-  ('student', 'bn') => 'রাফি, ছাত্র ও ফ্রিল্যান্সার',
-  ('homemaker', 'bn') => 'রিনা, গৃহিণী (ভরসা সম্পন্ন)',
-  ('newcomer', 'bn') => 'মিতু, নতুন (কোনো ইতিহাস নেই)',
-  ('moon', _) => 'Moon, garment worker',
-  ('student', _) => 'Rafi, student and freelancer',
-  ('homemaker', _) => 'Rina, homemaker (Bhorsha done)',
-  _ => 'Mitu, newcomer (no history)',
-};

@@ -50,17 +50,21 @@ class _LoanOfferScreenState extends State<LoanOfferScreen> {
       listenable: s,
       builder: (context, _) => TLScaffold(
         state: s,
-        title: s.t('offer_title'),
+        title: s.t(s.isSampleBorrower ? 'offer_title' : 'assessment_title'),
         body: ListView(
           padding: const EdgeInsets.all(TSpace.lg),
           children: [
+            if (!s.isSampleBorrower) Text(s.t('lender_only'), style: const TextStyle(color: TColor.lightTextMuted)),
             Card(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(s.t('offer_amount'), style: const TextStyle(color: TColor.lightTextMuted)),
+                    Text(
+                      s.t(s.isSampleBorrower ? 'offer_amount' : 'requested_amount'),
+                      style: const TextStyle(color: TColor.lightTextMuted),
+                    ),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -99,11 +103,13 @@ class _LoanOfferScreenState extends State<LoanOfferScreen> {
             ),
           ],
         ),
-        bottom: FilledButton(
-          key: const Key('accept_offer'),
-          onPressed: _busy ? null : _accept,
-          child: _busy ? const CircularProgressIndicator(color: TColor.lightOnBrand) : Text(s.t('accept')),
-        ),
+        bottom: !s.isSampleBorrower
+            ? null
+            : FilledButton(
+                key: const Key('accept_offer'),
+                onPressed: _busy ? null : _accept,
+                child: _busy ? const CircularProgressIndicator(color: TColor.lightOnBrand) : Text(s.t('accept')),
+              ),
       ),
     );
   }

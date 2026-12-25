@@ -12,6 +12,15 @@ docker compose logs -f api
 docker compose exec api python -m app.provision_staff operator
 ```
 
+## Android app
+
+Put the signed APK at `/opt/trustledger/infra/vps/downloads/trustledger.apk`. The home page then shows a download
+button (`/download/trustledger.apk`); no restart is needed.
+
+```bash
+cd apps/mobile && flutter build apk --release     # talks to the live site; signing: android/key.properties
+```
+
 Caddy site block (with the hostname used in `PUBLIC_URL`):
 
 ```

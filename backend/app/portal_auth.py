@@ -67,6 +67,16 @@ def permissions(account: PortalAccount) -> set[str]:
     return ROLES[account.role]
 
 
+def is_sample_borrower(db: Session, user_id: str) -> bool:
+    """A made-up borrower behind a one-click sample login, while those logins are on."""
+    if not demo_staff_enabled():
+        return False
+    from app.demo_seed import demo_login_fingerprints
+
+    user = db.get(User, user_id)
+    return user is not None and user.phone_hash in demo_login_fingerprints()
+
+
 def demo_scope(account: PortalAccount) -> list[str] | None:
     """User fingerprints a demo officer is limited to, or None for no limit.
 

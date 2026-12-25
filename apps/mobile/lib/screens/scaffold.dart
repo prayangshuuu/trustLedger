@@ -30,6 +30,14 @@ class TLScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: !context.canPop() && state.hasAccount
+            ? IconButton(
+                key: const Key('go_dashboard'),
+                icon: const Icon(Icons.home_outlined),
+                tooltip: state.t('my_dashboard'),
+                onPressed: () => context.go(Routes.dashboard),
+              )
+            : null,
         title: Semantics(
           header: true,
           child: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),

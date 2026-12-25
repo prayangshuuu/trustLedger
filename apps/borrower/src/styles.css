@@ -110,6 +110,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 html[lang="bn"] .welcome h1 { font-size: clamp(35px, 4.3vw, 50px); line-height: 1.25; }
 .welcome-tagline { max-width: 30em; margin-top: 16px; color: var(--muted); font-size: 1.12em; }
 .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 28px; }
+.welcome-actions .text-btn { padding-inline: 0; }
 .btn-hero { min-height: 52px; padding-inline: 26px; }
 .example h2 { color: var(--muted); font-size: 1em; font-weight: 500; }
 .example .meter { margin-top: 10px; }
@@ -137,6 +138,13 @@ html[lang="bn"] .welcome h1 { font-size: clamp(35px, 4.3vw, 50px); line-height: 
 .how-inner h3 { font-size: 1.1em; font-weight: 600; }
 .how-inner li p { margin-top: 4px; color: var(--muted); }
 .how-it-works, .landing-about { scroll-margin-top: 16px; }
+.get-app { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 6vw, 84px); padding-block: clamp(36px, 5vw, 56px); border-top: 1px solid var(--rule); scroll-margin-top: 16px; }
+.get-app h2 { font-size: 1.5em; font-weight: 650; line-height: 1.2; }
+.get-app h3 { font-size: 1.1em; font-weight: 600; }
+.get-app .btn { margin-top: 18px; }
+.get-app h2 + p, .get-app ol + p { margin-top: 8px; }
+.get-app li { display: grid; grid-template-columns: 1.2em 1fr; gap: 8px; margin-top: 8px; }
+.get-app li span { color: var(--muted); }
 .landing-about { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 6vw, 84px); padding-block: clamp(36px, 5vw, 56px); border-top: 1px solid var(--rule); }
 .about-lead { max-width: 24em; margin-top: 8px; color: var(--muted); }
 .about-copy { display: grid; align-content: start; gap: 18px; }
@@ -320,7 +328,7 @@ textarea.input { resize: vertical; }
   .landing-nav-link { display: none; }
 }
 @media (max-width: 760px) {
-  .landing-about, .factor-grid, .repayment-grid, .how-inner ol { grid-template-columns: minmax(0, 1fr); }
+  .landing-about, .get-app, .factor-grid, .repayment-grid, .how-inner ol { grid-template-columns: minmax(0, 1fr); }
   .how-inner ol { gap: 18px; }
 }
 @media (max-width: 520px) {

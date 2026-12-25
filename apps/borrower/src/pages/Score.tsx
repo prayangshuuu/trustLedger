@@ -24,7 +24,7 @@ export default function Score() {
         <ScoreMeter score={d.score as number} label={s.t(`band_${band}`)} lang={s.lang} color={bandColor(band)} />
       </div>
       <dl className="detail-list score-facts">
-        <div><dt>{s.t("decision")}</dt><dd className={`status status-${s.result?.status}`}>{s.t(s.result?.status === "approved" && !(s.demoEnabled && s.personaKey !== "real_user") ? "assessment_eligible" : `status_${s.result?.status}`)}</dd></div>
+        <div><dt>{s.t("decision")}</dt><dd className={`status status-${s.result?.status}`}>{s.t(s.result?.status === "approved" && !s.isDemoBorrower ? "assessment_eligible" : `status_${s.result?.status}`)}</dd></div>
         <div><dt>{s.t("requested_amount")}</dt><dd>{money(s.amount, s.lang)}</dd></div>
       </dl>
     </TLScaffold>

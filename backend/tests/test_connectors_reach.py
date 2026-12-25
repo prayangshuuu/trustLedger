@@ -238,7 +238,7 @@ def test_sample_bank_is_for_demo_borrowers_only(env, monkeypatch) -> None:
     client, db, uid = env
     grant_consent(db, uid, "bank")
     path = "/connect/open-bank/sample"
-    monkeypatch.setattr("app.api.routers.connect.demo_staff_enabled", lambda: True)
+    monkeypatch.setattr("app.portal_auth.demo_staff_enabled", lambda: True)
     assert client.post(path, json={"user_id": uid}).status_code == 404
     demo = demo_login_user(db, "newcomer")
     assert client.post(path, json={"user_id": demo}).status_code == 403  # consent first
@@ -250,7 +250,7 @@ def test_sample_bank_is_for_demo_borrowers_only(env, monkeypatch) -> None:
     assert len(sales["transactions"]) == 12
     till = client.post("/connect/mpesa-till/sample", json={"user_id": uid})
     assert till.status_code == 404
-    monkeypatch.setattr("app.api.routers.connect.demo_staff_enabled", lambda: False)
+    monkeypatch.setattr("app.portal_auth.demo_staff_enabled", lambda: False)
     assert client.post(path, json={"user_id": demo}).status_code == 404
 
 

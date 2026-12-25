@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.core.validation import DataQualityBlock
 from app.parsers.business import BusinessHealth
+from app.parsers.features import DEFAULT_DUE_DAY
 from app.parsers.sms import Transaction
 
 
@@ -29,7 +30,7 @@ class ConfirmUploadRequest(BaseModel):
         default_factory=list, description="Extracted bill/receipt metadata"
     )
     requested_amount_bdt: float = Field(default=15000.0, ge=1000.0)
-    default_due_day: int = Field(default=5, ge=1, le=31)
+    default_due_day: int = Field(default=DEFAULT_DUE_DAY, ge=1, le=31)
 
 
 class ConfirmUploadResponse(BaseModel):

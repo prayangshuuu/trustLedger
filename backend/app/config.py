@@ -97,6 +97,8 @@ class Settings(BaseSettings):
     DASHBOARD_DIR: str = "apps/dashboard/dist"
     # React (Vite) build of the borrower web app, served at /app (apps/borrower, base "/app/")
     BORROWER_WEB_DIR: str = "apps/borrower/dist"
+    # Android app offered on the borrower home page; ignored while the file does not exist
+    ANDROID_APK: str = "downloads/trustledger.apk"
     TEMPORAL_HOST: str = "localhost:7233"
     MODEL_DIR: str = "models"
 

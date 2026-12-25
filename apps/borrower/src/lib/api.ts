@@ -115,7 +115,7 @@ export interface BankAccount {
 export class TrustLedgerApi {
   constructor(public client: ApiClient) {}
 
-  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; bank_available: boolean; till_available: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
+  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; android_app_mb: number | null; bank_available: boolean; till_available: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
     return this.client.get("/portal/config");
   }
   async borrowerAccount(mode: "login" | "register", values: Credentials | (Credentials & Profile)) {
@@ -174,8 +174,8 @@ export class TrustLedgerApi {
   bhorshaStart(userId: string) {
     return this.client.post("/bhorsha/start", { user_id: userId });
   }
-  bhorshaAnswer(sessionId: string, answer: string, elapsed: number) {
-    return this.client.post(`/bhorsha/${sessionId}/answer`, { answer, elapsed_seconds: elapsed });
+  bhorshaAnswer(sessionId: string, answer: string, elapsed: number, lang: string) {
+    return this.client.post(`/bhorsha/${sessionId}/answer`, { answer, elapsed_seconds: elapsed, lang });
   }
   bhorshaResult(sessionId: string) {
     return this.client.get(`/bhorsha/${sessionId}/result`);
