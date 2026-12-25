@@ -60,4 +60,19 @@ void main() {
     expect((page['entries'] as List).length, 2);
     expect(find.text('মিলিয়ে না নিলে গণনা হবে না'), findsNothing);
   });
+
+  testWidgets('a khata page is not announced as a bill of zero taka', (tester) async {
+    final state = await signedIn(FakeBackend()..consents.addAll({'ocr'}));
+    state.lastDocument = {
+      'document_type': 'khata_page',
+      'extracted_fields': {
+        'entries': [
+          {'amount_bdt': 2400, 'direction': 'out'},
+          {'amount_bdt': 1000, 'direction': 'out'},
+        ],
+      },
+    };
+    await pumpApp(tester, state, '/connect');
+    expect(find.text('খাতার পাতা পড়া হয়েছে: ২ টি হিসাব'), findsOneWidget);
+  });
 }

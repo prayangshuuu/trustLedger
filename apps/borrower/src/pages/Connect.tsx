@@ -9,10 +9,6 @@ import FarmPanel from "./FarmPanel";
 import StatementPanel from "./StatementPanel";
 import { Icon, Spinner, TLScaffold, pickFile, useShowError } from "../ui";
 
-/** Payments received on a khata page, when the page prints no total. */
-const khataTotal = (fields: Json) =>
-  ((fields.entries ?? []) as Json[]).filter((e) => e.direction === "in").reduce((sum, e) => sum + Number(e.amount_bdt), 0) || "";
-
 const base = import.meta.env.BASE_URL;
 
 export default function Connect() {
@@ -100,7 +96,9 @@ export default function Connect() {
   const docLabel =
     fields == null
       ? null
-      : `${s.t("bill_done")}: ${fields.provider ?? fields.merchant_or_platform ?? fields.shop_name ?? ""} · ${money(fields.amount_bdt ?? fields.page_total_bdt ?? khataTotal(fields), s.lang)}`;
+      : s.lastDocument?.document_type === "khata_page"
+        ? `${s.t("khata_done")}: ${num2((fields.entries ?? []).length, s.lang)} ${s.t("khata_entries")}`
+        : [`${s.t("bill_done")}: ${fields.provider ?? fields.merchant_or_platform ?? ""}`, fields.amount_bdt != null && money(fields.amount_bdt, s.lang)].filter(Boolean).join(" · ");
 
   const toReview = s.personaKey === "real_user" && (s.extractedTransactions.length > 0 || s.extractedBills.length > 0);
 

@@ -236,6 +236,7 @@ const strings: Record<string, { bn: string; en: string }> = {
   'import_sms': {bn: 'নমুনা এসএমএস আনুন', en: 'Import sample SMS'},
   'sms_loaded': {bn: 'টি এসএমএস প্রস্তুত', en: 'SMS ready'},
   'upload_bill': {bn: 'বিলের ছবি আপলোড করুন', en: 'Upload a bill photo'},
+  'khata_done': {bn: 'খাতার পাতা পড়া হয়েছে', en: 'Khata page read'},
   'bill_done': {bn: 'বিল পড়া হয়েছে', en: 'Bill read'},
   'web_sms_note': {
     bn:

@@ -125,10 +125,12 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
   @override
   Widget build(BuildContext context) {
     final fields = s.lastDocument?['extracted_fields'] as Map<String, dynamic>?;
-    final docAmount = fields?['amount_bdt'] ?? fields?['page_total_bdt'];
+    final docAmount = fields?['amount_bdt'];
     final docLabel = fields == null
         ? null
-        : '${s.t('bill_done')}: ${fields['provider'] ?? fields['merchant_or_platform'] ?? fields['shop_name'] ?? ''}'
+        : s.lastDocument?['document_type'] == 'khata_page'
+        ? '${s.t('khata_done')}: ${num2((fields['entries'] as List? ?? []).length, s.lang)} ${s.t('khata_entries')}'
+        : '${s.t('bill_done')}: ${fields['provider'] ?? fields['merchant_or_platform'] ?? ''}'
               '${docAmount is num ? ' · ${money(docAmount, s.lang)}' : ''}';
     return ListenableBuilder(
       listenable: s,
