@@ -377,7 +377,7 @@ def test_bkash_statement_upload(env) -> None:  # type: ignore[no-untyped-def]
     client, db, uid = env
     root = Path(__file__).resolve().parents[2]
     sample = (root / "apps/borrower/public/demo/bkash_statement.pdf").read_bytes()
-    path, files = "/upload/bkash-statement", {"file": ("s.pdf", sample, "application/pdf")}
+    path, files = "/upload/statement", {"file": ("s.pdf", sample, "application/pdf")}
     form = {"user_id": uid, "password": "01000000000"}
     assert client.post(path, data=form, files=files).status_code == 403  # consent first
     grant_consent(db, uid, "sms")
@@ -386,3 +386,5 @@ def test_bkash_statement_upload(env) -> None:  # type: ignore[no-untyped-def]
     assert client.post(path, data=form, files=bad).status_code == 422
     reply = client.post(path, data=form, files=files).json()
     assert len(reply["transactions"]) == 66 and reply["months_covered"] > 5
+    old = client.post("/upload/bkash-statement", data=form, files=files)  # app 1.2 still works
+    assert old.json() == reply

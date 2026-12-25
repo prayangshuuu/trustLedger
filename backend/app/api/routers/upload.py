@@ -16,13 +16,13 @@ from app.core.validation import (
 )
 from app.db.models import FeatureSnapshot, User
 from app.llm.client import ai_available
-from app.parsers.bkash_statement import StatementError, StatementPasswordError, parse_statement
 from app.parsers.features import extract_features
 from app.parsers.sms import (
     Transaction,
     extract_records,
     parse_sms_batch,
 )
+from app.parsers.wallet_statement import StatementError, StatementPasswordError, parse_statement
 from app.privacy.consent import ConsentMissingError, has_consent
 from app.schemas.upload import (
     ConfirmUploadRequest,
@@ -151,14 +151,17 @@ async def upload_sms(
 
 
 @router.post(
-    "/bkash-statement",
+    "/bkash-statement", response_model=UploadSmsResponse, include_in_schema=False
+)  # app 1.2
+@router.post(
+    "/statement",
     response_model=UploadSmsResponse,
-    summary="Read a bKash Statement PDF (In-Memory Only)",
+    summary="Read a bKash or Nagad Statement PDF (In-Memory Only)",
 )
-def upload_bkash_statement(
+def upload_statement(
     db: DbSession,
     user_id: Annotated[str, Form()],
-    file: Annotated[UploadFile, File(description="The statement PDF from the bKash app")],
+    file: Annotated[UploadFile, File(description="The statement PDF from the wallet app")],
     password: Annotated[str, Form(max_length=64)] = "",
     authorization: AuthHeader = None,
     x_api_key: KeyHeader = None,

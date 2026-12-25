@@ -206,7 +206,7 @@ export class TrustLedgerApi {
     return this.client.post("/upload/sms", { user_id: userId, ...(opts.rawText != null ? { raw_text: opts.rawText } : {}) });
   }
   uploadStatement(userId: string, file: Blob, filename: string, password: string): Promise<{ transactions: Json[] }> {
-    return this.client.postFile("/upload/bkash-statement", { user_id: userId, password }, file, filename);
+    return this.client.postFile("/upload/statement", { user_id: userId, password }, file, filename);
   }
   confirmUpload(userId: string, transactions: Json[], billRecords: Json[] = [], requestedAmount = 15000) {
     return this.client.post("/upload/confirm", {

@@ -103,3 +103,31 @@ def test_truncated_xml_still_yields_messages() -> None:
 )
 def test_only_money_sent_to_people_counts_as_supporting_family(text: str, family: bool) -> None:
     assert is_family_transfer(parse_sms(text)) is family
+
+
+NAGAD = [
+    ("Money Received.\nAmount: Tk 5,500.00\nSender: 01712345678\nRef: rent", 5500, "in", "transfer", "Agent / Sender"),
+    ("Cash In Received.\nAmount: Tk 2000.00\nUddokta: 01812345678", 2000, "in", "transfer", "Agent / Sender"),
+    ("Add Money from Bank is Successful.\nFrom: Sample Bank\nAmount: Tk 1500.00", 1500, "in", "transfer", "Add Money"),
+    ("Cash Out Successful.\nAmount: Tk 3000.00\nUddokta: 01812345678\nFee: Tk 37.47", 3000, "out", "transfer", "Cash out"),
+    ("Send Money Successful.\nAmount: Tk 1000.00\nReceiver: 01912345678\nFee: Tk 5.00", 1000, "out", "transfer", "Receiver"),
+    ("Mobile Recharge Successful.\nAmount: Tk 199.00\nMobile: 01712345678", 199, "out", "recharge", "Mobile Airtime"),
+    ("Bill Pay Successful.\nBiller: DPDC\nAmount: Tk 900.00\nFee: Tk 0.00", 900, "out", "bill", "DPDC"),
+    ("Payment to 'SAMPLE SHOP' is Successful.\nAmount: Tk 650.00", 650, "out", "transfer", "Payment: SAMPLE SHOP"),
+    ("Merchant Payment Successful.\nMerchant: SAMPLE SHOP\nAmount: Tk 450.00", 450, "out", "transfer", "Payment: SAMPLE SHOP"),
+    ("আপনি ৳৫০০.০০ পেয়েছেন।\nপ্রেরক: 01712345678", 500, "in", "transfer", "Agent / Sender"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("gap", ["\n", "\n\n"])
+def test_nagad_receipts_pasted_together(gap: str) -> None:
+    """Shop payments and added money used to be unread, and added money counted as spending."""
+    text = gap.join(
+        f"{body}\nTxnID: 73ABCD{i:02d}\nBalance: Tk 9,999.00\n{i + 1:02d}/11/2026 10:0{i}"
+        for i, (body, *_) in enumerate(NAGAD)
+    )
+    found = parse_upload(text, "nagad.txt", use_llm_fallback=False)
+    got = [(t.amount_bdt, t.direction, t.type, t.counterparty) for t in found]
+    assert got == [tuple(row[1:]) for row in NAGAD]
+    assert [t.date.day for t in found] == list(range(1, 11))
+    assert all(t.confidence > 0.9 for t in found)

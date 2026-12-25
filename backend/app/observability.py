@@ -135,7 +135,7 @@ def client_key(request: Request) -> str:
 
 
 EXEMPT_PATHS = {"/health", "/metrics", "/version"}
-UPLOAD_PATHS = ("/documents", "/upload/sms", "/upload/bkash-statement")
+UPLOAD_PATHS = ("/documents", "/upload/sms", "/upload/statement", "/upload/bkash-statement")
 AI_PATHS = ("/assistant", "/portal/staff/ai")
 
 

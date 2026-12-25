@@ -90,7 +90,7 @@ def compute_raw_hash(text: str) -> str:
 def extract_amount(text: str) -> float | None:
     """Extract numeric amount from text handling commas and decimal points."""
     m = re.search(
-        r"(?:Tk|BDT|টাকা|পরিমাণ)\s*[:.]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", text, re.IGNORECASE
+        r"(?:Tk|BDT|৳|টাকা|পরিমাণ)\s*[:.]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", text, re.IGNORECASE
     )
     if not m:
         m = re.search(r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:Tk|BDT|টাকা)", text, re.IGNORECASE)
@@ -399,10 +399,13 @@ def parse_regex_stage(text: str, raw_hash: str) -> Transaction | None:
             "received tk",
             "received from",
             "money received",
+            "add money",
             "cash in",
             "deposit",
             "টাকা জমা",
             "টাকা পেয়েছেন",
+            "পেয়েছেন",
+            "পেয়েছেন",
             "জমা হয়েছে",
             "ক্রেডিট",
             "credited",
@@ -415,7 +418,9 @@ def parse_regex_stage(text: str, raw_hash: str) -> Transaction | None:
             norm_text,
             re.IGNORECASE,
         )
-        if from_m:
+        if "add money" in lower:
+            counterparty = "Add Money"
+        elif from_m:
             counterparty = from_m.group(1).strip()
         return Transaction(
             date=txn_date,
@@ -434,6 +439,8 @@ def parse_regex_stage(text: str, raw_hash: str) -> Transaction | None:
             "send money",
             "payment tk",
             "payment of tk",
+            "payment to",
+            "merchant payment",
             "cash out",
             "debited",
             "withdrawn",
@@ -454,7 +461,14 @@ def parse_regex_stage(text: str, raw_hash: str) -> Transaction | None:
         to_m = re.search(
             r"to\s+([A-Za-z0-9_\s]+?)(?:\.|\s+fee|\s+balance|\s+trxid)", norm_text, re.IGNORECASE
         )
-        if to_m and counterparty != CASH_OUT:
+        shop = re.search(
+            r"payment to\s+['\"‘“]?(.+?)['\"’”]?\s+is successful|^\s*merchant:\s*(.+?)\s*$",
+            normalize_bangla_digits(text),
+            re.IGNORECASE | re.MULTILINE,
+        )
+        if shop and counterparty == SHOP_PAYMENT:
+            counterparty = f"{SHOP_PAYMENT}: {(shop[1] or shop[2]).strip()}"
+        elif to_m and counterparty != CASH_OUT:
             name = to_m.group(1).strip()
             counterparty = name if to_person else f"{SHOP_PAYMENT}: {name}"
         purchase = "debited" in lower and not to_person
@@ -609,8 +623,13 @@ def _csv_records(text: str, is_csv_file: bool) -> list[ExportedSms]:
     ]
 
 
+_RECEIPT_END_RE = re.compile(
+    r"^(\s*\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2}(?::\d{2})?)\s*$", re.MULTILINE
+)
 _FIELD_LINE_RE = re.compile(
-    r"^(?:amount|sender|receiver|biller|scheme|number|customer|ref|fee|comm|charge|balance|t(?:rx|xn)\s*id)\s*:",
+    r"^(?:amount|sender|receiver|biller|scheme|number|customer|ref|fee|comm|charge|balance|mobile"
+    r"|uddokta|merchant|from|to|incentive|t(?:rx|xn)\s*id"
+    r"|পরিমাণ|প্রেরক|প্রাপক|উদ্যোক্তা|রেফারেন্স|ফি|চার্জ|ব্যালেন্স)\s*:",
     re.IGNORECASE,
 )
 
@@ -618,11 +637,16 @@ _FIELD_LINE_RE = re.compile(
 def _text_records(text: str) -> list[ExportedSms]:
     """One message per line, except receipts printed as a block of "Field: value" lines."""
     records: list[ExportedSms] = []
+    # Nagad ends each receipt with a line that is only a date and time; people paste many in a row
+    text = _RECEIPT_END_RE.sub(r"\1\n\n", text)
     for block in re.split(r"\n\s*\n", text):
         lines = [line.strip() for line in block.splitlines() if line.strip()]
         fields = sum(bool(_FIELD_LINE_RE.match(line)) for line in lines)
         one_amount = sum(line.lower().startswith("amount") for line in lines) == 1
-        if fields >= 2 and one_amount:
+        one_id = (
+            sum(bool(re.match(r"(?:trx|txn)\s*id\b", line, re.IGNORECASE)) for line in lines) == 1
+        )
+        if fields >= 2 and (one_amount or one_id):
             records.append(ExportedSms("\n".join(lines)))
         else:
             records.extend(ExportedSms(line) for line in lines)

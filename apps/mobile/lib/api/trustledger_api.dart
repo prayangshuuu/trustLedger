@@ -173,7 +173,7 @@ class TrustLedgerApi {
     String filename,
     String password,
   ) async =>
-      ((await client.postFile('/upload/bkash-statement', {'user_id': userId, 'password': password}, bytes, filename)
+      ((await client.postFile('/upload/statement', {'user_id': userId, 'password': password}, bytes, filename)
                   as Map<String, dynamic>)['transactions']
               as List)
           .cast<Map<String, dynamic>>();
