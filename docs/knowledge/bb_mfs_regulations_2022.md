@@ -1,17 +1,17 @@
-# Bangladesh Bank Mobile Financial Services (MFS) Regulations
+# Mobile Wallet (MFS) Limits in Bangladesh (summary of news reports)
 
-**Issuing Authority:** Payment Systems Department (PSD), Bangladesh Bank  
-**Circular Reference:** PSD Circular No. 04/2022  
-**Source URL:** https://www.bb.org.bd/mediaroom/circulars/psd/apr182022psd04.pdf  
+**Compiled by:** Team Minus One, from newspaper reports about the Bangladesh Bank directive of 27 March 2025. This is not the circular text.  
+**Checked:** 2026-12-25  
+**Source URL:** https://www.tbsnews.net/economy/mfs-transaction-limit-refixed-daily-maximum-cash-tk50000-cash-out-tk30000-1103256  
 
-## 1. Transaction Limits and Account Categorization
-Under the updated MFS regulatory framework, individual personal accounts are governed by tiered transaction thresholds to promote financial inclusion while ensuring AML/CFT compliance:
-- **Cash In Limits:** Daily maximum BDT 30,000 across maximum 5 transactions; Monthly maximum BDT 200,000 across 25 transactions.
-- **Send Money / P2P Transfer Limits:** Daily limit BDT 25,000; Monthly limit BDT 200,000 across maximum 50 transactions.
-- **Merchant Payment & Bill Pay:** Utility bills, educational fees, and approved merchant payments are exempt from strict personal caps to encourage digital payments.
-- **Maximum Balance Ceiling:** An individual personal MFS wallet may hold up to BDT 300,000 at any given time.
+## 1. Transaction Limits and Maximum Balance
+A wallet provider may set its own limits according to its risks, so check the limit in your wallet app.
+- **Cash In from an agent:** up to BDT 50,000 a day and BDT 300,000 a month.
+- **Cash Out at an agent:** up to BDT 30,000 a day and BDT 200,000 a month.
+- **Send Money to another person:** up to BDT 50,000 a day and BDT 300,000 a month.
+- **Number of transactions:** the limit on the number of transactions was withdrawn.
+- **Maximum Balance:** an individual personal MFS wallet may hold up to BDT 500,000.
 
-## 2. Consumer Protection & Dispute Resolution
-- **Failed Transactions:** In the event of a network timeout or debit without beneficiary credit, reversal must be executed within 24 to 72 business hours.
-- **Fraud Reporting:** 24/7 dedicated customer helplines (e.g., 16247 for bKash, 16167 for Nagad) must provide instantaneous account freezing upon borrower request.
-- **Interoperability:** Binimoy interoperable payment system facilitates seamless fund movement between banks, NBFIs, and MFS operators without punitive fee structures.
+## 2. Getting Help from a Wallet Provider
+- For a failed transaction or suspected fraud, contact the wallet provider at once through its official app or helpline (16247 for bKash, 16167 for Nagad).
+- Never share a PIN or OTP with anyone, including a caller who claims to be from the provider.

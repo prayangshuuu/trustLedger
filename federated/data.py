@@ -15,6 +15,18 @@ FEATURES = [
     "recharge_regularity", "savings_ratio", "sends_money_home", "bhorsha_score", "loan_to_income",
 ]  # fmt: skip
 
+# Fixed typical value and spread per feature, chosen from domain knowledge. Using the data's own
+# mean and deviation would leak a little about every borrower outside the privacy budget.
+CENTER = np.array([12000, 0.35, 24, 10, 0.75, 0.65, 0.06, 0.4, 50, 5.0])
+SCALE = np.array([8000, 0.2, 15, 5, 0.2, 0.2, 0.05, 0.5, 15, 2.0])
+
+
+def prepare(rows: pd.DataFrame) -> np.ndarray:
+    """20 inputs: scaled features (missing = typical) followed by missing flags."""
+    z = (rows[FEATURES].to_numpy(float) - CENTER) / SCALE
+    missing = np.isnan(z)
+    return np.asarray(np.c_[np.clip(np.where(missing, 0.0, z), -4, 4), missing.astype(float)])
+
 
 def sig(z: np.ndarray) -> np.ndarray:
     return np.asarray(1.0 / (1.0 + np.exp(-z)))
@@ -61,18 +73,9 @@ def partition(df: pd.DataFrame) -> Partitioned:
     tr, rest = train_test_split(df, test_size=0.4, stratify=df.repaid, random_state=SEED)
     _, te = train_test_split(rest, test_size=0.5, stratify=rest.repaid, random_state=SEED)
 
-    # Standardisation stats: the notebook computes them on the pooled train set. In a real
-    # deployment these come from public priors or one secure-aggregation round of sums.
-    fill = tr[FEATURES].median()
-    mu = tr[FEATURES].fillna(fill).mean()
-    sd = tr[FEATURES].fillna(fill).std() + 1e-9
-
-    def prep(d: pd.DataFrame) -> np.ndarray:
-        z = ((d[FEATURES].fillna(fill) - mu) / sd).to_numpy()
-        return np.asarray(np.c_[z, d[FEATURES].isna().to_numpy().astype(float)])
-
     clients = {
-        str(div): (prep(g), g.repaid.to_numpy().astype(float)) for div, g in tr.groupby("division")
+        str(div): (prepare(g), g.repaid.to_numpy().astype(float))
+        for div, g in tr.groupby("division")
     }
-    X_test = prep(te)
+    X_test = prepare(te)
     return Partitioned(clients, X_test, te.repaid.to_numpy().astype(float), X_test.shape[1])

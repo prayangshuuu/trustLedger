@@ -18,6 +18,7 @@ export default function Fairness() {
   }));
   const gaps = [
     { name: "Approval-rate gap", value: r.approval_rate_gap },
+    ...(r.by_division?.length ? [{ name: "Division gap", value: r.division_gap ?? 0 }] : []),
     ...(r.equalized_odds_gap !== null ? [{ name: "Equalized-odds gap", value: r.equalized_odds_gap }] : []),
   ];
   const nb = metrics.data?.notebook?.trustledger;
@@ -43,13 +44,13 @@ export default function Fairness() {
             <ResponsiveContainer>
               <BarChart data={groups}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" />
-                <XAxis dataKey="group" stroke="var(--muted)" interval={0} tick={{ fontSize: 12 }} />
+                <XAxis dataKey="group" stroke="var(--muted)" interval={0} tick={{ fontSize: 12 }} angle={-20} textAnchor="end" height={58} />
                 <YAxis domain={[0, 1]} stroke="var(--muted)" tickFormatter={(v: number) => pct(v, 0)} />
                 <Tooltip formatter={(v: number) => pct(v)} />
                 <Legend />
-                <Bar dataKey="approval" name="Approval rate" fill="#14B8A6" />
-                <Bar dataKey="tpr" name="TPR" fill="#0F172A" />
-                <Bar dataKey="fpr" name="FPR" fill="#F5B942" />
+                <Bar dataKey="approval" name="Approval rate" fill="var(--chart-main)" />
+                <Bar dataKey="tpr" name="TPR" fill="var(--chart-second)" />
+                <Bar dataKey="fpr" name="FPR" fill="var(--chart-third)" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -60,11 +61,11 @@ export default function Fairness() {
             <ResponsiveContainer>
               <BarChart data={gaps} layout="vertical" margin={{ left: 40 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" />
-                <XAxis type="number" domain={[0, Math.max(0.12, ...gaps.map((g) => g.value + 0.02))]} stroke="var(--muted)" />
+                <XAxis type="number" domain={[0, Math.max(0.12, ...gaps.map((g) => g.value + 0.02))]} stroke="var(--muted)" tickFormatter={(v: number) => v.toFixed(2)} />
                 <YAxis type="category" dataKey="name" width={140} stroke="var(--muted)" />
                 <Tooltip formatter={(v: number) => v.toFixed(3)} />
-                <ReferenceLine x={GAP_LIMIT} stroke="#DC2626" strokeDasharray="6 3" label={{ value: "0.05", fill: "#DC2626", position: "top" }} />
-                <Bar dataKey="value" fill="#14B8A6" />
+                <ReferenceLine x={GAP_LIMIT} stroke="var(--bad)" strokeDasharray="6 3" label={{ value: "0.05", fill: "var(--bad)", position: "top" }} />
+                <Bar dataKey="value" fill="var(--chart-main)" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -75,16 +76,35 @@ export default function Fairness() {
               <ResponsiveContainer>
                 <BarChart data={beforeAfter}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" />
-                  <XAxis dataKey="name" stroke="var(--muted)" />
+                  <XAxis dataKey="name" stroke="var(--muted)" interval={0} tick={{ fontSize: 12 }} />
                   <YAxis stroke="var(--muted)" />
                   <Tooltip />
                   <Legend />
-                  <ReferenceLine y={GAP_LIMIT} stroke="#DC2626" strokeDasharray="6 3" />
-                  <Bar dataKey="before" name="Single threshold" fill="#94A3B8" />
-                  <Bar dataKey="after" name="Group thresholds" fill="#14B8A6" />
+                  <ReferenceLine y={GAP_LIMIT} stroke="var(--bad)" strokeDasharray="6 3" />
+                  <Bar dataKey="before" name="Single threshold" fill="var(--chart-neutral)" />
+                  <Bar dataKey="after" name="Group thresholds" fill="var(--chart-main)" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+          </Card>
+        )}
+        {!!r.by_division?.length && (
+          <Card title="Approval by division (live)">
+            <table>
+              <thead><tr><th>Division</th><th>n</th><th>Approval</th></tr></thead>
+              <tbody>
+                {r.by_division.map((d) => (
+                  <tr key={d.division}><td>{d.division}</td><td>{d.count}</td><td>{pct(d.approval_rate)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="subtitle">
+              {(r.division_gap ?? 0) <= GAP_LIMIT
+                ? "The gap is within the 0.05 limit."
+                : r.division_ok
+                  ? "The gap is above 0.05, but samples this small can differ this much by chance (chi-square p ≥ 0.01)."
+                  : "The gap is above 0.05 and unlikely to be chance. Investigate before lending further."}
+            </p>
           </Card>
         )}
         <Card title="Per-group table">

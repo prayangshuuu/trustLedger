@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.decision import Decision
-from app.core.model import load_meta
+from app.core.fairness import thresholds
 from app.db.models import Application, AuditLog, DecisionRecord, User
 from app.observability import record_decision
 
@@ -29,8 +29,7 @@ def fairness_check(
     decision: Decision | None, group: str, features: dict[str, Any]
 ) -> FairnessCheck:
     """Sign off a decision: group threshold exists, was applied, and no sensitive input leaked."""
-    thresholds: dict[str, float] = load_meta().get("group_thresholds", {})
-    threshold = thresholds.get(group)
+    threshold = thresholds().get(group)
     checks = {
         "threshold_present": threshold is not None,
         "no_sensitive_inputs": not any(k in features for k in SENSITIVE_ATTRIBUTES),
@@ -72,6 +71,7 @@ def persist_decision(
     status: str | None = None,
     event: str = "credit_scored",
     extra_audit: dict[str, Any] | None = None,
+    application: Application | None = None,
 ) -> DecisionRecord:
     """Store application, decision and a complete audit entry. Caller commits.
 
@@ -81,9 +81,12 @@ def persist_decision(
     app_id: str | None = None
     if user is not None:
         final_status = status or ("approved" if approved else "rejected")
-        application = Application(user_id=user.id, amount_bdt=amount_bdt, status=final_status)
-        db.add(application)
-        db.flush()
+        if application is None:
+            application = Application(user_id=user.id, amount_bdt=amount_bdt, status=final_status)
+            db.add(application)
+            db.flush()
+        else:
+            application.status = final_status
         app_id = application.id
 
     reasons = [r.model_dump() for r in decision.reasons]

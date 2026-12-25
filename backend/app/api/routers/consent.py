@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.api.deps import ApiKeyAuth, CurrentUserId, DbSession, authorize_user_access
+from app.config import get_settings
 from app.db.models import Application, DecisionRecord, User
 from app.privacy.consent import get_active_consents, grant_consent, revoke_consent
 from app.privacy.deletion import delete_user_data
@@ -56,6 +57,8 @@ def register_user(
 
     existing = db.scalars(select(User).where(User.phone_hash == phone_hash)).first()
     if existing:
+        if not get_settings().DEMO_MODE:
+            raise HTTPException(409, "Borrower already exists. Sign in to the existing account.")
         user = existing
     else:
         user = User(
@@ -170,6 +173,7 @@ def get_me(user_id: CurrentUserId, db: DbSession) -> dict[str, Any]:
             "band": latest.band,
             "approved": latest.approved,
             "status": app.status if app else None,
+            "amount_bdt": app.amount_bdt if app else None,
         },
     }
 

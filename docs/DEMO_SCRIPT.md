@@ -7,13 +7,13 @@ Setup before going on stage (5 min earlier):
 | Time | Screen | Click path | Say |
 |---|---|---|---|
 | 0:00–0:20 | App welcome | Show Bangla UI, tap **English/বাংলা** once | "43% of Bangladeshi adults have no account; 33% of women. Banks see them as invisible. TrustLedger turns phone habits into a fair, explainable score." |
-| 0:20–0:45 | Consent | Tap **মুন**, switch on SMS, bills, recharge, photo → **এগিয়ে যান** | "Moon, 24, garment worker in Ashulia. She decides what we may use, source by source. Raw SMS never leaves her phone; we keep only totals." |
-| 0:45–1:05 | Connect data | **নমুনা এসএমএস আনুন** → **বিলের ছবি আপলোড করুন** (DESCO read by DeepSeek-OCR) → **আমার স্কোর দেখুন** | "A year of wallet SMS and one electricity bill photo." |
+| 0:20–0:45 | Consent | Tap **মুন**, switch on SMS, bills, recharge, photo → **এগিয়ে যান** | "Moon, 24, garment worker in Ashulia. She decides what we may use, source by source. Her messages are read once and never stored; we keep only the totals." |
+| 0:45–1:05 | Connect data | **নমুনা এসএমএস আনুন** → **বিলের ছবি আপলোড করুন** (a sample DESCO bill) → **আমার স্কোর দেখুন** | "A year of wallet SMS and one electricity bill photo." |
 | 1:05–1:25 | Processing → score | Watch the 6 agent steps tick, then the meter climbs | "Five agents: data, history check, XGBoost scoring, SHAP explainer, fairness. Nothing is approved until the Fairness Agent signs." |
 | 1:25–1:50 | Reasons | Tap **কেন এই স্কোর?** | "Every score comes with reasons in Bangla: bills on time, regular recharge; savings low. Each tip cites its source." |
 | 1:50–2:10 | Loan + ladder | **ঋণ প্রস্তাব দেখুন** → **গ্রহণ করুন** → pay 3× → **নতুন ঋণসীমা চালু করুন** | "Three on-time installments raise her limit by 20%. Temporal runs this lifecycle with reminders." |
 | 2:10–2:35 | Zero history | Back home → **মিতু (কোনো ইতিহাস নেই)** → Bhorsha consent → answer 2–3 questions (or show a finished session) | "No wallet at all? A short Bangla conversation, Bhorsha, gives her a first score. Copy-paste and rushed answers are flagged." |
-| 2:35–3:00 | Dashboard | Overview → Fairness → Map | "Live: the bank rule approves 12%, TrustLedger 59%. Half of the people we approve would be rejected by the bank, and they repay just as well (notebook: 83.6% vs 80.6%). Gaps between women and men, rural and urban stay under 0.05, and CI fails the build otherwise." |
+| 2:35–3:00 | Dashboard | Overview → Fairness → Map | "Live: the bank rule approves 12%, TrustLedger 59%. Half of the people we approve would be rejected by the bank, and in our tests they repay just as well (83.6% vs 80.6%). These are synthetic borrowers: the next step is a pilot with a lender's real loans. Gaps between women and men, rural and urban stay under 0.05, and CI fails the build otherwise." |
 
 Closing line: "Fair, private, explainable. So no responsible Bangladeshi is rejected just for being invisible to banks."
 

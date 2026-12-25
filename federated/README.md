@@ -5,8 +5,9 @@ The notebook's FedAvg simulation, rebuilt on Flower (`flwr`) with differential p
 | File | Role |
 |---|---|
 | `data.py` | Notebook split (60/20/20 stratified, seed 42) and preprocessing; train set partitioned by the 8 divisions |
-| `client.py` | `TrustLedgerClient` (NumPyClient): 3 local epochs of logistic regression; `python -m federated.client` joins a server over gRPC |
-| `server.py` | FedAvg wrapped in `DifferentialPrivacyServerSideFixedClipping` (clip 1.0, noise multiplier 0.08); `python -m federated.server` |
+| `client.py` | `TrustLedgerClient` (NumPyClient): 3 local steps of logistic regression, clipping and noising every borrower's gradient (DP-SGD); `python -m federated.client` joins a server over gRPC |
+| `server.py` | plain FedAvg over weights that are already private; `python -m federated.server` |
+| `privacy.py` | Converts between noise and the privacy budget (ε, δ) |
 | `simulate.py` | 8 clients in one process using Flower's real `Server` + `ClientManager` (no Ray) |
 
 ```bash
@@ -17,20 +18,29 @@ uv run python -m federated.client --division Dhaka &
 ...
 ```
 
-Outputs: `training_files/flower_federated.png`, `training_files/flower_metrics.json`, `models/flower_weights.npy`.
+Outputs: `training_files/flower_federated.png`, `training_files/flower_metrics.json`, `models/flower_weights.npy`, `models/flower_meta.json` (used by the API for the second opinion).
 
-Result (40 rounds): **AUC 0.7555** vs notebook FedAvg **0.7574** (gap 0.002) and central XGBoost **0.7644**.
+Result (40 rounds, ε = 1, δ = 1e-5): **AUC 0.759** vs notebook FedAvg **0.7574** and central XGBoost **0.7644**.
 
-## How a phone would participate
+## What the privacy budget covers
 
-1. The app already computes the 10 features on the device from SMS (raw SMS never leaves the phone).
-2. When the phone is idle, charging and on Wi-Fi, it fetches the current global weights (21 numbers) and the round config.
-3. It trains locally for a few epochs on its own labelled history (its repayment outcomes) and computes the weight **update**.
-4. Only the update is sent. The server clips every update to L2 norm ≤ 1.0 and adds Gaussian noise to the aggregate
-   (`DifferentialPrivacyServerSideFixedClipping`), so no single phone's data can be reconstructed from the model.
-5. In production, use Flower's secure aggregation (SecAgg+) so the server only ever sees the sum. You can also move clipping
-   to the client (`DifferentialPrivacyClientSideFixedClipping`) for local DP, and sample a fraction of phones per round.
+- The unit is one borrower. ε = 1 limits how much the released weights can reveal about any one of them.
+- Noise is added inside each division, before anything is sent, so the server does not have to be trusted.
+- A division's own lender still sees its own borrowers' rows. The number of borrowers per division is treated as public.
+- It assumes a borrower appears in one division only. Someone in two would spend up to twice the zCDP budget.
+- Features are scaled with fixed constants (`CENTER`, `SCALE` in `data.py`), not statistics of the data, because those would leak outside the budget.
+- Every retraining on the same borrowers spends more budget.
+- The simulation uses fixed seeds so results repeat. Real clients must not: `client.py` leaves the seed unset.
 
-Notes: standardisation statistics are computed on the pooled train set (as in the notebook). In a real deployment they come from public priors or one secure-aggregation round of sums.
-The production scorer stays the central XGBoost model. The federated logistic model shows that
-the bank-network setup reaches 99% of central performance without pooling raw data.
+The earlier version added noise on the server with multiplier 0.08. That is ε in the thousands, which protects nobody in practice.
+
+## How it is used
+
+The API scores each `/apply` application with this model too (`backend/app/core/second_opinion.py`). The central XGBoost model
+still sets the score. If the two clearly disagree, a person reviews the case. On the held-out test set they reach the same
+decision for 94% of applicants and clearly disagree for 0.3%.
+
+## Not built
+
+The clients are divisions (lenders or branches), not phones. Training on phones would need feature extraction on the phone,
+which the app does not do yet. Secure aggregation (Flower SecAgg+) is not used either.

@@ -22,8 +22,7 @@ WORKDIR /src/apps/borrower
 COPY apps/borrower/package.json apps/borrower/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY apps/borrower ./
-ARG APP_API_KEY=dev-key
-RUN VITE_API_BASE_URL= VITE_API_KEY=${APP_API_KEY} npm run build
+RUN VITE_API_BASE_URL= npm run build
 
 # ------------------------------------------------------------------ 3. Python runtime
 FROM python:3.12-slim AS runtime

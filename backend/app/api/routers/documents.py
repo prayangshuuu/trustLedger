@@ -3,14 +3,20 @@
 from typing import cast
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from pydantic import ValidationError
 from sqlalchemy import select
 
-from app.api.deps import ApiKeyAuth, DbSession
+from app.api.deps import DbSession, authorize_user_access
+from app.config import get_settings
 from app.db.models import DocumentRecord, User
+from app.llm.client import AIUnavailableError, ai_available
 from app.parsers.ocr import (
     DocumentType,
+    NotADocumentError,
+    get_active_ocr_backend,
     process_document,
 )
+from app.portal_auth import AuthHeader, KeyHeader
 from app.privacy.consent import ConsentMissingError, has_consent
 from app.schemas.documents import DocumentUploadResponse
 
@@ -52,12 +58,14 @@ def upload_document(
         None, description="Optional document type override (utility_bill | receipt | khata_page)"
     ),
     file: UploadFile = File(..., description="Image file (JPEG, PNG, WebP)"),  # noqa: B008
-    _api_key: ApiKeyAuth = None,
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
 ) -> DocumentUploadResponse:
     """Normalize uploaded document, perform DeepSeek-OCR extraction, and save encrypted blob with 30-day TTL.
 
     Images are NEVER stored in PostgreSQL. Consent for 'ocr' or 'bills' is strictly required.
     """
+    authorize_user_access(user_id, authorization, x_api_key)
     # 1. Verify user exists
     user = db.scalars(select(User).where(User.id == user_id)).first()
     if not user:
@@ -87,6 +95,15 @@ def upload_document(
             "Only JPEG, PNG, WebP, HEIC or PDF documents are accepted",
         )
 
+    settings = get_settings()
+    if not settings.DEMO_MODE and (
+        not ai_available() or get_active_ocr_backend() in {"mock", "unavailable"}
+    ):
+        raise HTTPException(
+            503,
+            "Live document processing is unavailable. You can still upload transaction records.",
+        )
+
     # 4. Execute OCR processing pipeline
     doc_type_val = (
         cast(DocumentType, document_type)
@@ -100,7 +117,13 @@ def upload_document(
             document_type=doc_type_val,
             filename=file.filename,
         )
-    except Exception as e:
+    except AIUnavailableError as e:
+        raise HTTPException(503, "Live document processing is temporarily unavailable") from e
+    except NotADocumentError as e:
+        raise HTTPException(422, str(e)) from e
+    except ValidationError as e:
+        raise HTTPException(422, "The document could not be read. Try a clearer photo.") from e
+    except (OSError, ValueError) as e:
         raise HTTPException(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             "Could not decode image or document payload",

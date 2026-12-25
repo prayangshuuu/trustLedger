@@ -23,6 +23,11 @@ class LimitUpgradeRequest(BaseModel):
     factor: float = Field(default=1.2, gt=1.0, le=2.0)
 
 
+class Installment(BaseModel):
+    due_date: str
+    amount_bdt: float
+
+
 class LoanResponse(BaseModel):
     application_id: str
     user_id: str
@@ -32,3 +37,7 @@ class LoanResponse(BaseModel):
     on_time_repayments: int
     late_repayments: int
     repayments: list[RepaymentItem]
+    schedule: list[Installment] = Field(default_factory=list)
+    after_harvest: bool = Field(
+        default=False, description="Instalments wait for the forecast rice harvest"
+    )

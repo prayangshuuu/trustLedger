@@ -1,7 +1,7 @@
 # Prompt 10 report — RAG knowledge base
 
 **Date:** 2026-11-20
-**Status:** done (BGE-M3 / BGE reranker live models optional, see deviations)
+**Status:** partial, regulation sources unverified (updated 2026-12-25; BGE-M3 / BGE reranker live models optional, see deviations)
 
 ## Summary
 Built a hybrid RAG knowledge base over `docs/knowledge/`: one-command idempotent ingestion
@@ -58,5 +58,6 @@ Five sample queries (Postgres, pgvector, top hit):
 - **Sources:** the Bangladesh Bank files are team-written summaries, not the circular text. `SOURCES.md` marks them unverified. The `trustledger.org` URLs, which pointed to a domain the team does not own, were replaced with repository links.
 
 ## Known issues / follow-ups
-- BLOCKED for the team: download the real Bangladesh Bank circular PDFs into `docs/knowledge/` and re-run ingestion; check every figure in the summaries.
+- 2026-12-25: the Bangladesh Bank summaries held superseded wallet limits and unsourced "rules". They now contain only what news reports support, and say so (`docs/knowledge/SOURCES.md`). RAG eval after the change: hit rate 1.0, precision 0.967.
+- BLOCKED: bb.org.bd refuses automated downloads. A person must download the official circular PDFs into `docs/knowledge/` and re-run ingestion.
 - Prompt 11's Explainer calls `ground_tips()`.

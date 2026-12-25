@@ -13,6 +13,12 @@ class GroupFairnessMetrics(BaseModel):
     fpr: float | None = None
 
 
+class DivisionMetrics(BaseModel):
+    division: str
+    count: int
+    approval_rate: float
+
+
 class FairnessReportResponse(BaseModel):
     """Live fairness audit report calculated across stored decisions."""
 
@@ -22,7 +28,15 @@ class FairnessReportResponse(BaseModel):
     tpr_gap: float | None = None
     fpr_gap: float | None = None
     equalized_odds_gap: float | None = None
-    fairness_ok: bool = Field(..., description="True if all disparity gaps remain <= 0.05")
+    by_division: list[DivisionMetrics] = Field(default_factory=list)
+    division_gap: float = 0.0
+    division_ok: bool = Field(
+        default=True,
+        description="False if the division gap is above 0.05 and not explained by chance",
+    )
+    fairness_ok: bool = Field(
+        ..., description="True if group gaps remain <= 0.05 and division_ok holds"
+    )
 
 
 class InclusionLiftResponse(BaseModel):

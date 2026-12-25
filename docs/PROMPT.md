@@ -22,7 +22,7 @@ Read PLAN_CONTEXT.md, PROMPT.md and all docs/PROMPT*_REPORT.md. Then execute doc
 - [x] **Prompt 7: Feature builder** — `docs/prompts/PROMPT_07.md` — report: `docs/PROMPT7_REPORT.md`
 - [x] **Prompt 8: Document OCR — bills, receipts and khata** — `docs/prompts/PROMPT_08.md` — report: `docs/PROMPT8_REPORT.md`
 - [x] **Prompt 9: Bhorsha — psychometric chat assessment** — `docs/prompts/PROMPT_09.md` — report: `docs/PROMPT9_REPORT.md`
-- [x] **Prompt 10: RAG knowledge base** — `docs/prompts/PROMPT_10.md` — report: `docs/PROMPT10_REPORT.md`
+- [ ] **Prompt 10: RAG knowledge base** — `docs/prompts/PROMPT_10.md` — report: `docs/PROMPT10_REPORT.md`
 - [x] **Prompt 11: LangGraph multi-agent pipeline** — `docs/prompts/PROMPT_11.md` — report: `docs/PROMPT11_REPORT.md`
 
 ## Integration and platform
@@ -39,15 +39,15 @@ Read PLAN_CONTEXT.md, PROMPT.md and all docs/PROMPT*_REPORT.md. Then execute doc
 - [x] **Prompt 18: Security, privacy hardening and observability** — `docs/prompts/PROMPT_18.md` — report: `docs/PROMPT18_REPORT.md`
 
 ## Launch
-- [x] **Prompt 19: Deployment — Heroku and demo environment** — `docs/prompts/PROMPT_19.md` — report: `docs/PROMPT19_REPORT.md`
-- [x] **Prompt 20: Public /docs site, README and submission pack** — `docs/prompts/PROMPT_20.md` — report: `docs/PROMPT20_REPORT.md`
-- [x] **Prompt 21: Final QA and submission readiness** — `docs/prompts/PROMPT_21.md` — report: `docs/PROMPT21_REPORT.md`
+- [ ] **Prompt 19: Deployment — Heroku and demo environment** — `docs/prompts/PROMPT_19.md` — report: `docs/PROMPT19_REPORT.md`
+- [ ] **Prompt 20: Public /docs site, README and submission pack** — `docs/prompts/PROMPT_20.md` — report: `docs/PROMPT20_REPORT.md`
+- [ ] **Prompt 21: Final QA and submission readiness** — `docs/prompts/PROMPT_21.md` — report: `docs/PROMPT21_REPORT.md`
 
 ## Web and Containers
 - [x] **Prompt 22: Borrower web app — Flutter Web from the same codebase** — `docs/prompts/PROMPT_22.md` — report: `docs/PROMPT22_REPORT.md`
-- [x] **Prompt 23: Web app polish, design parity QA and deployment** — `docs/prompts/PROMPT_23.md` — report: `docs/PROMPT23_REPORT.md`
+- [ ] **Prompt 23: Web app polish, design parity QA and deployment** — `docs/prompts/PROMPT_23.md` — report: `docs/PROMPT23_REPORT.md`
 - [x] **Prompt 24: Full-stack Dockerization — Frontend, Backend and One-Command Build** — `docs/prompts/PROMPT_24.md` — report: `docs/PROMPT24_REPORT.md`
-- [x] **Prompt 25: Live AI layer, real user uploads and model-validated decisions** — `docs/prompts/PROMPT_25.md` — report: `docs/PROMPT25_REPORT.md`
+- [ ] **Prompt 25: Live AI layer, real user uploads and model-validated decisions** — `docs/prompts/PROMPT_25.md` — report: `docs/PROMPT25_REPORT.md`
 
 ## Status
 
@@ -62,21 +62,21 @@ Read PLAN_CONTEXT.md, PROMPT.md and all docs/PROMPT*_REPORT.md. Then execute doc
 | 7 | done | docs/PROMPT7_REPORT.md | Feature builder, clipping & demo parse endpoints |
 | 8 | done | docs/PROMPT8_REPORT.md | DeepSeek-OCR for bills, receipts & khata |
 | 9 | done | docs/PROMPT9_REPORT.md | Bhorsha psychometric chat assessment |
-| 10 | done | docs/PROMPT10_REPORT.md | Hybrid RAG, pgvector, 30-question eval |
+| 10 | partial | docs/PROMPT10_REPORT.md | RAG works; official Bangladesh Bank PDFs still needed |
 | 11 | done | docs/PROMPT11_REPORT.md | LangGraph supervisor, /apply, traces |
 | 12 | done | docs/PROMPT12_REPORT.md | MCP tools over stdio + HTTP with API keys |
 | 13 | done | docs/PROMPT13_REPORT.md | Temporal LoanWorkflow + Airflow DAGs |
 | 14 | done | docs/PROMPT14_REPORT.md | Flower DP-FedAvg, AUC 0.7555 |
-| 15 | partial | docs/PROMPT15_REPORT.md | Flutter app; macOS e2e passes, emulator pending |
+| 15 | done | docs/PROMPT15_REPORT.md | Flutter app; Android emulator flows pass, recording in docs/media |
 | 16 | done | docs/PROMPT16_REPORT.md | React dashboard, live stats endpoints |
 | 17 | done | docs/PROMPT17_REPORT.md | 9 offline gates (incl. Fairlearn), CI fails on bias |
 | 18 | done | docs/PROMPT18_REPORT.md | Rate limits, CORS, metrics, Grafana, privacy.md |
-| 19 | partial | docs/PROMPT19_REPORT.md | Deploy-ready; public URLs blocked on team accounts |
-| 20 | partial | docs/PROMPT20_REPORT.md | Docs site, README, demo script, judge Q&A |
-| 21 | partial | docs/PROMPT21_REPORT.md | QA done; deploy/keys/media pending team |
+| 19 | partial | docs/PROMPT19_REPORT.md | BLOCKED: heroku login; deploy script ready, not run |
+| 20 | partial | docs/PROMPT20_REPORT.md | BLOCKED: public URL, video, deck, human rehearsal |
+| 21 | partial | docs/PROMPT21_REPORT.md | Local checks green; deployment and team items open |
 | 22 | done | docs/PROMPT22_REPORT.md | Borrower web app (Flutter Web), design tokens, /app route |
-| 23 | partial | docs/PROMPT23_REPORT.md | Real Lighthouse 86/93, real engines; deploy + Firefox (CI) pending |
-| 24 | done | docs/PROMPT24_REPORT.md | Dockerize everything frontend & backend, 1-command build |
-| 25 | done | docs/PROMPT25_REPORT.md | Live AI layer, DeepSeek client, user uploads, model validation |
+| 23 | partial | docs/PROMPT23_REPORT.md | BLOCKED: public deployment; smoke passes on Docker |
+| 24 | done | docs/PROMPT24_REPORT.md | Docker stack rebuilt and re-verified 2026-12-25 |
+| 25 | partial | docs/PROMPT25_REPORT.md | Live local AI works; BLOCKED: real phone photos, DeepSeek key |
 
 Timeline: code freeze **23 Dec 2026**, final **26 Dec 2026**.

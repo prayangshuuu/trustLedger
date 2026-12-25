@@ -17,6 +17,7 @@ export default function Processing() {
 
   const run = useCallback(async () => {
     setError(null);
+    setDone({});
     const stepDelay = motion(350);
     try {
       const result = await s.runApply();
@@ -51,16 +52,24 @@ export default function Processing() {
   }, [run]);
 
   return (
-    <TLScaffold state={s} title={s.t("processing")}>
+    <TLScaffold state={s} title={s.t("processing")} intro={s.t("processing_intro")}>
+      <ol className="processing-list" aria-busy={error == null}>
       {pipelineSteps.map((step) => (
-        <div className="tile" key={step} data-testid={`step_${step}`}>
-          {step in done ? <Icon name="check_circle" color="var(--good)" label="done" /> : <Spinner />}
+        <li className="tile" key={step} data-testid={`step_${step}`}>
+          {step in done ? <Icon name="check_circle" color="var(--good)" /> :
+            step === pipelineSteps.find((node) => !(node in done)) && error == null
+              ? <Spinner size={22} />
+              : <Icon name="unchecked" color="var(--muted)" />}
           <div className="tile-text"><div className="tile-title">{s.t(`step_${step}`)}</div></div>
-          {step in done && <span>{`${done[step].toFixed(0)} ms`}</span>}
-        </div>
+          {step in done && <span className="caption muted">{`${done[step].toFixed(0)} ms`}</span>}
+        </li>
       ))}
+      </ol>
       {error != null && (
-        <button className="btn btn-filled mt-lg" onClick={run}>{s.t("retry")}</button>
+        <div className="notice notice-warn" role="alert">
+          <p>{s.t("failed_step")}</p>
+          <button className="text-btn" onClick={run}>{s.t("retry")}</button>
+        </div>
       )}
     </TLScaffold>
   );

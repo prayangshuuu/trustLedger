@@ -27,8 +27,23 @@ export function setApiKey(key: string | null): void {
   }
 }
 
-export async function apiGet<T>(path: string, key: string = getApiKey()): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, { headers: key ? { "X-API-Key": key } : {} });
+export function getStaffToken(): string {
+  try { return sessionStorage.getItem("tl_staff_session") ?? ""; }
+  catch { return ""; }
+}
+
+export function setStaffToken(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem("tl_staff_session", token);
+    else sessionStorage.removeItem("tl_staff_session");
+  } catch { /* storage unavailable */ }
+}
+
+export async function apiGet<T>(path: string, explicitKey?: string): Promise<T> {
+  const staff = explicitKey === undefined ? getStaffToken() : "";
+  const key = explicitKey ?? getApiKey();
+  const headers: Record<string, string> = staff ? { Authorization: `Bearer ${staff}` } : key ? { "X-API-Key": key } : {};
+  const resp = await fetch(`${API_BASE}${path}`, { headers });
   if (!resp.ok) {
     let detail = resp.statusText;
     try {
@@ -39,6 +54,22 @@ export async function apiGet<T>(path: string, key: string = getApiKey()): Promis
     throw new ApiError(resp.status, String(detail));
   }
   return (await resp.json()) as T;
+}
+
+export interface Insights {
+  headline: string;
+  findings: string[];
+  actions: string[];
+}
+
+export async function portfolioInsights(): Promise<Insights> {
+  const resp = await fetch(`${API_BASE}/portal/staff/ai/insights`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${getStaffToken()}` },
+  });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new ApiError(resp.status, body.detail ?? "Insights could not be generated");
+  return body as Insights;
 }
 
 export interface Reason {
@@ -84,6 +115,9 @@ export interface GroupMetrics {
 }
 
 export interface FairnessReport {
+  by_division?: { division: string; count: number; approval_rate: number }[];
+  division_gap?: number;
+  division_ok?: boolean;
   total_decisions: number;
   by_group: Record<string, GroupMetrics>;
   approval_rate_gap: number;
@@ -98,6 +132,15 @@ export interface Bin {
   bin_end: number;
   count: number;
   approved: number;
+}
+
+export interface Reach {
+  year: number;
+  adults_without_account: number;
+  approved_without_account: number;
+  divisions: { division: string; adults_without_account: number; applicants_without_account: number; approved_without_account: number }[];
+  sources: string[];
+  note: string;
 }
 
 export interface DivisionStat {
@@ -117,6 +160,7 @@ export interface DecisionRow {
   approved: boolean;
   group: string;
   division: string | null;
+  status: string | null;
   threshold_used: number;
   fairness_ok: boolean;
   model_version: string;
@@ -132,7 +176,6 @@ export interface TraceNode {
 }
 
 export interface DecisionDetail extends DecisionRow {
-  status: string | null;
   amount_bdt: number | null;
   features: Record<string, number | null>;
   fairness: { ok: boolean; checks: Record<string, boolean>; blocked_reason: string | null } | null;
@@ -161,6 +204,7 @@ export const api = {
   overview: () => apiGet<Overview>("/stats/overview"),
   fairness: () => apiGet<FairnessReport>("/fairness/report"),
   distribution: () => apiGet<Bin[]>("/stats/score-distribution"),
+  reach: () => apiGet<Reach>("/stats/reach"),
   divisions: () => apiGet<DivisionStat[]>("/stats/divisions"),
   decisions: (limit = 50) => apiGet<{ total: number; items: DecisionRow[] }>(`/decisions?limit=${limit}`),
   decision: (id: string) => apiGet<DecisionDetail>(`/decisions/${id}`),

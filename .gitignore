@@ -20,6 +20,8 @@ __pycache__/
 
 
 # Local runtime data
+/*.db
+/*.db-*
 .storage/
 node_modules/
 dist/
@@ -28,3 +30,6 @@ coverage/
 build/
 *.log
 _video_export.tgz
+
+# Signed Android app (built, not committed)
+downloads/

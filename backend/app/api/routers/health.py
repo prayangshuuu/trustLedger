@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.deps import DbSession
 from app.config import get_settings
 from app.core.model import get_model_version
-from app.llm.client import get_llm_client
+from app.llm.client import DeepSeekClient, ai_available, get_llm_client, live_provider
 from app.parsers.ocr import get_active_ocr_backend
 
 router = APIRouter(tags=["System"])
@@ -83,39 +83,28 @@ def version() -> dict[str, str]:
 
 @router.get("/health/ai", summary="AI Engine and Models Health Check")
 def health_ai() -> dict[str, Any]:
-    """Verify LLM and OCR connectivity, active model versions, and latency without leaking API keys."""
+    """Provider, models and reachability. Public, so it spends no tokens and leaks no error text."""
     settings = get_settings()
-    ocr_backend = get_active_ocr_backend()
-    status_str = "ok"
-    error_msg: str | None = None
-    latency_ms = 0.0
-
-    if settings.LLM_MODE == "live" and settings.DEEPSEEK_API_KEY:
-        t0 = time.perf_counter()
-        try:
-            client = get_llm_client()
-            client.chat(
-                messages=[{"role": "user", "content": "ping"}],
-                model=settings.DEEPSEEK_CHAT_MODEL,
-                temperature=0.0,
-                max_tokens=2,
-            )
-            latency_ms = round((time.perf_counter() - t0) * 1000, 2)
-        except Exception as e:  # noqa: BLE001
-            latency_ms = round((time.perf_counter() - t0) * 1000, 2)
-            status_str = "degraded"
-            error_msg = str(e)
+    client = get_llm_client()
+    live = isinstance(client, DeepSeekClient)
+    t0 = time.perf_counter()
+    available = ai_available()
+    if live:
+        status_str = "ok" if available else "degraded"
     else:
-        status_str = "mock"
-
+        status_str = "mock" if settings.LLM_MODE == "mock" else "local"
     return {
         "status": status_str,
         "mode": settings.LLM_MODE,
-        "chat_model": settings.DEEPSEEK_CHAT_MODEL,
+        "provider": live_provider(),
+        "available": available,
+        "chat_model": client.chat_model
+        if isinstance(client, DeepSeekClient)
+        else settings.DEEPSEEK_CHAT_MODEL,
         "reasoner_model": settings.DEEPSEEK_REASONER_MODEL,
-        "ocr_backend": ocr_backend,
-        "latency_ms": latency_ms,
+        "ocr_backend": get_active_ocr_backend(),
+        "latency_ms": round((time.perf_counter() - t0) * 1000, 2) if live else 0.0,
         "key_configured": bool(settings.DEEPSEEK_API_KEY),
-        "error": error_msg,
+        "error": "AI provider is not responding" if live and not available else None,
         "timestamp": datetime.now(UTC).isoformat(),
     }

@@ -7,10 +7,13 @@ import 'package:go_router/go_router.dart';
 
 import '../design/theme.dart';
 import '../l10n.dart';
+import '../platform/device.dart';
 import '../platform/web_bridge.dart';
 import '../router.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/bank_panels.dart';
+import '../widgets/farm_panel.dart';
 import 'scaffold.dart';
 
 class ConnectDataScreen extends StatefulWidget {
@@ -24,6 +27,7 @@ class ConnectDataScreen extends StatefulWidget {
 
 class _ConnectDataScreenState extends State<ConnectDataScreen> {
   bool _uploading = false;
+  bool _importing = false;
   final _paste = TextEditingController();
   void Function()? _stopDrops;
 
@@ -43,45 +47,45 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
     super.dispose();
   }
 
+  bool get _account => s.personaKey == 'real_user';
+
   Future<void> _importSampleSms() async {
-    // Demo: synthetic SMS bundled with the app. The phone app reads SMS on the device.
     final raw = await rootBundle.loadString('assets/demo/moon_sms.json');
-    final data = jsonDecode(raw) as Map<String, dynamic>;
-    setState(() => s.sms = (data['sms'] as List).cast<String>());
+    final lines = ((jsonDecode(raw) as Map<String, dynamic>)['sms'] as List).cast<String>();
+    if (_account) return _readSms(rawText: lines.join('\n'));
+    setState(() => s.sms = lines);
   }
 
-  void _usePasted(String text) async {
-    final lines = text.split(RegExp(r'\r?\n')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-    setState(() => s.sms = lines);
-    if (s.personaKey == 'real_user') {
-      try {
-        final res = await s.api.uploadSms(s.userId!, rawText: text);
-        setState(() {
-          s.extractedTransactions = (res['transactions'] as List).cast<Map<String, dynamic>>();
-        });
-      } catch (e) {
-        if (mounted) showError(context, s, e);
-      }
+  /// Accounts: the server turns messages into transactions, which the borrower then checks.
+  Future<void> _readSms({String? rawText, List<int>? bytes, String? filename}) async {
+    setState(() => _importing = true);
+    try {
+      final res = await s.api.uploadSms(s.userId!, rawText: rawText, bytes: bytes, filename: filename);
+      final rows = (res['transactions'] as List).cast<Map<String, dynamic>>();
+      s.sms = [for (final row in rows) '${row['txn_id']}'];
+      s.setTransactions(Source.sms, rows);
+      _paste.clear();
+    } catch (e) {
+      if (mounted) showError(context, s, e);
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  void _usePasted(String text) {
+    if (text.trim().isEmpty) return;
+    if (_account) {
+      _readSms(rawText: text);
+    } else {
+      setState(() => s.sms = text.split(RegExp(r'\r?\n')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList());
     }
   }
 
   Future<void> _pickSmsFile() async {
     final f = await pickFile(accept: '.txt,.csv,.xml,text/plain,text/csv,text/xml');
-    if (f != null) {
-      if (s.personaKey == 'real_user') {
-        try {
-          final res = await s.api.uploadSms(s.userId!, bytes: f.bytes, filename: f.name);
-          setState(() {
-            s.extractedTransactions = (res['transactions'] as List).cast<Map<String, dynamic>>();
-            s.sms = s.extractedTransactions.map((t) => t.toString()).toList();
-          });
-        } catch (e) {
-          if (mounted) showError(context, s, e);
-        }
-      } else {
-        _usePasted(utf8.decode(f.bytes, allowMalformed: true));
-      }
-    }
+    if (f == null) return;
+    if (_account) return _readSms(bytes: f.bytes, filename: f.name);
+    _usePasted(utf8.decode(f.bytes, allowMalformed: true));
   }
 
   Future<void> _uploadSample() async {
@@ -90,7 +94,7 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
   }
 
   Future<void> _pickPhoto({required bool camera}) async {
-    final f = await pickFile(accept: 'image/jpeg,image/png,image/webp,application/pdf', camera: camera);
+    final f = await pickPhoto(camera: camera);
     if (f != null) await _upload(f.bytes, f.name, detect: true);
   }
 
@@ -116,15 +120,16 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
 
   Widget _status(bool done) => done
       ? const Icon(Icons.check_circle, color: TColor.good, semanticLabel: 'done')
-      : const Icon(Icons.radio_button_unchecked, semanticLabel: 'not yet');
+      : const Icon(Icons.add, color: TColor.ink, semanticLabel: 'add');
 
   @override
   Widget build(BuildContext context) {
     final fields = s.lastDocument?['extracted_fields'] as Map<String, dynamic>?;
+    final docAmount = fields?['amount_bdt'] ?? fields?['page_total_bdt'];
     final docLabel = fields == null
         ? null
         : '${s.t('bill_done')}: ${fields['provider'] ?? fields['merchant_or_platform'] ?? fields['shop_name'] ?? ''}'
-              ' · ৳${fields['amount_bdt'] ?? fields['page_total_bdt'] ?? ''}';
+              '${docAmount is num ? ' · ${money(docAmount, s.lang)}' : ''}';
     return ListenableBuilder(
       listenable: s,
       builder: (context, _) => TLScaffold(
@@ -133,21 +138,27 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
         body: ListView(
           padding: const EdgeInsets.all(TSpace.lg),
           children: [
+            Text(s.t('connect_intro'), style: const TextStyle(color: TColor.lightTextMuted)),
+            const SizedBox(height: TSpace.sm),
             if (s.consents.contains('sms')) ...[
               Card(
                 child: ListTile(
                   key: const Key('import_sms'),
                   leading: const Icon(Icons.sms_outlined),
-                  title: Text(s.t('import_sms')),
+                  title: Text(s.t(s.isSampleBorrower ? 'import_sms' : 'src_sms')),
                   subtitle: s.sms.isEmpty ? null : Text('${num2(s.sms.length, s.lang)} ${s.t('sms_loaded')}'),
-                  trailing: _status(s.sms.isNotEmpty),
-                  onTap: _importSampleSms,
+                  trailing: _importing
+                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                      : s.isSampleBorrower || s.sms.isNotEmpty
+                      ? _status(s.sms.isNotEmpty)
+                      : null,
+                  onTap: _importing || !s.isSampleBorrower ? null : _importSampleSms,
                 ),
               ),
-              if (kIsWeb)
+              if (kIsWeb || _account)
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(TSpace.md),
+                    padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -169,12 +180,12 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
                           children: [
                             OutlinedButton(
                               key: const Key('use_pasted'),
-                              onPressed: () => _usePasted(_paste.text),
+                              onPressed: _importing ? null : () => _usePasted(_paste.text),
                               child: Text(s.t('use_pasted')),
                             ),
                             OutlinedButton.icon(
                               key: const Key('sms_txt'),
-                              onPressed: _pickSmsFile,
+                              onPressed: _importing ? null : _pickSmsFile,
                               icon: const Icon(Icons.upload_file),
                               label: Text(s.t('upload_txt')),
                             ),
@@ -185,61 +196,84 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
                   ),
                 ),
             ],
-            if (s.consents.contains('ocr') || s.consents.contains('bills')) ...[
+            if (s.consents.contains('sms') && _account) StatementPanel(state: s),
+            if ((s.consents.contains('ocr') || s.consents.contains('bills')) && !s.ocrAvailable)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: TSpace.md),
+                child: Text(s.t('ocr_unavailable'), style: const TextStyle(color: TColor.warn)),
+              )
+            else if (s.consents.contains('ocr') || s.consents.contains('bills'))
               Card(
-                child: ListTile(
-                  key: const Key('upload_bill'),
-                  leading: const Icon(Icons.receipt_long_outlined),
-                  title: Text(s.t('upload_bill')),
-                  subtitle: docLabel == null ? null : Text(docLabel),
-                  trailing: _uploading
-                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                      : _status(fields != null),
-                  onTap: _uploading ? null : _uploadSample,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      key: const Key('upload_bill'),
+                      leading: const Icon(Icons.receipt_long_outlined),
+                      title: Text(s.t('upload_bill')),
+                      subtitle: docLabel == null ? null : Text(docLabel),
+                      trailing: _uploading
+                          ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                          : s.isSampleBorrower || fields != null
+                          ? _status(fields != null)
+                          : null,
+                      onTap: _uploading || !s.isSampleBorrower ? null : _uploadSample,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: TSpace.lg),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              key: const Key('pick_photo'),
+                              onPressed: _uploading ? null : () => _pickPhoto(camera: false),
+                              icon: const Icon(Icons.photo_library_outlined),
+                              label: Text(s.t('choose_photo')),
+                            ),
+                          ),
+                          const SizedBox(width: TSpace.sm),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              key: const Key('camera_photo'),
+                              onPressed: _uploading ? null : () => _pickPhoto(camera: true),
+                              icon: const Icon(Icons.photo_camera_outlined),
+                              label: Text(s.t('take_photo')),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (kIsWeb)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: TSpace.lg),
+                        child: Text(
+                          s.t('drop_hint'),
+                          style: const TextStyle(color: TColor.lightTextMuted, fontSize: TType.bodySmall),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (kIsWeb)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: TSpace.xs),
-                  child: Wrap(
-                    spacing: TSpace.sm,
-                    runSpacing: TSpace.sm,
-                    children: [
-                      OutlinedButton.icon(
-                        key: const Key('pick_photo'),
-                        onPressed: _uploading ? null : () => _pickPhoto(camera: false),
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: Text(s.t('choose_photo')),
-                      ),
-                      OutlinedButton.icon(
-                        key: const Key('camera_photo'),
-                        onPressed: _uploading ? null : () => _pickPhoto(camera: true),
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: Text(s.t('take_photo')),
-                      ),
-                      Text(
-                        s.t('drop_hint'),
-                        style: const TextStyle(color: TColor.lightTextMuted, fontSize: TType.bodySmall),
-                      ),
-                    ],
-                  ),
-                ),
+            if (s.consents.contains('bank')) ...[
+              if (s.bankAvailable || s.sampleSession) BankPanel(state: s),
+              if (s.tillAvailable || s.sampleSession) TillPanel(state: s),
             ],
+            if (s.consents.contains('farm')) FarmPanel(state: s),
           ],
         ),
         bottom: FilledButton(
           key: const Key('get_score'),
-          onPressed: () {
-            if (s.personaKey == 'real_user' &&
-                (s.extractedTransactions.isNotEmpty || s.extractedBills.isNotEmpty)) {
-              context.push(Routes.review);
-            } else {
-              context.push(Routes.processing);
-            }
-          },
+          onPressed: _importing || _uploading
+              ? null
+              : () {
+                  if (_account && (s.extractedTransactions.isNotEmpty || s.extractedBills.isNotEmpty)) {
+                    context.push(Routes.review);
+                  } else {
+                    context.push(Routes.processing);
+                  }
+                },
           child: Text(
-            s.personaKey == 'real_user' &&
-                    (s.extractedTransactions.isNotEmpty || s.extractedBills.isNotEmpty)
+            _account && (s.extractedTransactions.isNotEmpty || s.extractedBills.isNotEmpty)
                 ? s.t('review_title')
                 : s.t('get_score'),
           ),

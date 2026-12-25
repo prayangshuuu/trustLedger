@@ -11,6 +11,10 @@ class PickedFile {
   final Uint8List bytes;
 }
 
+const pdfFile = 'application/pdf';
+
+Future<void> loadSession() async {}
+
 String? sessionGet(String key) {
   try {
     return web.window.sessionStorage.getItem(key);

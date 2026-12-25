@@ -188,6 +188,9 @@ DOCUMENTS = [
 def create_sample_images():
     labels_data = []
     for doc in DOCUMENTS:
+        labels_data.append({k: doc[k] for k in ("filename", "type", "expected")})
+        if doc["type"] == "khata_page":
+            continue  # Pillow cannot draw Bangla; evals/khata/render.mjs makes these images
         img = Image.new("RGB", (800, 1000), color=(248, 249, 250))
         draw = ImageDraw.Draw(img)
 
@@ -212,14 +215,6 @@ def create_sample_images():
 
         img_path = IMG_DIR / doc["filename"]
         img.save(img_path, "JPEG", quality=90)
-
-        labels_data.append(
-            {
-                "filename": doc["filename"],
-                "type": doc["type"],
-                "expected": doc["expected"],
-            }
-        )
 
     with open(LABELS_PATH, "w", encoding="utf-8") as f:
         json.dump(labels_data, f, indent=2)

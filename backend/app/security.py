@@ -7,17 +7,19 @@ that call sits behind phone OTP). The token is then the only way to act as that 
 import base64
 import hashlib
 import hmac
+import secrets
 import time
 
 from app.config import get_settings
 
 PREFIX = "tl1"
 DEFAULT_TTL_SECONDS = 12 * 3600
+_PROCESS_SECRET = secrets.token_bytes(32)
 
 
 def _secret() -> bytes:
     secret = get_settings().SESSION_SECRET
-    return (secret or "trustledger-dev-session-secret").encode()
+    return secret.encode() if secret else _PROCESS_SECRET
 
 
 def _sign(payload: str) -> str:

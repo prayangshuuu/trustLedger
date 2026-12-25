@@ -13,7 +13,7 @@ Dockerized the complete TrustLedger platform into a reproducible multi-stage arc
 | `docker-compose.yml` | Root Docker Compose definition with postgres, redis, minio, temporal, api, worker, mcp, prometheus, grafana |
 | `infra/docker-compose.yml` | Updated infra compose topology with healthcheck conditions and persistence |
 | `infra/docker-entrypoint.sh` | Container entrypoint script executing alembic migrations, demo seeding, and uvicorn on PORT |
-| `infra/docker-smoke.sh` | 7-point automated verification script checking health, dashboard (/), borrower app (/app/), docs, scoring, prometheus/grafana, and MCP |
+| `infra/docker-smoke.sh` | 7-point automated verification script checking health, dashboard (/), borrower app (/app/), docs, scoring, AI status, and MCP |
 | `Makefile` | Added `docker-build`, `docker-up`, `docker-down`, `docker-clean`, `docker-smoke` targets |
 | `.dockerignore` | Optimized build context excluding host virtualenv, caches, native mobile artifacts, and test data |
 | `backend/app/api/routers/health.py` | Added Redis connectivity healthcheck and status reporting |
@@ -56,4 +56,5 @@ make docker-clean
 - Extended `/health` endpoint with a Redis ping probe so container orchestrators can accurately track caching readiness alongside database health.
 
 ## Known issues / follow-ups
+- 2026-12-25: rebuilt from the current code and re-run on separate ports: `docker-smoke.sh` 7/7, `smoke.sh` 17/17, migrations at head with no drift, no secrets in the image. Prometheus and Grafana had been removed from compose, so the smoke test checks AI status instead. Image size 2.29 GB. The run used canned AI.
 - Prompt 25 introduces live DeepSeek AI layer and OCR fallback profiles into the container runtime.

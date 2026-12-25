@@ -10,7 +10,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel
+from scipy.stats import chi2_contingency
 
+from app.config import get_settings
 from app.core.model import load_meta
 
 VALID_GROUPS: tuple[str, ...] = ("F_rural", "F_urban", "M_rural", "M_urban")
@@ -40,6 +42,15 @@ class FairnessAudit(BaseModel):
         return getattr(self, item)
 
 
+def thresholds() -> dict[str, float]:
+    """Cut-off per group: calibrated, or the same for all when SINGLE_CUTOFF is on."""
+    meta = load_meta()
+    calibrated: dict[str, float] = meta.get("group_thresholds", {})
+    if get_settings().SINGLE_CUTOFF:
+        return dict.fromkeys(calibrated, float(meta["threshold"]))
+    return calibrated
+
+
 def get_group_threshold(group: str) -> float:
     """Retrieve calibrated decision threshold for a specific demographic group.
 
@@ -52,8 +63,7 @@ def get_group_threshold(group: str) -> float:
     Raises:
         ValueError: If group is not present in model metadata.
     """
-    meta = load_meta()
-    group_thresholds: dict[str, float] = meta.get("group_thresholds", {})
+    group_thresholds = thresholds()
     if group not in group_thresholds:
         valid_keys = list(group_thresholds.keys()) if group_thresholds else list(VALID_GROUPS)
         raise ValueError(
@@ -74,6 +84,24 @@ def decide(p_repay: float, group: str) -> bool:
     """
     threshold = get_group_threshold(group)
     return bool(p_repay >= threshold)
+
+
+def division_gap(approved: dict[str, tuple[int, int]]) -> tuple[float, bool]:
+    """Approval gap between divisions and whether it is acceptable.
+
+    `approved` maps division -> (approvals, decisions). Small divisions swing by chance (at 250
+    decisions, 8 points means little), so a gap above 0.05 fails only when a chi-square test says
+    it is unlikely to be luck (p < 0.01).
+    """
+    counts = {d: c for d, c in approved.items() if c[1] > 0}
+    if len(counts) < 2:
+        return 0.0, True
+    rates = [a / n for a, n in counts.values()]
+    gap = max(rates) - min(rates)
+    table = np.array([[a, n - a] for a, n in counts.values()])
+    if gap <= 0.05 or not table.sum(axis=0).all():
+        return gap, True
+    return gap, bool(chi2_contingency(table).pvalue >= 0.01)
 
 
 def audit(decisions: Sequence[Any] | pd.DataFrame) -> FairnessAudit:

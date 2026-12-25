@@ -135,6 +135,8 @@ def client_key(request: Request) -> str:
 
 
 EXEMPT_PATHS = {"/health", "/metrics", "/version"}
+UPLOAD_PATHS = ("/documents", "/upload/sms", "/upload/statement", "/upload/bkash-statement")
+AI_PATHS = ("/assistant", "/portal/staff/ai")
 
 
 class GuardMiddleware(BaseHTTPMiddleware):
@@ -144,6 +146,8 @@ class GuardMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         s = get_settings()
         self.limiter = RateLimiter(s.RATE_LIMIT_PER_MINUTE)
+        self.login_limiter = RateLimiter(10)
+        self.ai_limiter = RateLimiter(15)
         self.max_body = s.MAX_BODY_BYTES
         self.max_upload = s.MAX_UPLOAD_BYTES
 
@@ -152,10 +156,30 @@ class GuardMiddleware(BaseHTTPMiddleware):
     ) -> Response:
         path = request.url.path
         length = int(request.headers.get("content-length") or 0)
-        limit = self.max_upload if path.startswith("/documents") else self.max_body
+        limit = self.max_upload if path.startswith(UPLOAD_PATHS) else self.max_body
         if length > limit:
             return JSONResponse(
                 {"error": "PAYLOAD_TOO_LARGE", "detail": f"Body exceeds {limit} bytes"}, 413
+            )
+        if request.method == "POST" and path in {
+            "/portal/staff/login",
+            "/portal/borrower/login",
+            "/portal/borrower/register",
+        }:
+            ip = request.client.host if request.client else "unknown"
+            if not self.login_limiter.allow(ip)[0]:
+                return JSONResponse(
+                    {"detail": "Try again in a minute"}, 429, headers={"Retry-After": "60"}
+                )
+        if (
+            request.method == "POST"
+            and path.startswith(AI_PATHS)
+            and not self.ai_limiter.allow(client_key(request))[0]
+        ):
+            return JSONResponse(
+                {"error": "RATE_LIMITED", "detail": "Try again in a minute"},
+                429,
+                headers={"Retry-After": "60"},
             )
         if path not in EXEMPT_PATHS and request.method != "OPTIONS":
             ok, remaining = self.limiter.allow(client_key(request))

@@ -75,4 +75,5 @@ dashboard `npm ci`, tsc, test, build, and Flutter `pub get`, analyze, test. All 
 - [x] Release tagged (local tag)
 
 ## Known issues / follow-ups
+- 2026-12-25: re-run: 286 backend tests, all offline gates, 19 Flutter tests, Docker smoke 7/7 and `infra/smoke.sh` 17/17 pass. The Android emulator run and a live AI run (Ollama) are done. Deployment, DeepSeek run, video, deck and human rehearsal remain BLOCKED on the team.
 See `ALL_FINAL_REPORT.md` at the repository root for the full fix list, what is still demo, and improvements.

@@ -23,6 +23,7 @@ class ApplyResult:
     application_id: str | None = None
     decision_id: str | None = None
     score: int | None = None
+    due_dates: list[str] = field(default_factory=list)  # empty: every interval_days
 
 
 @dataclass

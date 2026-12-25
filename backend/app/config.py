@@ -23,19 +23,32 @@ class Settings(BaseSettings):
     # LLM & AI Services (DeepSeek)
     DEEPSEEK_API_KEY: str | None = None
     DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
-    DEEPSEEK_CHAT_MODEL: str = "deepseek-chat"
-    DEEPSEEK_REASONER_MODEL: str = "deepseek-reasoner"
+    DEEPSEEK_CHAT_MODEL: str = "deepseek-flash"
+    DEEPSEEK_REASONER_MODEL: str = "deepseek-v4-pro"
     # OpenAI-compatible server hosting DeepSeek-OCR (e.g. vLLM), base URL without /chat/completions
     DEEPSEEK_OCR_URL: str | None = None
     DEEPSEEK_OCR_MODEL: str = "deepseek-ai/DeepSeek-OCR"
     DEEPSEEK_OCR_API_KEY: str | None = None
-    OCR_BACKEND: str = "auto"  # auto | deepseek-ocr-local | tesseract | mock
-    LLM_MODE: str = "mock"
+    OCR_BACKEND: str = (
+        "auto"  # auto | deepseek-ocr-local | ollama-vision | deepseek-vision | tesseract | mock
+    )
+    LLM_MODE: str = "local"  # local | live | mock
+    # Which provider serves LLM_MODE=live: auto picks DeepSeek when its key is set, else Ollama
+    LLM_PROVIDER: str = "auto"  # auto | deepseek | ollama
+    OLLAMA_BASE_URL: str = "http://localhost:11434/v1"
+    OLLAMA_CHAT_MODEL: str = "gemma3:12b"
+    OLLAMA_VISION_MODEL: str = "gemma3:12b"
+    OLLAMA_TIMEOUT_SECONDS: float = 120.0
     LLM_SESSION_TOKEN_BUDGET: int = 50_000
 
     @model_validator(mode="after")
     def _apply_live_default(self) -> "Settings":
-        if "LLM_MODE" not in os.environ and self.DEEPSEEK_API_KEY and self.DEEPSEEK_API_KEY.strip():
+        if (
+            "LLM_MODE" not in self.model_fields_set
+            and "LLM_MODE" not in os.environ
+            and self.DEEPSEEK_API_KEY
+            and self.DEEPSEEK_API_KEY.strip()
+        ):
             self.LLM_MODE = "live"
         return self
 
@@ -45,6 +58,17 @@ class Settings(BaseSettings):
     R2_SECRET_KEY: str | None = None
     R2_BUCKET: str = "trustledger"
     STORAGE_ENCRYPTION_KEY: str | None = None
+
+    # Crop greenness (NASA MODIS via ORNL DAAC, no key). Empty turns the farm forecast off.
+    NDVI_BASE_URL: str = "https://modis.ornl.gov/rst/api/v1"
+
+    # Open Bank Project server. Empty turns open banking off.
+    OBP_BASE_URL: str = ""
+    # Safaricom Daraja server for shop till sales. Empty turns the import off.
+    MPESA_BASE_URL: str = ""
+
+    # True approves everyone at one cut-off instead of the group-calibrated ones.
+    SINGLE_CUTOFF: bool = False
 
     # RAG
     EMBEDDINGS_MODE: str = "hash"  # hash | bge-m3
@@ -67,10 +91,14 @@ class Settings(BaseSettings):
 
     # Application & Workflow Settings
     DEMO_MODE: bool = False
+    # One-click borrower and loan officer roles (no password; not for real deployments)
+    DEMO_LOGINS: bool = False
     # Built dashboard served at / (relative to the repo root); ignored if no build exists
     DASHBOARD_DIR: str = "apps/dashboard/dist"
     # React (Vite) build of the borrower web app, served at /app (apps/borrower, base "/app/")
     BORROWER_WEB_DIR: str = "apps/borrower/dist"
+    # Android app offered on the borrower home page; ignored while the file does not exist
+    ANDROID_APK: str = "downloads/trustledger.apk"
     TEMPORAL_HOST: str = "localhost:7233"
     MODEL_DIR: str = "models"
 

@@ -1,6 +1,6 @@
 # TrustLedger Bhorsha Psychometric Questionnaire
-# 12 contextual scenarios designed for Bangladeshi unbanked borrowers (garment workers, gig workers, small shop owners)
-# Covers: Planning, Saving, Risk Attitude, Consistency, and Emergency Preparedness.
+# 14 contextual scenarios designed for Bangladeshi unbanked borrowers (garment workers, gig workers, small shop owners)
+# Covers: Planning, Saving, Risk Attitude, Consistency, Emergency Preparedness, and Entrepreneurship.
 
 questions:
   - id: "plan_01"
@@ -122,3 +122,24 @@ questions:
       strong: "তৎক্ষণাৎ ভুল ধরিয়ে দিয়ে অতিরিক্ত টাকা ফেরত দেন।"
       moderate: "যদি মনে হয় দোকানদার গরিব তবে ফেরত দেন।"
       weak: "নিজের লাভ মনে করে চুপচাপ রেখে দেন।"
+
+  # Worded so that people who do not run a business can answer from everyday life
+  - id: "biz_01"
+    dimension: "entrepreneurship"
+    bangla: "ধরুন ছোট একটা ব্যবসা বা বাড়তি আয়ের কাজ শুরু করতে আপনার হাতে ১০,০০০ টাকা আছে। প্রথমে কী কী করবেন?"
+    english: "Suppose you have 10,000 taka to start a small business or a side income. What would you do first?"
+    pair_id: null
+    rubric:
+      strong: "আগে চাহিদা ও খরচ যাচাই করেন, অল্প দিয়ে শুরু করেন, কিছু টাকা হাতে রাখেন এবং লাভ-ক্ষতির হিসাব রাখেন।"
+      moderate: "কী করবেন তার ধারণা আছে, তবে খরচ, চাহিদা বা ঝুঁকির হিসাব স্পষ্ট নয়।"
+      weak: "কোনো যাচাই ছাড়াই সব টাকা একবারে লাগিয়ে দেন বা অন্য কাজে খরচ করে ফেলেন।"
+
+  - id: "biz_02"
+    dimension: "entrepreneurship"
+    bangla: "কয়েক সপ্তাহ ধরে আপনার আয় বা বিক্রি কমে গেলে আপনি কী বদলাবেন?"
+    english: "If your income or sales fell for a few weeks, what would you change?"
+    pair_id: null
+    rubric:
+      strong: "কারণ খুঁজে বের করেন, খরচ কমান এবং নতুন ক্রেতা, পণ্য বা কাজের চেষ্টা করেন।"
+      moderate: "খরচ কমান বা অপেক্ষা করেন, তবে আয় বাড়ানোর নির্দিষ্ট চেষ্টা নেই।"
+      weak: "কিছুই বদলান না, বা ধার করে আগের মতো চলতে থাকেন।"

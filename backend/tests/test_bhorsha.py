@@ -99,16 +99,16 @@ def test_anti_gaming_detection() -> None:
     assert "duplicate_answer" in dup_ev.anti_gaming_flags
 
 
-def test_bhorsha_session_lifecycle_and_max_12_turns() -> None:
-    """Verify session starts, steps through questions, and terminates in <= 12 turns."""
+def test_bhorsha_session_lifecycle_and_max_14_turns() -> None:
+    """Verify session starts, steps through questions, and terminates in <= 14 turns."""
     session_id, first_q = start_bhorsha_session("user-test-session")
     assert session_id.startswith("bhorsha_")
     assert first_q["turn"] == 1
-    assert first_q["total_turns"] <= 12
+    assert first_q["total_turns"] <= 14
 
     turns = 1
     completed = False
-    for _ in range(15):
+    for _ in range(17):
         resp = answer_bhorsha_question(session_id, "আমি নিয়ম মেনে খরচের পরিকল্পনা করি ও ডিপিএস করি।")
         if resp["completed"]:
             completed = True
@@ -116,7 +116,7 @@ def test_bhorsha_session_lifecycle_and_max_12_turns() -> None:
         turns += 1
 
     assert completed is True
-    assert turns <= 12
+    assert turns <= 14
 
     result = get_bhorsha_result(session_id)
     assert 0.0 <= result.bhorsha_score <= 100.0
@@ -154,7 +154,7 @@ def test_zero_history_user_completes_bhorsha_and_gets_full_score_decision() -> N
         session_id = start_resp.json()["session_id"]
 
         # 4. Answer scenarios
-        for _ in range(12):
+        for _ in range(14):
             ans_resp = client.post(
                 f"/bhorsha/{session_id}/answer",
                 json={
@@ -218,4 +218,4 @@ def test_rubric_scoring_goes_through_llm_client(monkeypatch: pytest.MonkeyPatch)
     assert ev.score == 88
     assert "<task>bhorsha_rubric</task>" in seen["system"]
     assert "01711223344" not in seen["user"]
-    assert scorer.prompt_version("scorer") == "1.0.0"
+    assert scorer.prompt_version("scorer") == "1.1.0"

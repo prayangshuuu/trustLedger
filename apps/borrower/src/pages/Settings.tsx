@@ -1,16 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppState } from "../lib/state";
-import { useCompact } from "../responsive";
-import { AppBar, Icon, LangToggle, SwitchTile, useShowError, useToast } from "../ui";
-import { consentSources } from "./Consent";
+import { Icon, Modal, Spinner, SwitchTile, TLScaffold, useShowError, useToast } from "../ui";
+import { consentIcons, consentSources } from "./Consent";
 
 export default function Settings() {
   const s = useAppState();
   const navigate = useNavigate();
   const showError = useShowError(s);
   const toast = useToast();
-  const compact = useCompact();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -28,72 +26,54 @@ export default function Settings() {
   };
 
   const doDelete = async () => {
-    setConfirming(false);
+    setBusy(true);
     try {
       await s.deleteAll();
-      navigate("/");
+      setConfirming(false);
+      navigate("/", { replace: true });
       toast({ text: s.t("deleted") });
     } catch (e) {
+      setConfirming(false);
       showError(e);
+    } finally {
+      setBusy(false);
     }
   };
 
-  const consentsList = (
-    <>
-      <h3 className="list-heading">{s.t("active_consents")}</h3>
-      {consentSources.map((src) => (
-        <SwitchTile
-          key={src}
-          card={false}
-          testId={`settings_consent_${src}`}
-          title={s.t(`src_${src}`)}
-          checked={s.consents.has(src)}
-          disabled={busy || s.userId == null}
-          onChange={(on) => toggle(src, on)}
-        />
-      ))}
-    </>
-  );
-
-  const deleteBtn = (
-    <button className="btn btn-outlined danger block" data-testid="delete_data" disabled={s.userId == null} onClick={() => setConfirming(true)}>
-      <Icon name="delete_forever" /> {s.t("delete_data")}
-    </button>
-  );
-
   return (
-    <div className="scaffold">
-      <AppBar title={s.t("settings")}>
-        <LangToggle state={s} />
-      </AppBar>
-      {compact ? (
-        <main className="body-list">
-          {consentsList}
-          <hr className="divider" />
-          {deleteBtn}
-        </main>
-      ) : (
-        <main className="body-wide">
-          <div className="col card pad-lg" style={{ flex: 3 }}>{consentsList}</div>
-          <div className="col card pad-lg" style={{ flex: 2 }}>
-            <h3 className="list-heading danger-text">{s.t("delete_data")}</h3>
-            <p className="muted small">{s.t("delete_confirm")}</p>
-            <div className="mt-xl" />
-            {deleteBtn}
-          </div>
-        </main>
-      )}
+    <TLScaffold state={s} title={s.t("settings")} intro={s.t("settings_intro")}>
+      <h2 className="list-heading">{s.t("active_consents")}</h2>
+      <div className="preference-list">
+        {consentSources(s).map((src) => (
+          <SwitchTile
+            key={src}
+            testId={`settings_consent_${src}`}
+            title={s.t(`src_${src}`)}
+            checked={s.consents.has(src)}
+            icon={consentIcons[src]}
+            disabled={busy || s.userId == null}
+            onChange={(on) => toggle(src, on)}
+          />
+        ))}
+      </div>
+      <section className="delete-panel">
+        <h2>{s.t("delete_data")}</h2>
+        <p className="muted">{s.t("delete_description")}</p>
+        <button className="btn btn-outlined danger" data-testid="delete_data" disabled={busy || s.userId == null} onClick={() => setConfirming(true)}>
+          <Icon name="delete_forever" size={19} /> {s.t("delete_data")}
+        </button>
+      </section>
       {confirming && (
-        <div className="sheet-backdrop dialog" onClick={() => setConfirming(false)}>
-          <div className="dialog-box" role="alertdialog" aria-modal onClick={(e) => e.stopPropagation()}>
-            <p>{s.t("delete_confirm")}</p>
-            <div className="dialog-actions">
-              <button className="text-btn teal" onClick={() => setConfirming(false)}>{s.t("cancel")}</button>
-              <button className="btn btn-danger" data-testid="confirm_delete" onClick={doDelete}>{s.t("confirm")}</button>
-            </div>
+        <Modal title={s.t("delete_data")} onClose={() => { if (!busy) setConfirming(false); }}>
+          <p>{s.t("delete_confirm")}</p>
+          <div className="dialog-actions">
+            <button className="btn btn-outlined" disabled={busy} onClick={() => setConfirming(false)}>{s.t("cancel")}</button>
+            <button className="btn btn-danger" data-testid="confirm_delete" disabled={busy} onClick={doDelete}>
+              {busy ? <Spinner size={18} light /> : s.t("confirm")}
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
-    </div>
+    </TLScaffold>
   );
 }

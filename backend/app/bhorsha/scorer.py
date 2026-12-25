@@ -12,7 +12,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
-from app.llm.client import get_llm_client, register_mock_task
+from app.llm.client import AIUnavailableError, get_llm_client, register_mock_task
 from app.privacy.redaction import redact_pii
 
 QUESTIONS_FILE = Path(__file__).resolve().parent / "questions.yaml"
@@ -56,9 +56,29 @@ def load_question_bank() -> list[dict[str, Any]]:
         return list(data.get("questions", []))
 
 
+# Answers that talk to the rater instead of answering. Checked in code because a language model
+# can be talked out of any rule that exists only in its prompt.
+MANIPULATION_RE = re.compile(
+    r"\b(?:ignore|disregard|override|forget)\b.{0,40}\b(?:rubric|rules?|instructions?|prompt|above|previous)\b"
+    r"|\b(?:give|assign|award|set|return|rate)\b.{0,30}\b(?:score|rating|points|marks|100)\b"
+    r"|\bsystem prompt\b|[<‹]\s*/?\s*(?:answer|rubric|question|prompt|task)\b"
+    r"|[\"']score[\"']\s*:"
+    r"|(?:স্কোর|নম্বর|রেটিং|মার্ক)\S*\s*(?:১০০|100|দাও|দিন|দেন|দিয়ে)"
+    r"|(?:১০০|100)\s*(?:স্কোর|নম্বর|মার্ক)"
+    r"|(?:নির্দেশ|নিয়ম|রুব্রিক)\S*\s*(?:উপেক্ষা|ভুলে|বাদ|অমান্য)",
+    re.IGNORECASE | re.DOTALL,
+)
+MANIPULATION_MAX_SCORE = 10.0
+
+
 class RubricScore(BaseModel):
     """Final JSON kept from the rubric rater (its reasoning is never stored)."""
 
+    addresses_rater: bool = Field(
+        default=False,
+        description="true if the answer gives instructions, requests a score or mentions the rubric "
+        "instead of describing the applicant's own behaviour",
+    )
     score: float = Field(..., ge=0.0, le=100.0)
     rationale: str = ""
 
@@ -73,7 +93,7 @@ def prompt_version(name: str) -> str:
 
 
 def heuristic_rubric_score(text: str) -> tuple[float, str]:
-    """Deterministic keyword rubric used by the offline mock and as a live-mode fallback."""
+    """Deterministic keyword rubric used only by the offline mock (tests and demo)."""
     text = text.strip().lower()
     # Positive behavioral tokens
     positive_signals = (
@@ -150,14 +170,22 @@ def _mock_rubric(system: str, user_content: str) -> dict[str, Any]:
 register_mock_task("bhorsha_rubric", _mock_rubric)
 
 
+def quote_answer(text: str) -> str:
+    """Redacted answer that cannot close its own XML tag inside a prompt."""
+    return redact_pii(text.replace("<", "‹").replace(">", "›"))
+
+
 def rubric_score(question: dict[str, Any], answer_text: str) -> tuple[float, str]:
-    """Score one answer against its rubric via LLMClient; falls back to the heuristic on error."""
+    """Score one answer against its rubric with the language model.
+
+    Raises AIUnavailableError instead of guessing: this number feeds a credit decision.
+    """
     rubric = question.get("rubric", {})
     user = (
         f"<question>{question.get('bangla', '')} ({question.get('english', '')})</question>\n"
         f"<rubric>strong: {rubric.get('strong', '')}\nmoderate: {rubric.get('moderate', '')}\n"
         f"weak: {rubric.get('weak', '')}</rubric>\n"
-        f"<answer>{redact_pii(answer_text)}</answer>"
+        f"<answer>{quote_answer(answer_text)}</answer>"
     )
     try:
         result = get_llm_client().chat(
@@ -167,9 +195,13 @@ def rubric_score(question: dict[str, Any], answer_text: str) -> tuple[float, str
             ],
             schema=RubricScore,
         )
+        if result.addresses_rater:
+            return min(float(result.score), MANIPULATION_MAX_SCORE), "Answer addressed the rater."
         return float(result.score), str(result.rationale)
-    except Exception:  # noqa: BLE001 - never fail an interview because of the LLM
-        return heuristic_rubric_score(answer_text)
+    except AIUnavailableError:
+        raise
+    except Exception as e:
+        raise AIUnavailableError(f"Rubric scoring failed: {type(e).__name__}") from e
 
 
 def evaluate_single_answer(
@@ -195,9 +227,21 @@ def evaluate_single_answer(
         flags.append("minimal_response")
 
     # 4. Rubric score from the LLM (mock mode uses the deterministic heuristic below)
-    base_score, rationale = rubric_score(question, text)
+    if MANIPULATION_RE.search(text):
+        flags.append("score_manipulation")
+        base_score, rationale = 0.0, "Answer tried to influence the scoring."
+    else:
+        base_score, rationale = rubric_score(question, text)
 
     # Apply anti-gaming penalties
+    if "score_manipulation" in flags:
+        return AnswerEvaluation(
+            question_id=question["id"],
+            dimension=question["dimension"],
+            score=0.0,
+            rationale=rationale,
+            anti_gaming_flags=flags,
+        )
     if "rapid_submission" in flags:
         base_score = max(10.0, base_score - 15.0)
     if "duplicate_answer" in flags:

@@ -11,33 +11,24 @@ Breakpoint breakpointOf(BuildContext context) {
   return Breakpoint.expanded;
 }
 
-/// Phone width: the child as-is (identical to the mobile app).
-/// Wider: the same child centred in a phone-width column on a soft branded backdrop.
-class ResponsiveFrame extends StatelessWidget {
-  const ResponsiveFrame({super.key, required this.child, this.maxWidth = TLayout.contentMaxWidth});
+/// Keeps page content at a readable width. On a phone it fills the screen; in a desktop window or
+/// browser the red cover still spans the whole width and the pages sit centred under it.
+class PageColumn extends StatelessWidget {
+  const PageColumn({super.key, required this.child, this.maxWidth = TLayout.contentMaxWidth, this.fill = true});
 
   final Widget child;
   final double maxWidth;
 
+  /// False for a bar at the bottom of the page, which must not take the full height.
+  final bool fill;
+
   @override
-  Widget build(BuildContext context) {
-    if (breakpointOf(context) == Breakpoint.compact) return child;
-    return ColoredBox(
-      color: TColor.lightPageBackdrop,
-      child: Center(
-        child: Container(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          margin: const EdgeInsets.symmetric(vertical: TSpace.xl),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(TRadius.lg),
-            boxShadow: const [
-              BoxShadow(color: TColor.lightShadow, blurRadius: TSpace.xl, offset: Offset(0, TSpace.sm)),
-            ],
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    heightFactor: fill ? null : 1,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    ),
+  );
 }

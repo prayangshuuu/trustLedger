@@ -1,0 +1,59 @@
+# Single-server deployment behind a reverse proxy on the host (see infra/vps/README.md).
+# Only the API (both web apps included) and Postgres run here; photos are encrypted on a local volume.
+name: trustledger
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trustledger
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: trustledger
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    mem_limit: 768m
+
+  api:
+    image: trustledger-app:vps
+    build:
+      context: ../..
+      dockerfile: infra/Dockerfile
+    command: ["api"]
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8098}:8000"
+    environment:
+      DATABASE_URL: postgresql://trustledger:${POSTGRES_PASSWORD}@postgres:5432/trustledger
+      REDIS_URL: ""
+      PORT: "8000"
+      DEMO_MODE: "false"
+      DEMO_LOGINS: ${DEMO_LOGINS:-false}
+      OBP_BASE_URL: ${OBP_BASE_URL:-}
+      MPESA_BASE_URL: ${MPESA_BASE_URL:-}
+      SINGLE_CUTOFF: ${SINGLE_CUTOFF:-false}
+      LLM_MODE: ${LLM_MODE:-local}
+      LLM_PROVIDER: deepseek
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      SESSION_SECRET: ${SESSION_SECRET:?set it in .env}
+      STORAGE_ENCRYPTION_KEY: ${STORAGE_ENCRYPTION_KEY:?set it in .env}
+      CORS_ORIGINS: ${PUBLIC_URL:?set it in .env}
+    volumes:
+      - documents:/srv/.storage
+      - ./downloads:/srv/downloads:ro # trustledger.apk, offered on the home page
+    mem_limit: 2g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      start_period: 180s
+      retries: 5
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+    depends_on: [postgres] # the entrypoint waits for the database
+
+volumes:
+  pg_data:
+  documents:

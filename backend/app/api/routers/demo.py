@@ -33,7 +33,9 @@ def _require_demo() -> None:
 @router.get("/personas", summary="Demo persona user IDs")
 def personas(db: DbSession, _api_key: ApiKeyAuth = None) -> list[dict[str, Any]]:
     _require_demo()
-    from app.demo_seed import hash_phone
+    from app.demo_seed import hash_phone, restore_missing_personas
+
+    restore_missing_personas(db)
 
     out = []
     for key, phone in PERSONA_PHONES.items():
@@ -51,7 +53,7 @@ def personas(db: DbSession, _api_key: ApiKeyAuth = None) -> list[dict[str, Any]]
     return out
 
 
-@router.post("/reset", summary="Re-seed the 3 demo personas")
+@router.post("/reset", summary="Re-seed the demo personas")
 def reset(db: DbSession, _api_key: ApiKeyAuth = None) -> list[dict[str, Any]]:
     _require_demo()
     from app.demo_seed import seed_demo_personas

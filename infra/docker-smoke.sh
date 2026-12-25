@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 # TrustLedger Docker Full-Stack Smoke Test
-# Usage: bash infra/docker-smoke.sh [BASE_URL] [API_KEY]
+# Usage: bash infra/docker-smoke.sh [BASE_URL] [API_KEY] [MCP_URL]
+# Defaults follow the compose settings (API_PORT, MCP_PORT, API_KEYS) from the environment or .env
 set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+setting() { # name default
+  local v="${!1:-}"
+  if [ -z "$v" ] && [ -f "$ROOT/.env" ]; then v="$(sed -n "s/^$1=//p" "$ROOT/.env" | tail -1 | tr -d "\"'")"; fi
+  printf '%s' "${v:-$2}"
+}
 
-BASE="${1:-http://localhost:8000}"
-KEY="${2:-${API_KEYS:-dev-key}}"
+BASE="${1:-http://localhost:$(setting API_PORT 8000)}"
+KEY="${2:-$(setting API_KEYS dev-key)}"; KEY="${KEY%%,*}"
+MCP="${3:-http://localhost:$(setting MCP_PORT 8001)}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 pass=0
 
@@ -47,13 +55,13 @@ ok "1. Health check: DB ($DB_STATUS), Redis ($REDIS_STATUS)"
 DASH_CODE=$(curl -sS -o "$TMP/dash.html" -w '%{http_code}' "$BASE/")
 [ "$DASH_CODE" = "200" ] || fail "Lender dashboard root returned $DASH_CODE"
 grep -qEi "root|TrustLedger" "$TMP/dash.html" || fail "Lender dashboard HTML missing root div"
-ok "2. React Lender Dashboard rendered at http://localhost:8000/"
+ok "2. React Lender Dashboard rendered at $BASE/"
 
 # 3. Borrower Web App (React) index served at /app/
 WEB_CODE=$(curl -sS -o "$TMP/web.html" -w '%{http_code}' "$BASE/app/")
 [ "$WEB_CODE" = "200" ] || fail "Borrower web app returned $WEB_CODE"
 grep -qEi "TrustLedger|HindSiliguri" "$TMP/web.html" || fail "Borrower web app HTML missing app assets"
-ok "3. Borrower Web App rendered at http://localhost:8000/app/"
+ok "3. Borrower Web App rendered at $BASE/app/"
 
 # 4. Interactive API documentation served at /docs and /api/docs
 DOCS_CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/docs")
@@ -89,17 +97,15 @@ REASONS_COUNT=$(jq_ "len(d['reasons'])")
 [ "$REASONS_COUNT" -ge 1 ] || fail "reasons count is $REASONS_COUNT"
 ok "5. Scoring & Explanations (/api/v1/score): Score $SCORE_VAL ($SCORE_BAND), Approved: $SCORE_APP, $REASONS_COUNT reasons"
 
-# 6. Observability: Prometheus (:9090) and Grafana (:3000)
-PROM_CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:9090/-/healthy" || true)
-[ "$PROM_CODE" = "200" ] || fail "Prometheus healthy returned $PROM_CODE"
-GRAF_CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000/api/health" || true)
-[ "$GRAF_CODE" = "200" ] || fail "Grafana health returned $GRAF_CODE"
-ok "6. Observability suite: Prometheus (:9090 -> 200), Grafana (:3000 -> 200)"
+# 6. AI layer: live, mock and down are all reported honestly; an error is not
+AI_CODE=$(req GET /health/ai)
+[ "$AI_CODE" = "200" ] || [ "$AI_CODE" = "503" ] || fail "/health/ai returned $AI_CODE"
+ok "6. AI layer: $(jq_ "d.get('status')") (HTTP $AI_CODE)"
 
-# 7. MCP Server HTTP Transport (:8001)
-MCP_CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8001/health" || true)
+# 7. MCP Server HTTP Transport
+MCP_CODE=$(curl -s -o /dev/null -w '%{http_code}' "$MCP/health" || true)
 [ "$MCP_CODE" = "200" ] || fail "MCP Server health returned $MCP_CODE"
-ok "7. Model Context Protocol (MCP) server responding at http://localhost:8001/health"
+ok "7. Model Context Protocol (MCP) server responding at $MCP/health"
 
 echo "=========================================================="
 echo "ALL DOCKER CHECKS PASSED ($pass / $pass checks)"

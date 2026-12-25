@@ -1,0 +1,25 @@
+# Planning figures for Bangladesh rice, per decimal (1 hectare = 247.1 decimals).
+# National averages: replace them with local extension-office figures before real lending.
+#
+# yield_kg: paddy, from BBS FY2024-25 clean rice yields (Aman 2.95 t/ha; Boro 2.13 crore t on
+#   48.89 lakh ha = 4.36 t/ha) at a 0.67 milling ratio.
+# cost_bdt: gross value at price_bdt_per_kg minus the BRRI net return per hectare
+#   (T. Aman Tk 32,391, Boro Tk 18,182).
+# price_bdt_per_kg: ASSUMPTION. Reported farm-gate prices vary around Tk 27-32.
+# window: MODIS day-of-year range from transplanting (Boro) or peak (Aman) to harvest.
+# Aus rice, jute and vegetables are left out: monsoon cloud hides them from this satellite, or no
+# reliable cost figures were found.
+price_bdt_per_kg: 30
+crops:
+  boro:
+    yield_kg: 26.3
+    cost_bdt: 715
+    window: [17, 145]
+    cost_months: [1, 2, 3]
+    harvest_month: 5
+  aman:
+    yield_kg: 17.8
+    cost_bdt: 403
+    window: [257, 337]
+    cost_months: [7, 8, 9]
+    harvest_month: 12

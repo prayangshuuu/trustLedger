@@ -1,5 +1,8 @@
 # ALL_FINAL_REPORT — TrustLedger
 
+> **Update 2026-12-25.** This report describes 2026-11-20. Since then live AI runs on a local model, the Android emulator run is done, and
+> several accuracy claims were corrected. Current results: `docs/PROMPT25_REPORT.md`; current status: `docs/PROMPT.md`.
+
 **Date:** 2026-11-20 · **Version:** 1.0.0 (local tag `v1.0.0`, not pushed) · **Code freeze:** 23 Dec 2026 · **Final:** 26 Dec 2026
 
 This report has six parts:
@@ -22,7 +25,7 @@ The per-prompt details are in `docs/PROMPT{1..21}_REPORT.md`.
 | Prompts 10–14, 16–18 | Done; all acceptance criteria met locally |
 | Prompts 15, 19, 20, 21 | **Partial**: code complete and verified locally. Remaining items need your accounts, keys or people (section 5) |
 | Backend tests | **191 passed**, 1 skipped (needs a live DeepSeek key), coverage **93%** |
-| Quality gates (`evals/run_all.py`) | **9/9 PASS**: AUC 0.7644, fairness gaps 0.0131 / 0.034 (Fairlearn agrees) |
+| Quality gates (`evals/run_all.py`) | **14/14 PASS**: AUC 0.7644, fairness gaps 0.0131 / 0.034 (Fairlearn agrees) |
 | Smoke test (Moon's full flow) | **PASS 14/14** locally; **16/16** on a Heroku-style rehearsal (Postgres + pgvector + MCP) |
 | Flutter app | 8/8 widget tests; 2/2 end-to-end flows against the real API (macOS); release APK builds |
 | Dashboard | type check, 4/4 unit tests, Playwright smoke and build all pass |
@@ -57,7 +60,7 @@ The per-prompt details are in `docs/PROMPT{1..21}_REPORT.md`.
 | 11 | LangGraph supervisor (5 agents), `POST /apply`, review band, traces with prompt versions | `5937bed` |
 | 12 | MCP server: 4 tools over stdio and authenticated HTTP | `c061af0` |
 | 13 | Temporal loan lifecycle (+20% limit), loan endpoints, 4 Airflow DAGs | `3b044de` |
-| 14 | Flower DP-FedAvg, 8 divisions, AUC 0.7555 (notebook 0.7574) | `fae900d` |
+| 14 | Flower DP-FedAvg, 8 divisions, AUC 0.759 at ε = 1 (notebook 0.7574) | `fae900d` |
 | 15 | Flutter borrower app, 10 screens, Bangla-first | `143bfa7` |
 | 16 | React dashboard: KPIs, fairness gate, D3 map, feed, reports | `79eeeff` |
 | 17 | Eval suite + CI gates (now 9) | `24c211d`, `8fcbe58` |
@@ -76,7 +79,7 @@ The root README now covers the whole app plus the notebook: sections, model cont
 |---|---|
 | `uv run pytest` | 191 passed, 1 skipped, coverage 93% (`app/core` 100%) |
 | `ruff check`, `ruff format --check`, `mypy backend/app mcp_server workflows federated` | all pass |
-| `uv run python evals/run_all.py` | 9/9 gates: AUC 0.7644 · KS 0.3901 · Brier 0.168 · ECE 0.0057 · approval gap 0.0996 → **0.0131** · equalized-odds gap 0.0972 → **0.034** · SMS F1 1.0 · OCR F1 1.0 (mock) · RAG precision 0.95, hit rate 1.0 · explanations 300/300 · Bhorsha 100 vs 21 · prompt goldens 6/6 |
+| `uv run python evals/run_all.py` | 14/14 gates: AUC 0.7644 · KS 0.3901 · Brier 0.168 · ECE 0.0057 · approval gap 0.0996 → **0.0131** · equalized-odds gap 0.0972 → **0.034** · SMS F1 1.0 · OCR F1 1.0 (mock) · RAG precision 0.95, hit rate 1.0 · explanations 300/300 · Bhorsha 100 vs 21 · prompt goldens 6/6 |
 | `infra/smoke.sh http://localhost:8000 dev-key` | PASS 14/14 (Moon approved, score ~696 with her SMS) |
 | Heroku rehearsal (`release.sh` + `web.sh` on Postgres, API + MCP roles) | PASS 16/16 |
 | `flutter analyze` / `flutter test` / integration (macOS, real API) | clean / 8 passed / 2 passed |

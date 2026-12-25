@@ -184,28 +184,28 @@
   {
     "id": "q27",
     "question": "What is the maximum digital nano loan amount for one borrower?",
-    "ground_truth": "Up to BDT 50,000 as a digital microloan.",
+    "ground_truth": "Up to BDT 50,000 under the 2022 refinance scheme.",
     "relevant_doc": "bb_digital_lending_guidelines",
     "relevant_section": "1."
   },
   {
     "id": "q28",
-    "question": "Must declined applicants receive reasons?",
-    "ground_truth": "Yes, clear actionable reasons in Bengali explaining the decision.",
+    "question": "Do declined TrustLedger applicants receive reasons?",
+    "ground_truth": "Yes, clear reasons in Bengali and tips for improving.",
     "relevant_doc": "bb_digital_lending_guidelines",
     "relevant_section": "2."
   },
   {
     "id": "q29",
-    "question": "Can borrower data be evaluated without consent?",
-    "ground_truth": "No, explicit, granular, revocable consent is required.",
+    "question": "Does TrustLedger evaluate borrower data without consent?",
+    "ground_truth": "No, consent is explicit, separate for each data source and revocable.",
     "relevant_doc": "bb_digital_lending_guidelines",
     "relevant_section": "3."
   },
   {
     "id": "q30",
     "question": "What is the maximum balance an individual MFS wallet may hold?",
-    "ground_truth": "Up to BDT 300,000 at any time.",
+    "ground_truth": "Up to BDT 500,000.",
     "relevant_doc": "bb_mfs_regulations_2022",
     "relevant_section": "1."
   }

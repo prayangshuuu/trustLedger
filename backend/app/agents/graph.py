@@ -22,12 +22,14 @@ from app.config import get_settings
 from app.core.decision import Decision, score_applicant
 from app.core.features import FEATURE_NAMES
 from app.core.model import get_model_version
+from app.core.second_opinion import DISAGREE_FLAG, second_opinion
 from app.core.validation import (
     DataQualityBlock,
     compute_feature_hash,
     validate_features_before_scoring,
 )
-from app.db.models import AuditLog, DocumentRecord, FeatureSnapshot, User
+from app.db.models import Application, AuditLog, DocumentRecord, FeatureSnapshot, User
+from app.parsers.business import SELF_DECLARED_FLAG, apply_declared_income
 from app.parsers.features import extract_features
 from app.parsers.ocr import get_active_ocr_backend
 from app.parsers.sms import parse_sms_batch
@@ -35,7 +37,12 @@ from app.privacy.consent import get_active_consents
 from app.services.decisions import FairnessCheck, fairness_check, persist_decision
 
 BORDERLINE_MARGIN = 0.03
-WALLET_FEATURES = tuple(f for f in FEATURE_NAMES if f not in ("bhorsha_score", "loan_to_income"))
+# Photos and self-declared income can fill bills and inflow, so those two do not prove a wallet
+WALLET_FEATURES = tuple(
+    f
+    for f in FEATURE_NAMES
+    if f not in ("bhorsha_score", "loan_to_income", "bills_on_time", "monthly_inflow_bdt")
+)
 PIPELINE_VERSION = "1.0.0"
 
 
@@ -51,6 +58,7 @@ class PipelineState(TypedDict, total=False):
     user_id: str
     group: str
     amount_bdt: float
+    application_id: str | None
     consents: list[str]
     sms: list[str] | None
     input_features: dict[str, Any] | None
@@ -58,6 +66,8 @@ class PipelineState(TypedDict, total=False):
     features: dict[str, Any]
     data_quality: dict[str, Any]
     feature_hash: str
+    insights: dict[str, Any]
+    second_opinion: dict[str, Any] | None
     sources: list[str]
     needs_bhorsha: bool
     bhorsha_required: bool
@@ -136,6 +146,7 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
         ):
             docs.append({"document_type": d.document_type, **(d.extracted_fields or {})})
     bills = [d for d in docs if d["document_type"] == "utility_bill"]
+    pages = [d for d in docs if d["document_type"] == "khata_page"]
 
     latest = db.scalars(
         select(FeatureSnapshot)
@@ -143,11 +154,16 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
         .order_by(FeatureSnapshot.created_at.desc())
     ).first()
     previous = dict(latest.features) if latest else {}
+    insights = dict((latest.insights if latest else None) or {})
+    if "farm" not in consents:
+        insights["farm"] = None
+    if not consents & {"ocr", "bills", "sms"}:
+        insights["business"] = None
 
     features: dict[str, Any]
     needs_bhorsha = False
     if state.get("input_features"):
-        if not consents & {"sms", "bills", "recharge", "bhorsha"}:
+        if not consents & {"sms", "bills", "recharge", "bhorsha", "bank"}:
             return {
                 "error": "CONSENT_MISSING: no active data consent",
                 "_detail": {"consents": sorted(consents)},
@@ -163,8 +179,14 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
         if "sms" not in consents:
             return {"error": "CONSENT_MISSING: sms", "_detail": {"consents": sorted(consents)}}
         txs = parse_sms_batch(state["sms"] or [], use_llm_fallback=True)
-        result = extract_features(txs, requested_amount_bdt=amount, ocr_bills=bills or None)
+        result = extract_features(
+            txs,
+            requested_amount_bdt=amount,
+            ocr_bills=[*bills, *pages] or None,
+            farm=insights.get("farm"),
+        )
         features = dict(result.features)
+        insights = result.insights
         needs_bhorsha = result.needs_bhorsha
         sources.append(f"sms:{len(txs)}_transactions")
         if bills:
@@ -174,6 +196,7 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
             FeatureSnapshot(
                 user_id=state["user_id"],
                 features=features,
+                insights=insights,
                 source_summary=", ".join(sources)[:255],
             )
         )
@@ -182,6 +205,8 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
         if not consents:
             return {"error": "CONSENT_MISSING: no active data consent", "_detail": {}}
         features = previous
+        if "wallet_inflow_bdt" in insights:  # drops farm or khata income once consent is revoked
+            features = apply_declared_income(features, insights, amount)
         sources.append("latest_snapshot")
     else:
         features = {}
@@ -202,6 +227,7 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
             flags=["all_features_null", "needs_bhorsha"],
             confidence=0.5,
             notes_bn=["পর্যাপ্ত লেনদেনের তথ্য নেই, ভরসা মূল্যায়ন প্রয়োজন।"],
+            notes_en=["There are not enough transactions, so the Bhorsha chat is needed."],
         )
         return {
             "features": features,
@@ -229,11 +255,14 @@ def data_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
     validated_features = val_res.features
     dq_dict = val_res.data_quality.model_dump()
     f_hash = val_res.feature_hash
+    if insights.get(SELF_DECLARED_FLAG) and not state.get("input_features"):
+        dq_dict["flags"] = [*dq_dict["flags"], SELF_DECLARED_FLAG]
 
     return {
         "features": validated_features,
         "data_quality": dq_dict,
         "feature_hash": f_hash,
+        "insights": insights,
         "documents": docs,
         "sources": sources,
         "needs_bhorsha": needs_bhorsha,
@@ -274,15 +303,22 @@ def scoring_agent(state: PipelineState, config: RunnableConfig) -> dict[str, Any
             decision.data_quality = state["data_quality"]
         if state.get("feature_hash"):
             decision.feature_hash = state["feature_hash"]
+        opinion = second_opinion(state["features"], decision.p_repay)
+        if opinion and opinion["clear_disagreement"] and decision.data_quality:
+            quality = decision.data_quality
+            decision.data_quality = {**quality, "flags": [*quality["flags"], DISAGREE_FLAG]}
     except ValueError as e:  # includes AllFeaturesMissingError and unknown group
         return {"error": f"SCORING_FAILED: {e}", "_detail": {}}
     return {
         "decision": decision.model_dump(mode="json"),
+        "data_quality": decision.data_quality,
+        "second_opinion": opinion,
         "_detail": {
             "p_repay": round(decision.p_repay, 4),
             "score": decision.score,
             "band": decision.band,
             "feature_hash": decision.feature_hash,
+            "federated_p_repay": opinion["p_repay"] if opinion else None,
         },
     }
 
@@ -310,6 +346,8 @@ def fairness_agent(state: PipelineState, config: RunnableConfig) -> dict[str, An
         status = "blocked"
     elif (
         "extreme_ood_detected" in flags
+        or SELF_DECLARED_FLAG in flags
+        or DISAGREE_FLAG in flags
         or any("ood_" in f for f in flags)
         or abs(decision.p_repay - decision.threshold_used) <= BORDERLINE_MARGIN
     ):
@@ -355,11 +393,17 @@ def finalize(state: PipelineState, config: RunnableConfig) -> dict[str, Any]:
             fairness=fairness,
             status=status,
             event="agent_decision",
+            application=db.get(Application, state["application_id"])
+            if state.get("application_id")
+            else None,
             extra_audit={
                 "trace_id": state["trace_id"],
                 "status": status,
                 "data_quality": state.get("data_quality"),
                 "feature_hash": state.get("feature_hash"),
+                "insights": state.get("insights"),
+                "second_opinion": state.get("second_opinion"),
+                "explanation": state.get("explanation"),
                 "ocr_backend": get_active_ocr_backend(),
             },
         )
@@ -405,6 +449,7 @@ def run_pipeline(
     amount_bdt: float,
     sms: list[str] | None = None,
     features: dict[str, Any] | None = None,
+    application_id: str | None = None,
 ) -> PipelineState:
     """Run the full agent graph for one application and store its trace in audit_log."""
     trace_id = f"trace_{uuid.uuid4().hex[:16]}"
@@ -413,6 +458,7 @@ def run_pipeline(
         "user_id": user.id,
         "group": f"{user.gender}_{user.region}",
         "amount_bdt": amount_bdt,
+        "application_id": application_id,
         "consents": get_active_consents(db, user.id),
         "sms": sms,
         "input_features": features,
@@ -439,5 +485,9 @@ def run_pipeline(
             },
         )
     )
+    if application_id and not final.get("decision_id"):
+        draft = db.get(Application, application_id)
+        if draft:
+            draft.status = "draft"
     db.commit()
     return final

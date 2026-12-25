@@ -1,23 +1,18 @@
-# Bangladesh Bank Guidelines on Digital Nano Lending
+# Digital Nano Loans in Bangladesh (summary of news reports)
 
-**Issuing Authority:** Banking Regulation and Policy Department (BRPD), Bangladesh Bank  
-**Circular Reference:** BRPD Circular No. 11/2022  
-**Source URL:** https://www.bb.org.bd/en/index.php/mediaroom/circular  
+**Compiled by:** Team Minus One, from newspaper reports about Bangladesh Bank circulars. This is not the circular text.  
+**Checked:** 2026-12-25  
+**Source URL:** https://images.thedailystar.net/node/3037901  
 
-## 1. Scope and Eligibility of Digital Nano Loans
-Bangladesh Bank has approved commercial banks and licensed non-bank financial institutions (NBFIs) to disburse digital nano loans to unbanked, financially excluded individuals and low-income borrowers using automated credit scoring algorithms and mobile financial services (MFS).
+## 1. Digital Nano Loan Amount, Tenure and Interest
+- **Maximum Loan Amount:** Under the refinance scheme Bangladesh Bank launched in June 2022, one digital nano loan is between BDT 500 and BDT 50,000. This limit is set per loan by the scheme.
+- **Tenure:** Six months under the 2022 scheme.
+- **Interest:** Banks in the 2022 scheme borrow at 1% and lend to customers at 9%. Other digital loans can have different rates, so ask the lender for the current rate and all fees.
+- **Extension:** Newspapers report that the refinance scheme was extended to June 2028.
+- **E-loans:** Newspapers report that a later circular lets scheduled banks offer fully digital e-loans of up to BDT 50,000 for up to 12 months.
 
-- **Maximum Loan Ceiling:** A single borrower may receive up to BDT 50,000 (Fifty Thousand Bangladeshi Taka) as a digital microloan.
-- **Tenure:** Short-term repayment tenures between 1 month and 6 months, structured into weekly or monthly installments.
-- **Interest Rate Cap:** Standard central bank interest cap applies (maximum 9% per annum or as revised by market-based reference rate SMART guidelines). Hidden processing fees, usurious service charges, or predatory penalties are strictly prohibited.
+## 2. Reasons for a Decision in TrustLedger
+This is how TrustLedger works, not a quotation from a regulation. Applicants, including declined applicants, receive clear reasons in Bengali and tips for improving. Approval rates are compared across women and men in rural and urban areas.
 
-## 2. Automated Underwriting & Alternative Credit Scoring
-Lenders must utilize transparent, explainable alternative credit assessment models.
-- **Alternative Data Sources:** MFS wallet transaction frequency, utility bill payment punctuality, mobile airtime consistency, and psychometric assessments may be evaluated.
-- **Fairness & Non-Discrimination:** Automated algorithms must not discriminate based on gender, religion, ethnicity, or geographical origin. Disparate impact across demographic groups must be actively monitored and mitigated.
-- **Explainability:** When a digital loan application is declined, the automated platform must communicate clear, actionable reasons in Bengali to the applicant explaining why the decision was made.
-
-## 3. Borrower Consent and Data Sovereignty
-No customer data (transaction histories, SMS, utility records) may be harvested or evaluated without explicit, granular, revocable consent.
-- Third-party sharing of borrower phone data is prohibited.
-- Borrowers possess the right to delete their processed data and revoke active consents at any time.
+## 3. Consent and Borrower Data in TrustLedger
+This is how TrustLedger works, not a quotation from a regulation. Borrower data is not evaluated without consent. Consent is explicit, separate for each data source and revocable in Settings, and borrowers can delete their data.

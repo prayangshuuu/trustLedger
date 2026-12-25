@@ -12,7 +12,7 @@ class ConsentRequest(BaseModel):
     source: str = Field(
         ...,
         description="Data source category",
-        examples=["sms", "bills", "recharge", "ocr", "bhorsha"],
+        examples=["sms", "bills", "recharge", "ocr", "bhorsha", "farm", "bank"],
     )
 
 

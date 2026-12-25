@@ -8,8 +8,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 from app.config import Settings
 from app.llm.client import (
+    AIUnavailableError,
     DeepSeekClient,
     MockClient,
+    OllamaClient,
     get_llm_client,
     reset_llm_client,
 )
@@ -153,18 +155,23 @@ def test_llm_gateway_mock_and_live_selection(monkeypatch: pytest.MonkeyPatch) ->
     live_client = get_llm_client()
     assert isinstance(live_client, DeepSeekClient)
 
-    # 4. Live client raises clear error when DEEPSEEK_API_KEY is missing
+    # 4. Without a DeepSeek key, live mode uses the local Ollama model
     monkeypatch.setattr(
         "app.llm.client.get_settings",
         lambda: Settings(LLM_MODE="live", DEEPSEEK_API_KEY=None),
     )
     reset_llm_client()
-    client_no_key = get_llm_client()
-    if isinstance(client_no_key, DeepSeekClient):
-        with pytest.raises(RuntimeError, match="DEEPSEEK_API_KEY is not configured"):
-            client_no_key.chat([{"role": "user", "content": "hello"}])
-    else:
-        assert isinstance(client_no_key, MockClient)
+    assert isinstance(get_llm_client(), OllamaClient)
+
+    # 5. Choosing DeepSeek without a key is reported as unavailable, never mocked
+    monkeypatch.setattr(
+        "app.llm.client.get_settings",
+        lambda: Settings(LLM_MODE="live", LLM_PROVIDER="deepseek", DEEPSEEK_API_KEY=None),
+    )
+    reset_llm_client()
+    with pytest.raises(AIUnavailableError):
+        get_llm_client().chat([{"role": "user", "content": "hello"}])
+    reset_llm_client()
 
 
 def test_deepseek_client_chat_mocked_network(caplog: pytest.LogCaptureFixture) -> None:

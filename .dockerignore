@@ -42,3 +42,6 @@ _video_export.tgz
 .DS_Store
 **/.DS_Store
 tmp/
+
+# Signed Android app (mounted on the server)
+**/downloads

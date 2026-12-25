@@ -7,7 +7,18 @@ import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'scaffold.dart';
 
-const consentSources = ['sms', 'bills', 'recharge', 'ocr', 'bhorsha'];
+List<String> consentSources(AppState s) => [
+  'sms',
+  'bills',
+  'recharge',
+  'ocr',
+  if (s.bankOffered) 'bank',
+  'bhorsha',
+  'farm',
+];
+
+bool sourceWorks(AppState s, String source) =>
+    !(source == 'ocr' && !s.ocrAvailable) && !(source == 'bhorsha' && !s.bhorshaAvailable);
 
 class ConsentScreen extends StatefulWidget {
   const ConsentScreen({super.key, required this.state});
@@ -34,7 +45,12 @@ class _ConsentScreenState extends State<ConsentScreen> {
     try {
       await s.saveConsents(_selected);
       if (!mounted) return;
-      final hasData = _selected.contains('sms') || _selected.contains('ocr') || _selected.contains('bills');
+      final hasData =
+          _selected.contains('sms') ||
+          _selected.contains('ocr') ||
+          _selected.contains('bills') ||
+          _selected.contains('bank') ||
+          _selected.contains('farm');
       context.push(hasData ? Routes.connect : Routes.processing);
     } catch (e) {
       if (mounted) showError(context, s, e, onRetry: _continue);
@@ -56,16 +72,20 @@ class _ConsentScreenState extends State<ConsentScreen> {
           children: [
             Text(s.t('consent_intro'), style: const TextStyle(fontSize: TType.body)),
             const SizedBox(height: TSpace.md),
-            for (final src in consentSources)
-              Card(
-                child: SwitchListTile(
-                  key: Key('consent_$src'),
-                  title: Text(s.t('src_$src'), style: const TextStyle(fontWeight: TFont.semibold)),
-                  subtitle: Text(s.t('src_${src}_d')),
-                  value: _selected.contains(src),
-                  onChanged: (on) => setState(() => on ? _selected.add(src) : _selected.remove(src)),
-                ),
-              ),
+            Sheet(
+              children: [
+                for (final src in consentSources(s))
+                  SwitchListTile(
+                    key: Key('consent_$src'),
+                    title: Text(s.t('src_$src')),
+                    subtitle: Text(s.t(sourceWorks(s, src) ? 'src_${src}_d' : '${src}_unavailable')),
+                    value: _selected.contains(src),
+                    onChanged: !sourceWorks(s, src)
+                        ? null
+                        : (on) => setState(() => on ? _selected.add(src) : _selected.remove(src)),
+                  ),
+              ],
+            ),
           ],
         ),
         bottom: FilledButton(

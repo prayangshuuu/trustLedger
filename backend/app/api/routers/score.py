@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
-from app.api.deps import ApiKeyAuth, DbSession
+from app.api.deps import ApiKeyAuth, DbSession, authorize_user_access, verify_api_key
 from app.core.decision import score_applicant
 from app.core.features import AllFeaturesMissingError
 from app.core.validation import (
@@ -14,8 +14,10 @@ from app.core.validation import (
     ValidationFailureError,
     validate_features_before_scoring,
 )
-from app.db.models import DecisionRecord, FeatureSnapshot, User
+from app.db.models import AuditLog, DecisionRecord, FeatureSnapshot, User
+from app.parsers.business import SELF_DECLARED_FLAG, apply_declared_income
 from app.parsers.ocr import get_active_ocr_backend
+from app.portal_auth import AuthHeader, KeyHeader
 from app.privacy.consent import ConsentMissingError, has_consent
 from app.schemas.score import ExplainResponse, ReasonItem, ScoreRequest, ScoreResponse
 from app.services.decisions import fairness_check, persist_decision
@@ -37,6 +39,7 @@ def score(payload: ScoreRequest, db: DbSession, _api_key: ApiKeyAuth = None) -> 
     user: User | None = None
     features_dict: dict[str, Any] | None = payload.features
     demographic_group = payload.group
+    self_declared = False
 
     # 1. Resolve user and enforce consent if user_id is provided
     if payload.user_id:
@@ -67,6 +70,12 @@ def score(payload: ScoreRequest, db: DbSession, _api_key: ApiKeyAuth = None) -> 
                     detail=f"No feature snapshot available for user '{user.id}'. Please provide features directly.",
                 )
             features_dict = latest_snap.features
+            insights = dict(latest_snap.insights or {})
+            if "wallet_inflow_bdt" in insights:
+                if not has_consent(db, user.id, "farm"):
+                    insights["farm"] = None
+                features_dict = apply_declared_income(features_dict, insights, payload.amount_bdt)
+                self_declared = bool(insights[SELF_DECLARED_FLAG])
 
         if not demographic_group:
             demographic_group = f"{user.gender}_{user.region}"
@@ -112,6 +121,8 @@ def score(payload: ScoreRequest, db: DbSession, _api_key: ApiKeyAuth = None) -> 
         user=user,
         amount_bdt=payload.amount_bdt or 15000.0,
         fairness=fairness,
+        # khata and farm income must be checked by a person, on this route too
+        status="needs_review" if self_declared and fairness.ok else None,
         extra_audit=extra_audit,
     )
     db.commit()
@@ -154,7 +165,7 @@ def score(payload: ScoreRequest, db: DbSession, _api_key: ApiKeyAuth = None) -> 
     summary="Get Decision Explanation",
 )
 def get_explanation(
-    decision_id: str, db: DbSession, _api_key: ApiKeyAuth = None
+    decision_id: str, db: DbSession, authorization: AuthHeader = None, x_api_key: KeyHeader = None
 ) -> ExplainResponse:
     """Retrieve full SHAP feature attributions and Bangla reasons for a decision."""
     decision = db.scalars(select(DecisionRecord).where(DecisionRecord.id == decision_id)).first()
@@ -164,6 +175,10 @@ def get_explanation(
             detail=f"Decision '{decision_id}' not found",
         )
 
+    if decision.user_id:
+        authorize_user_access(decision.user_id, authorization, x_api_key)
+    else:
+        verify_api_key(x_api_key)
     reasons_raw = decision.reasons or []
     reasons_items = [
         ReasonItem(
@@ -179,7 +194,16 @@ def get_explanation(
     good_list = [r.text for r in reasons_items if r.kind == "good"]
     bad_list = [r.text for r in reasons_items if r.kind == "bad"]
 
+    audit = db.scalars(
+        select(AuditLog).where(
+            AuditLog.entity_type == "decision", AuditLog.entity_id == decision.id
+        )
+    ).first()
+    explanation = (audit.details.get("explanation") if audit else None) or {}
+
     return ExplainResponse(
+        summary_bn=explanation.get("summary_bn"),
+        grounded_tips=explanation.get("grounded_tips") or [],
         decision_id=decision.id,
         score=decision.score,
         band=decision.band,

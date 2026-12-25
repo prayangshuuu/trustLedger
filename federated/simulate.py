@@ -1,6 +1,6 @@
-"""Federated simulation: 8 Flower clients (one per division) with DP FedAvg, in one process.
+"""Federated simulation: 8 Flower clients (one per division) running DP-SGD + FedAvg, in one process.
 
-Uses Flower's real Server, ClientManager and DP strategy; clients run in-process instead of
+Uses Flower's real Server and ClientManager; clients run in-process instead of
 over gRPC (no Ray needed). Compares the final AUC with the notebook's federated AUC and the
 central XGBoost AUC from training_files/metrics.json.
 
@@ -29,8 +29,9 @@ from flwr.common import (
 from flwr.server import Server, SimpleClientManager
 from flwr.server.client_proxy import ClientProxy
 
-from federated.client import TrustLedgerClient
-from federated.data import load_dataset, partition
+from federated.client import EPOCHS, TrustLedgerClient
+from federated.data import CENTER, FEATURES, SCALE, load_dataset, partition, sig
+from federated.privacy import DELTA, EPSILON, epsilon_for, noise_for
 from federated.server import build_strategy, central_evaluate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,32 +74,54 @@ def run_simulation(
     save: bool = True,
     seed: int = 42,
     data_path: Path | None = None,
-    noise_multiplier: float | None = None,
+    epsilon: float = EPSILON,
 ) -> list[float]:
     """Run the federated simulation and return test AUC per round."""
-    np.random.seed(seed)  # Flower's Gaussian noise uses numpy's global RNG
     data = partition(load_dataset(data_path))
     history: list[float] = []
-    kwargs = {} if noise_multiplier is None else {"noise_multiplier": noise_multiplier}
+    noise = noise_for(epsilon, rounds * EPOCHS)
     strategy = build_strategy(
         data.n_features,
         len(data.clients),
         evaluate_fn=central_evaluate(data.X_test, data.y_test, history),
-        **kwargs,
     )
     manager = SimpleClientManager()
-    for division, (X, y) in data.clients.items():
-        manager.register(InProcessClientProxy(division, TrustLedgerClient(X, y).to_client()))
+    for i, (division, (X, y)) in enumerate(data.clients.items()):
+        client = TrustLedgerClient(X, y, noise, seed=seed + i)
+        manager.register(InProcessClientProxy(division, client.to_client()))
     server = Server(client_manager=manager, strategy=strategy)
     server.fit(num_rounds=rounds, timeout=None)
     weights = parameters_to_ndarrays(server.parameters)[0]
 
     if save:
-        save_outputs(history, weights, sorted(data.clients))
+        spent = epsilon_for(noise, rounds * EPOCHS)
+        save_outputs(history, weights, sorted(data.clients), noise, spent)
+        save_second_opinion(weights, data.X_test, spent)
     return history
 
 
-def save_outputs(history: list[float], weights: np.ndarray, clients: list[str]) -> None:
+def save_second_opinion(weights: np.ndarray, X_test: np.ndarray, epsilon: float) -> None:
+    """What the API needs to run this model beside the main one (app/core/second_opinion.py)."""
+    meta = json.loads((ROOT / "models" / "trustledger_meta.json").read_text())
+    central = json.loads(METRICS_PATH.read_text())["trustledger"]["inclusion"]
+    # Same approval rate as the main model, because the two probability scales differ slightly
+    cut = np.quantile(sig(X_test @ weights[:-1] + weights[-1]), 1 - central["trustledger_approval"])
+    out = {
+        "features": FEATURES,
+        "center": CENTER.tolist(),
+        "scale": SCALE.tolist(),
+        "weights": [round(float(x), 6) for x in weights],
+        "threshold": round(float(cut), 4),
+        "main_threshold": meta["threshold"],
+        "epsilon": round(epsilon, 4),
+        "delta": DELTA,
+    }
+    (ROOT / "models" / "flower_meta.json").write_text(json.dumps(out, indent=2) + "\n")
+
+
+def save_outputs(
+    history: list[float], weights: np.ndarray, clients: list[str], noise: float, epsilon: float
+) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -108,7 +131,10 @@ def save_outputs(history: list[float], weights: np.ndarray, clients: list[str]) 
     np.save(ROOT / "models" / "flower_weights.npy", weights)
     plt.figure(figsize=(6, 3.5))
     plt.plot(
-        range(1, len(history) + 1), history, label="Flower DP-FedAvg (8 divisions)", color="#14B8A6"
+        range(1, len(history) + 1),
+        history,
+        label=f"Flower DP-FedAvg (8 divisions, ε = {epsilon:.1f})",
+        color="#14B8A6",
     )
     plt.axhline(
         metrics["federated_auc"],
@@ -125,6 +151,10 @@ def save_outputs(history: list[float], weights: np.ndarray, clients: list[str]) 
     out = {
         "rounds": len(history),
         "clients": clients,
+        "epsilon": round(epsilon, 4),
+        "delta": DELTA,
+        "noise_multiplier": round(noise, 2),
+        "privacy_unit": "one borrower",
         "auc_per_round": [round(a, 4) for a in history],
         "final_auc": round(history[-1], 4),
         "notebook_federated_auc": metrics["federated_auc"],

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:trustledger_app/l10n.dart';
 import 'package:trustledger_app/main.dart';
 import 'package:trustledger_app/state/app_state.dart';
 
@@ -17,6 +18,11 @@ Future<void> waitFor(WidgetTester tester, Finder finder, {int seconds = 30}) asy
 Future<void> tapKey(WidgetTester tester, String key) async {
   // Routes below the top one stay built, so only consider widgets that can receive the tap
   final f = find.byKey(Key(key)).hitTestable().first;
+  await waitFor(tester, find.byKey(Key(key)));
+  if (find.byKey(Key(key)).hitTestable().evaluate().isEmpty) {
+    await tester.ensureVisible(find.byKey(Key(key)).last); // below the fold: scroll like a person would
+    await tester.pump(const Duration(milliseconds: 300));
+  }
   await waitFor(tester, find.byKey(Key(key)).hitTestable());
   await tester.ensureVisible(f);
   await tester.tap(f);
@@ -28,6 +34,7 @@ void main() {
 
   testWidgets('Moon: consent, SMS + bill, score, reasons, loan, 3 repayments, limit +20%', (tester) async {
     final state = AppState();
+    await state.loadConfig();
     await state.api.resetDemo();
     await tester.pumpWidget(TrustLedgerApp(state: state));
     if (find.byKey(const Key('try_demo_switch')).evaluate().isNotEmpty) {
@@ -50,7 +57,7 @@ void main() {
     expect(state.result!['status'], 'approved');
     final score = state.decision!['score'] as int;
     expect(score, greaterThanOrEqualTo(650));
-    expect(find.text('$score'), findsOneWidget);
+    expect(find.text(bnText('$score')), findsOneWidget);
 
     await tapKey(tester, 'see_reasons');
     await waitFor(tester, find.byIcon(Icons.check_circle_rounded));
@@ -67,8 +74,12 @@ void main() {
 
   testWidgets('Newcomer: zero history -> Bhorsha chat -> score; then delete my data', (tester) async {
     final state = AppState();
+    await state.loadConfig();
     await state.api.resetDemo();
     await tester.pumpWidget(TrustLedgerApp(state: state));
+    if (find.byKey(const Key('try_demo_switch')).evaluate().isNotEmpty) {
+      await tapKey(tester, 'try_demo_switch');
+    }
     await tapKey(tester, 'persona_newcomer');
     await tapKey(tester, 'consent_bhorsha');
     await tapKey(tester, 'consent_continue');
@@ -87,6 +98,8 @@ void main() {
       'হাসপাতালের খরচের জন্য ইমার্জেন্সি টাকা রাখি',
       'প্রতি সপ্তাহে একই দিনে হিসাব মিলিয়ে দেখি',
       'ভুল হলে সত্যি কথা বলি এবং টাকা ফেরত দিই',
+      'আগে বাজারে চাহিদা দেখব, অল্প মাল দিয়ে শুরু করব আর খাতায় হিসাব রাখব',
+      'কারণ খুঁজব, খরচ কমাব আর নতুন ক্রেতা খুঁজব',
     ];
     bool sendEnabled() {
       final btn = find.byKey(const Key('bhorsha_send'));
@@ -115,6 +128,6 @@ void main() {
     await tapKey(tester, 'confirm_delete');
     await tester.pump(const Duration(seconds: 2));
     expect(state.userId, isNull);
-    expect(find.byKey(const Key('persona_moon')), findsOneWidget);
+    expect(find.byKey(const Key('use_own_data')), findsOneWidget);
   });
 }

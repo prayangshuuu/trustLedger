@@ -26,11 +26,15 @@ from app.api.routers import (
     stats_router,
     upload_router,
 )
+from app.api.routers.assistant import router as assistant_router
+from app.api.routers.connect import router as connect_router
+from app.api.routers.farm import router as farm_router
+from app.api.routers.portal import router as portal_router
 from app.config import get_settings
 from app.core.features import AllFeaturesMissingError
 from app.observability import GuardMiddleware, install_log_filter, json_log, metrics_response
 from app.privacy.consent import ConsentMissingError
-from app.web import mount_borrower_app, mount_dashboard
+from app.web import mount_borrower_app, mount_dashboard, mount_downloads
 
 logger = logging.getLogger("trustledger.api")
 
@@ -109,7 +113,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=False,  # API keys and bearer tokens are headers, never cookies
-        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-Request-ID"],
     )
     application.add_middleware(GuardMiddleware)
@@ -160,7 +164,10 @@ def create_app() -> FastAPI:
             content={
                 "error": "VALIDATION_ERROR",
                 "detail": "Invalid request payload schema",
-                "errors": exc.errors(),
+                "errors": [
+                    {"loc": err["loc"], "msg": err["msg"], "type": err["type"]}
+                    for err in exc.errors()
+                ],
                 "request_id": req_id,
             },
             headers={"X-Request-ID": req_id} if req_id else {},
@@ -194,6 +201,10 @@ def create_app() -> FastAPI:
     application.include_router(demo_router)
     application.include_router(stats_router)
     application.include_router(upload_router)
+    application.include_router(farm_router)
+    application.include_router(connect_router)
+    application.include_router(portal_router)
+    application.include_router(assistant_router)
 
     # 5. Borrower web app at /app, then the lender dashboard at / (same origin, when builds exist).
     #    The dashboard catch-all must stay last.
@@ -201,6 +212,7 @@ def create_app() -> FastAPI:
         p = Path(path)
         return p if p.is_absolute() else REPO_ROOT / p
 
+    mount_downloads(application)
     mount_borrower_app(application, resolve(settings.BORROWER_WEB_DIR))
     mount_dashboard(application, resolve(settings.DASHBOARD_DIR))
 

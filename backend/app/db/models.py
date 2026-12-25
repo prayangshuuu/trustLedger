@@ -30,6 +30,11 @@ def get_utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def iso_utc(value: datetime) -> str:
+    """ISO time with its offset. SQLite returns naive values for UTC columns."""
+    return (value if value.tzinfo else value.replace(tzinfo=UTC)).isoformat()
+
+
 def generate_uuid() -> str:
     """Generate a UUID4 string representation."""
     return str(uuid.uuid4())
@@ -82,7 +87,7 @@ class Consent(Base):
     )
     source: Mapped[str] = mapped_column(
         String(20), nullable=False
-    )  # sms | bills | recharge | ocr | bhorsha
+    )  # sms | bills | recharge | ocr | bhorsha | farm | bank
     granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utc_now)
     revoked_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None
@@ -102,6 +107,8 @@ class FeatureSnapshot(Base):
     )
     features: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
     source_summary: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Shop and farm metrics behind the features; totals only, no names or coordinates
+    insights: Mapped[dict[str, Any] | None] = mapped_column(JsonType, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utc_now)
 
     user: Mapped["User"] = relationship(back_populates="feature_snapshots")
@@ -228,3 +235,44 @@ class KnowledgeChunk(Base):
     embedding: Mapped[list[float]] = mapped_column(EmbeddingType, nullable=False)
     token_count: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utc_now)
+
+
+class BhorshaSession(Base):
+    """Interview progress, so a chat survives restarts and works across API processes."""
+
+    __tablename__ = "bhorsha_sessions"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    state: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utc_now)
+
+
+class PortalAccount(Base):
+    """Sign-in credentials for a borrower or a staff member."""
+
+    __tablename__ = "portal_accounts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    username: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(24), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utc_now)
+
+
+class PortalSession(Base):
+    """Revocable staff session. The database retains only a token digest."""
+
+    __tablename__ = "portal_sessions"
+
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        ForeignKey("portal_accounts.id", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[int] = mapped_column(Integer, nullable=False)

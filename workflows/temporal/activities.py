@@ -53,12 +53,20 @@ class LoanActivities:
     def apply_for_loan(self, user_id: str, amount_bdt: float) -> ApplyResult:
         body = self._post("/apply", {"user_id": user_id, "amount_bdt": amount_bdt})
         decision = body.get("decision") or {}
+        due_dates: list[str] = []
+        if decision.get("application_id"):
+            loan = self.api.get(f"/loans/{decision['application_id']}")
+            if loan.status_code >= 500:
+                loan.raise_for_status()
+            if loan.status_code == 200:
+                due_dates = [i["due_date"] for i in loan.json().get("schedule", [])]
         return ApplyResult(
             status=body["status"],
             trace_id=body["trace_id"],
             application_id=decision.get("application_id"),
             decision_id=decision.get("decision_id"),
             score=decision.get("score"),
+            due_dates=due_dates,
         )
 
     @activity.defn(name="disburse_loan")

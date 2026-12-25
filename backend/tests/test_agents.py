@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 from app.agents.prompts import AGENT_NAMES
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.core.model import load_meta
 from app.db.base import Base
 from app.db.models import AuditLog, DecisionRecord, User
@@ -112,7 +112,10 @@ def test_moon_end_to_end_from_sms_is_approved(
     assert record is not None and record.approved and record.fairness_ok
 
 
-def test_sms_rejected_outside_demo_mode(client: TestClient, db: Session) -> None:
+def test_sms_rejected_outside_demo_mode(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.agents.graph.get_settings", lambda: Settings(DEMO_MODE=False))
     user = persona(db, MOON)
     body = client.post("/apply", json={"user_id": user.id, "sms": ["Tk 10 received"]}).json()
     assert body["status"] == "rejected_input"
@@ -134,7 +137,7 @@ def test_zero_history_user_is_routed_to_bhorsha_then_scored(
 
     start = client.post("/bhorsha/start", json={"user_id": user.id}).json()
     sid = start["session_id"]
-    for i in range(12):
+    for i in range(14):
         client.post(
             f"/bhorsha/{sid}/answer",
             json={

@@ -40,18 +40,18 @@ code,pre{font-family:ui-monospace,Menlo,monospace;font-size:13px} pre{background
 </section>
 <section id="story"><h2>Moon's story</h2>
 <p>Moon is 24 and works in a garment factory in Ashulia. She has no bank account and no salary slip, but she pays every electricity bill on time, recharges her phone regularly and sends money home every month.</p>
-<ol class="steps"><li>She grants consent per data source in Bangla, and can revoke it any time.</li><li>Her wallet SMS are turned into 10 habit features on the phone; her DESCO bill photo is read by DeepSeek-OCR.</li><li>Five agents score her: <b>691 (Good)</b>, P(repay) 0.93, approved.</li><li>She sees why in Bangla: “বিল সময়মতো পরিশোধ”, “নিয়মিত মোবাইল রিচার্জ”; and one tip: “প্রতি মাসে আয়ের অন্তত ৫% সঞ্চয় করুন।”</li><li>Three on-time installments raise her limit by 20%.</li></ol>
+<ol class="steps"><li>She grants consent per data source in Bangla, and can revoke it any time.</li><li>Her wallet SMS are read once in memory, turned into 10 habit features and never stored; her DESCO bill photo is read by a vision model.</li><li>Five agents score her: <b>691 (Good)</b>, P(repay) 0.93, approved.</li><li>She sees why in Bangla: “বিল সময়মতো পরিশোধ”, “নিয়মিত মোবাইল রিচার্জ”; and one tip: “প্রতি মাসে আয়ের অন্তত ৫% সঞ্চয় করুন।”</li><li>Three on-time installments raise her limit by 20%.</li></ol>
 <div class="grid shots"><figure><img src="media/app_consent.png" alt="Consent screen"><figcaption>Consent per source</figcaption></figure><figure><img src="media/app_score.png" alt="Score reveal"><figcaption>Score reveal</figcaption></figure><figure><img src="media/app_reasons.png" alt="Reasons"><figcaption>Bangla reasons and cited tips</figcaption></figure></div>
-<p>No history at all? <b>Bhorsha</b>, a 10–12 question Bangla conversation, gives a first score from financial-planning behaviour, with consistency and anti-gaming checks.</p>
+<p>No history at all? <b>Bhorsha</b>, a 14-question Bangla conversation, gives a first score from financial-planning behaviour, with consistency and anti-gaming checks.</p>
 </section>
 <section id="architecture"><h2>Architecture</h2>
 <pre class="mermaid">
 flowchart LR
-  APP[Borrower app · Flutter] --> API[FastAPI]
+  APP[Borrower app] --> API[FastAPI]
   DASH[Lender dashboard · React] --> API
   PARTNER[Partner AI agents] -->|MCP| MCP[MCP server] --> API
   API --> SUP{{LangGraph supervisor}}
-  SUP --> DA[Data Agent: SMS + DeepSeek-OCR] --> BR{No history?}
+  SUP --> DA[Data Agent: SMS + bill vision model] --> BR{No history?}
   BR -->|yes| BH[Bhorsha chat]
   BR -->|no| SC[Scoring: XGBoost]
   SC --> EX[Explainer: SHAP + RAG] --> FA[Fairness Agent]
@@ -73,7 +73,7 @@ flowchart LR
 <p>Every run is traced (node timings, model version, prompt versions) in the audit log.</p>
 </section>
 <section id="results"><h2>Model results</h2>
-<div class="grid"><div class="card"><div class="kpi">0.7644</div>AUC · KS 0.3901 · Brier 0.168</div><div class="card"><div class="kpi">0.7555</div>Flower DP-FedAvg, 8 divisions (central 0.7644)</div><div class="card"><div class="kpi">0.703</div>Home Credit, real data, alternative features</div><div class="card"><div class="kpi">0.0057</div>calibration error (ECE)</div></div>
+<div class="grid"><div class="card"><div class="kpi">0.7644</div>AUC · KS 0.3901 · Brier 0.168</div><div class="card"><div class="kpi">0.759</div>Flower DP-FedAvg, ε = 1, 8 divisions (central 0.7644)</div><div class="card"><div class="kpi">0.703</div>Home Credit, real data, alternative features</div><div class="card"><div class="kpi">0.0057</div>calibration error (ECE)</div></div>
 <figure><img src="figures/trustledger_roc_calibration.png" alt="ROC and calibration"><figcaption>ROC and calibration on 20,000 held-out borrowers.</figcaption></figure>
 <figure><img src="figures/trustledger_shap.png" alt="SHAP summary"><figcaption>What drives the score (SHAP).</figcaption></figure>
 <figure><img src="figures/trustledger_score_distribution.png" alt="Score distribution"><figcaption>Score distribution. 600 = 4:1 odds; +50 points doubles the odds.</figcaption></figure>

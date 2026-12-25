@@ -1,0 +1,21 @@
+{
+  "year": 2025,
+  "population": {
+    "Barishal": 8724000,
+    "Chattogram": 33286000,
+    "Dhaka": 48222000,
+    "Khulna": 17969000,
+    "Mymensingh": 12613000,
+    "Rajshahi": 21112000,
+    "Rangpur": 18257000,
+    "Sylhet": 11223000
+  },
+  "adult_share": 0.7235,
+  "account_ownership": 0.433,
+  "sources": [
+    "WorldPop R2025A, 1 km (doi.org/10.5258/SOTON/WP00840)",
+    "geoBoundaries BGD ADM1 (CC0)",
+    "World Bank SP.POP.0014.TO.ZS",
+    "World Bank Global Findex 2025"
+  ]
+}

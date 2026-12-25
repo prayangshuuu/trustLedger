@@ -20,6 +20,14 @@ class LoanOfferScreen extends StatefulWidget {
 class _LoanOfferScreenState extends State<LoanOfferScreen> {
   bool _busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.state;
+    // The payment dates; the page still works without them
+    if (s.loan == null && s.applicationId != null) s.refreshLoan().catchError((_) {});
+  }
+
   Future<void> _accept() async {
     final s = widget.state;
     setState(() => _busy = true);
@@ -42,36 +50,66 @@ class _LoanOfferScreenState extends State<LoanOfferScreen> {
       listenable: s,
       builder: (context, _) => TLScaffold(
         state: s,
-        title: s.t('offer_title'),
+        title: s.t(s.isSampleBorrower ? 'offer_title' : 'assessment_title'),
         body: ListView(
-          padding: const EdgeInsets.all(TSpace.xl),
+          padding: const EdgeInsets.all(TSpace.lg),
           children: [
-            const WalletIcon(size: 56),
-            const SizedBox(height: TSpace.lg),
-            Text(
-              s.t('offer_amount'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: TType.body),
-            ),
-            Text(
-              '৳ ${num2(s.amount, s.lang)}',
-              key: const Key('offer_amount'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: TType.headline + 6, fontWeight: TFont.bold, color: TColor.navy),
-            ),
-            const SizedBox(height: TSpace.sm),
-            Text(
-              '${s.t('installments')} · ৳ ${num2(s.amount / 3, s.lang)}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: TType.body),
+            if (!s.isSampleBorrower) Text(s.t('lender_only'), style: const TextStyle(color: TColor.lightTextMuted)),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      s.t(s.isSampleBorrower ? 'offer_amount' : 'requested_amount'),
+                      style: const TextStyle(color: TColor.lightTextMuted),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        money(s.amount, s.lang),
+                        key: const Key('offer_amount'),
+                        style: const TextStyle(fontSize: 52, fontWeight: TFont.semibold, height: 1.25),
+                      ),
+                    ),
+                    const SizedBox(height: TSpace.lg),
+                    const Divider(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: TSpace.lg),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(s.t('installments'))),
+                          Text(money(s.amount / 3, s.lang), style: const TextStyle(fontWeight: TFont.semibold)),
+                        ],
+                      ),
+                    ),
+                    for (final due in (s.loan?['schedule'] as List? ?? []).cast<Map<String, dynamic>>()) ...[
+                      const Divider(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: TSpace.md),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(shortDate(due['due_date'] as String, s.lang))),
+                            Text(money(due['amount_bdt'] as num? ?? s.amount / 3, s.lang)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ],
         ),
-        bottom: FilledButton(
-          key: const Key('accept_offer'),
-          onPressed: _busy ? null : _accept,
-          child: _busy ? const CircularProgressIndicator(color: TColor.lightOnBrand) : Text(s.t('accept')),
-        ),
+        bottom: !s.isSampleBorrower
+            ? null
+            : FilledButton(
+                key: const Key('accept_offer'),
+                onPressed: _busy ? null : _accept,
+                child: _busy ? const CircularProgressIndicator(color: TColor.lightOnBrand) : Text(s.t('accept')),
+              ),
       ),
     );
   }
