@@ -163,8 +163,8 @@ class GuardMiddleware(BaseHTTPMiddleware):
             )
         if request.method == "POST" and path in {
             "/portal/staff/login",
-            "/portal/borrower/login",
-            "/portal/borrower/register",
+            "/portal/borrower/sign-in",
+            "/portal/borrower/sign-up",
         }:
             ip = request.client.host if request.client else "unknown"
             if not self.login_limiter.allow(ip)[0]:

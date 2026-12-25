@@ -11,6 +11,7 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.api.deps import CurrentUserId, DbSession
 from app.config import get_settings
+from app.core.debt import MAX_LOAN_BDT
 from app.db.models import (
     Application,
     AuditLog,
@@ -70,11 +71,6 @@ class Profile(BaseModel):
     division: Division
 
 
-class Register(Profile):
-    username: Username
-    password: Password
-
-
 class StaffCreate(BaseModel):
     username: Username
     password: Password
@@ -88,7 +84,8 @@ class StaffUpdate(BaseModel):
 
 
 class Draft(BaseModel):
-    amount_bdt: int = Field(gt=0, le=500000)
+    amount_bdt: int = Field(gt=0, le=MAX_LOAN_BDT)
+    existing_monthly_bdt: int | None = Field(default=None, ge=0, le=1_000_000)
 
 
 class Review(BaseModel):
@@ -109,7 +106,7 @@ def _staff_payload(account: PortalAccount) -> dict[str, Any]:
     return {**_account_row(account), "permissions": sorted(permissions(account))}
 
 
-def _borrower_session(user_id: str) -> dict[str, Any]:
+def borrower_session(user_id: str) -> dict[str, Any]:
     token, expires = issue_token(user_id)
     return {"user_id": user_id, "token": token, "expires_at": expires}
 
@@ -123,7 +120,7 @@ def _commit_account(db: DbSession) -> None:
 
 
 @router.get("/config")
-def portal_config() -> dict[str, bool | float | None]:
+def portal_config() -> dict[str, bool | float | str | None]:
     demo = get_settings().DEMO_MODE
     live_ai = ai_available()
     return {
@@ -136,42 +133,11 @@ def portal_config() -> dict[str, bool | float | None]:
         "ai_available": live_ai,
         "external_ai": live_ai and uses_external_ai(),
         "hosted_abroad": get_settings().HOSTED_ABROAD,
+        "privacy_contact": get_settings().PRIVACY_CONTACT.strip() or None,
         "bhorsha_available": demo or live_ai,
         "ocr_available": demo
         or (live_ai and get_active_ocr_backend() not in {"mock", "unavailable"}),
     }
-
-
-@router.post("/borrower/register", status_code=201)
-def borrower_register(payload: Register, db: DbSession) -> dict[str, Any]:
-    if get_settings().DEMO_MODE:
-        raise HTTPException(409, "Borrower accounts are available in the MVP environment")
-    user = User(
-        phone_hash=secrets.token_hex(32),
-        **payload.model_dump(include={"gender", "region", "division"}),
-    )
-    db.add(user)
-    db.flush()
-    db.add(
-        PortalAccount(
-            username=payload.username,
-            password_hash=password_hash(payload.password),
-            role="borrower",
-            user_id=user.id,
-        )
-    )
-    _commit_account(db)
-    return _borrower_session(user.id)
-
-
-@router.post("/borrower/login")
-def borrower_login(payload: Login, db: DbSession) -> dict[str, Any]:
-    if get_settings().DEMO_MODE:
-        raise HTTPException(409, "Borrower accounts are available in the MVP environment")
-    account = authenticate(db, payload.username, payload.password, staff=False)
-    if not account.user_id:
-        raise HTTPException(401, "Invalid username or password")
-    return _borrower_session(account.user_id)
 
 
 @router.post("/borrower/demo-login")
@@ -182,7 +148,7 @@ def borrower_demo_login(payload: DemoLogin, db: DbSession) -> dict[str, Any]:
     from app.demo_seed import demo_login_user, prepare_officer_demo
 
     prepare_officer_demo(db)  # now, so this visitor's application lands on top of the queue
-    return _borrower_session(demo_login_user(db, payload.persona))
+    return borrower_session(demo_login_user(db, payload.persona))
 
 
 @router.put("/borrower/profile")
@@ -232,6 +198,7 @@ def _applications(
             "id": application.id,
             "amount_bdt": application.amount_bdt,
             "status": application.status,
+            "existing_monthly_bdt": application.existing_monthly_bdt,
             "created_at": iso_utc(application.created_at),
             "decision_id": decision.id if decision else None,
             "score": decision.score if decision else None,
@@ -251,7 +218,7 @@ def borrower_applications(
 def create_draft(payload: Draft, user_id: CurrentUserId, db: DbSession) -> dict[str, Any]:
     if not db.get(User, user_id):
         raise HTTPException(404, "Borrower not found")
-    draft = Application(user_id=user_id, status="draft", amount_bdt=payload.amount_bdt)
+    draft = Application(user_id=user_id, status="draft", **payload.model_dump())
     db.add(draft)
     db.commit()
     return {"id": draft.id, "amount_bdt": draft.amount_bdt}
@@ -266,7 +233,7 @@ def update_draft(id: str, payload: Draft, user_id: CurrentUserId, db: DbSession)
     updated = db.execute(
         update(Application)
         .where(*_draft_filter(id, user_id))
-        .values(amount_bdt=payload.amount_bdt)
+        .values(**payload.model_dump(exclude_none=True))
         .returning(Application.id)
     ).scalar_one_or_none()
     if not updated:
@@ -481,6 +448,7 @@ def application_evidence(id: str, actor: Staff, db: DbSession) -> dict[str, Any]
         "farm": insights.get("farm"),
         "self_declared_income": bool(insights.get("self_declared_income")),
         "second_opinion": details.get("second_opinion"),
+        "debt": details.get("debt"),
         "borrower_asked": db.scalars(
             select(AuditLog.id).where(
                 AuditLog.event == "review_requested", AuditLog.entity_id == id

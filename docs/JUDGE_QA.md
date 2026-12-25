@@ -46,9 +46,9 @@ and Airflow runs batch audits. Federated learning (Flower, DP-FedAvg) lets sever
 raw data: AUC 0.759 vs 0.7644 central, with a privacy budget of ε = 1 per borrower. It also gives a second opinion on each application.
 
 **10. What about Bangladesh Bank regulation?**
-We are not compliant yet and do not claim to be. Consent, reasons, loan terms before acceptance, a data copy, deletion and a way to
-ask for a human check are built. Two big things are missing: customer data must be stored in Bangladesh (the demo server is in
-Singapore), and a scheduled bank must run the loans, starting with a six-month pilot. That pilot is our ask.
+We are not compliant yet and do not claim to be. Consent, reasons, loan terms before acceptance, a data copy, deletion, a way to
+ask for a human check, and sign-in with an email code and a fingerprint or face check are built. Two big things are missing: customer data must be stored in Bangladesh (the demo server is
+not), and a scheduled bank must run the loans, starting with a six-month pilot. That pilot is our ask.
 See [compliance.md](compliance.md) for each rule. It is based on news and law-firm summaries, not the official texts.
 
 **11. How accurate is the model, and how do you know it stays accurate?**
@@ -69,7 +69,7 @@ REST with API keys, or MCP (`score_user`, `explain_score`, `fairness_audit`, `ge
 or authenticated streamable HTTP.
 
 **15. What is not finished?**
-Being honest: production training data, accuracy on real phone photos of bills (we measured rendered ones), OTP sign-up, real
+Being honest: production training data, accuracy on real phone photos of bills (we measured rendered ones), matching borrowers to a national ID, real
 disbursement and collection, and a regulator-approved
 lending partner. The agents, web app, dashboard, live AI and evals run end to end today. Federated learning runs as a simulation,
 and the Airflow jobs are tested but not scheduled anywhere.

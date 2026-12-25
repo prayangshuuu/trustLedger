@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trustledger_app/state/app_state.dart';
@@ -22,8 +24,8 @@ Future<void> _tap(WidgetTester tester, String key) async {
 const _tall = Size(390, 2400);
 
 void main() {
-  testWidgets('sign in, wrong password first, then the dashboard', (tester) async {
-    final (_, state) = await _live();
+  testWidgets('sign in: password, code from the email, fingerprint', (tester) async {
+    final (backend, state) = await _live();
     await pumpApp(tester, state, '/', size: _tall);
     await _tap(tester, 'try_demo_switch');
     await tester.enterText(find.byKey(const Key('username')), 'moon1');
@@ -34,17 +36,61 @@ void main() {
     await tester.enterText(find.byKey(const Key('password')), 'right-password');
     await tester.pump();
     await _tap(tester, 'account_submit');
+    expect(find.textContaining('m•••@example.com'), findsOneWidget);
+    expect(state.hasSession, isFalse);
+    await tester.enterText(find.byKey(const Key('code')), '000000');
+    await tester.pump();
+    await _tap(tester, 'code_submit');
+    expect(find.textContaining('That code is not right'), findsOneWidget);
+
+    backend.biometrics.problem = 'bio_failed'; // the finger does not match
+    await tester.enterText(find.byKey(const Key('code')), '123456');
+    await tester.pump();
+    await _tap(tester, 'code_submit');
+    expect(find.textContaining('The check didn’t go through'), findsOneWidget);
+    expect(state.hasSession, isFalse);
+    expect(backend.requests.map((r) => r.url.path), isNot(contains('/portal/borrower/biometric')));
+
+    backend.biometrics.problem = null;
+    await _tap(tester, 'biometric');
+    final sent = backend.requests.firstWhere((r) => r.url.path == '/portal/borrower/biometric').body;
+    expect(jsonDecode(sent), {
+      'ticket': 'ticket-1',
+      'app': {'public_key': 'key-moon1', 'signature': 'signed-challenge-1'},
+    });
     expect(find.text('Latest score'), findsOneWidget);
     expect(find.text('691'), findsOneWidget);
     expect(state.isSampleBorrower, isFalse);
     expect(find.textContaining('Meets model criteria'), findsOneWidget); // a real borrower is not told "Approved"
   });
 
+  testWidgets('an older account is asked for an email first', (tester) async {
+    final (backend, state) = await _live();
+    backend.olderAccount = true;
+    await pumpApp(tester, state, '/login', size: _tall);
+    expect(find.byKey(const Key('email')), findsNothing);
+    await tester.enterText(find.byKey(const Key('username')), 'moon1');
+    await tester.enterText(find.byKey(const Key('password')), 'right-password');
+    await tester.pump();
+    await _tap(tester, 'account_submit');
+    await tester.enterText(find.byKey(const Key('email')), 'moon@example.com');
+    await tester.pump();
+    await _tap(tester, 'account_submit');
+    expect(find.byKey(const Key('code')), findsOneWidget);
+    await _tap(tester, 'code_resend');
+    expect(find.text('A new code is on its way.'), findsOneWidget);
+  });
+
   testWidgets('sample borrower: new application, bank records, chat', (tester) async {
     final (backend, state) = await _live();
     await pumpApp(tester, state, '/login', size: _tall);
     await _tap(tester, 'sample_borrower');
+    FilledButton start() => tester.widget(find.byKey(const Key('new_application')));
+    await tester.enterText(find.byKey(const Key('new_amount')), '50001');
+    await tester.pump();
+    expect(start().onPressed, isNull);
     await tester.enterText(find.byKey(const Key('new_amount')), '7000');
+    await tester.enterText(find.byKey(const Key('existing_loans')), '1200');
     await tester.pump();
     await _tap(tester, 'new_application');
     expect((state.draftId, state.amount), ('a2', 7000));

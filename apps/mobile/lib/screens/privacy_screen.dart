@@ -20,9 +20,11 @@ class PrivacyScreen extends StatelessWidget {
       final sections = {
         'notice_test_t': ['notice_test'],
         'notice_use_t': ['notice_use', 'notice_group'],
+        'notice_sign_in_t': ['notice_sign_in'],
         'notice_where_t': [if (state.hostedAbroad) 'notice_abroad', if (state.externalAi) 'notice_ai', 'notice_farm'],
         'notice_keep_t': ['notice_keep'],
         'notice_rights_t': ['notice_rights'],
+        if (state.privacyContact != null) 'notice_contact_t': ['notice_contact'],
       };
       return TLScaffold(
         state: state,
@@ -35,7 +37,10 @@ class PrivacyScreen extends StatelessWidget {
               for (final line in lines)
                 Padding(
                   padding: const EdgeInsets.only(bottom: TSpace.sm),
-                  child: Text(state.t(line), style: const TextStyle(fontSize: TType.body, height: 1.5)),
+                  child: Text(
+                    state.t(line).replaceFirst('{contact}', state.privacyContact ?? ''),
+                    style: const TextStyle(fontSize: TType.body, height: 1.5),
+                  ),
                 ),
             ],
           ],

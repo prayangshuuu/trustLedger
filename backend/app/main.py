@@ -33,8 +33,11 @@ from app.api.routers.assistant import router as assistant_router
 from app.api.routers.connect import router as connect_router
 from app.api.routers.farm import router as farm_router
 from app.api.routers.portal import router as portal_router
+from app.api.routers.sign_in import purge_old_steps
+from app.api.routers.sign_in import router as sign_in_router
 from app.config import get_settings
 from app.core.features import AllFeaturesMissingError
+from app.db.session import get_session_factory
 from app.observability import GuardMiddleware, install_log_filter, json_log, metrics_response
 from app.privacy.consent import ConsentMissingError
 from app.storage import get_store
@@ -71,8 +74,13 @@ class RequestLoggingAndIDMiddleware(BaseHTTPMiddleware):
         return response
 
 
-async def purge_photos_daily() -> None:
-    """Delete photos past their expiry, at start-up and then once a day."""
+def _purge_sign_ins() -> None:
+    with get_session_factory()() as db:
+        purge_old_steps(db)
+
+
+async def purge_daily() -> None:
+    """Delete expired photos and unfinished sign-ups, at start-up and then once a day."""
     while True:
         try:
             removed = await asyncio.to_thread(lambda: get_store().purge_expired())
@@ -80,12 +88,16 @@ async def purge_photos_daily() -> None:
                 logger.info("Deleted %d expired photos", removed)
         except Exception:
             logger.exception("Photo clean-up failed")
+        try:
+            await asyncio.to_thread(_purge_sign_ins)
+        except Exception:
+            logger.exception("Sign-in clean-up failed")
         await asyncio.sleep(24 * 3600)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    task = asyncio.create_task(purge_photos_daily())
+    task = asyncio.create_task(purge_daily())
     yield
     task.cancel()
     with suppress(asyncio.CancelledError):
@@ -230,6 +242,7 @@ def create_app() -> FastAPI:
     application.include_router(farm_router)
     application.include_router(connect_router)
     application.include_router(portal_router)
+    application.include_router(sign_in_router)
     application.include_router(assistant_router)
 
     # 5. Borrower web app at /app, then the lender dashboard at / (same origin, when builds exist).

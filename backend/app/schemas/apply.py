@@ -4,6 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.core.debt import MAX_LOAN_BDT
 from app.core.validation import DataQualityBlock
 from app.rag.tips import GroundedTip
 from app.schemas.score import ReasonItem
@@ -12,7 +13,9 @@ from app.schemas.score import ReasonItem
 class ApplyRequest(BaseModel):
     user_id: str = Field(..., description="Registered applicant ID")
     application_id: str | None = Field(default=None, max_length=36)
-    amount_bdt: float = Field(default=15000.0, gt=0, le=500000, description="Requested loan (BDT)")
+    amount_bdt: float = Field(
+        default=15000.0, gt=0, le=MAX_LOAN_BDT, description="Requested loan (BDT)"
+    )
     sms: list[str] | None = Field(
         default=None, max_length=2000, description="Raw SMS list (DEMO_MODE only, never stored)"
     )

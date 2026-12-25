@@ -8,6 +8,18 @@ import 'package:trustledger_app/api/api_client.dart';
 import 'package:trustledger_app/api/trustledger_api.dart';
 import 'package:trustledger_app/main.dart';
 import 'package:trustledger_app/state/app_state.dart';
+import 'package:trustledger_app/state/biometrics.dart';
+
+/// A phone whose fingerprint reader says yes, or fails with [problem].
+class FakeBiometrics implements Biometrics {
+  String? problem;
+
+  @override
+  Future<Proof> sign({required String account, required String challenge, required String prompt}) async {
+    if (problem != null) throw BiometricException(problem!);
+    return (publicKey: 'key-$account', signature: 'signed-$challenge');
+  }
+}
 
 /// A fake API backend recording every request.
 class FakeBackend {
@@ -15,6 +27,10 @@ class FakeBackend {
 
   /// false: a server with accounts, like the live site.
   final bool demoServer;
+
+  /// An account made before email codes existed.
+  bool olderAccount = false;
+  final biometrics = FakeBiometrics();
   final reviews = <Map<String, dynamic>>[];
   final requests = <http.Request>[];
   final consents = <String>{};
@@ -37,8 +53,17 @@ class FakeBackend {
         'ocr_available': true,
       });
     }
-    if (path == '/portal/borrower/demo-login' || path == '/portal/borrower/login') {
-      if (path.endsWith('/login') && !req.body.contains('right-password')) return _json({'detail': 'no'}, 401);
+    if (path == '/portal/borrower/sign-in' && !req.body.contains('right-password')) return _json({'detail': 'no'}, 401);
+    if (path == '/portal/borrower/sign-in' && olderAccount && !req.body.contains('@')) return _json({'step': 'email'});
+    if (path == '/portal/borrower/sign-in' || path == '/portal/borrower/sign-up') {
+      return _json({'step': 'code', 'ticket': 'ticket-1', 'email': 'm•••@example.com'});
+    }
+    if (path == '/portal/borrower/code/resend') return _json({'step': 'code'});
+    if (path == '/portal/borrower/code') {
+      if (!req.body.contains('123456')) return _json({'detail': 'wrong_code'}, 400);
+      return _json({'step': 'biometric', 'challenge': 'challenge-1'});
+    }
+    if (path == '/portal/borrower/demo-login' || path == '/portal/borrower/biometric') {
       return _json({'token': 'tl1.u1.9999999999.sig', 'user_id': 'u1', 'expires_at': 1});
     }
     if (path == '/portal/borrower/profile') return _json({'gender': 'F', 'region': 'urban', 'division': 'Dhaka'});
@@ -145,6 +170,7 @@ class FakeBackend {
   }
 
   AppState state() => AppState(
+    biometrics: biometrics,
     api: TrustLedgerApi(ApiClient(baseUrl: 'http://test', client: MockClient(handle), baseDelay: Duration.zero)),
   );
 }

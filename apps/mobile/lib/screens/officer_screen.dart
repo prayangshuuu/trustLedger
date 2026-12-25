@@ -250,10 +250,12 @@ class _CaseScreenState extends State<CaseScreen> {
     final shop = _evidence?['business'] as Map<String, dynamic>?;
     final farm = _evidence?['farm'] as Map<String, dynamic>?;
     final second = _evidence?['second_opinion'] as Map<String, dynamic>?;
+    final debt = _evidence?['debt'] as Map<String, dynamic>?;
     String cash(Object? v) => money(v as num? ?? 0, s.lang);
     String share(Object? v) => v == null ? '–' : '${num2(((v as num) * 100).round(), s.lang)}%';
     return [
       if (_evidence?['borrower_asked'] == true) ('ev_asked', s.t('yes')),
+      if (debt != null) ...[('ev_debt', cash(debt['existing_monthly_bdt'])), ('ev_debt_share', share(debt['share']))],
       if (second != null)
         (
           'ev_second',
