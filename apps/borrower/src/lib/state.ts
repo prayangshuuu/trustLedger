@@ -62,6 +62,8 @@ export class AppState {
   aiAvailable = false;
   bankAvailable = false;
   tillAvailable = false;
+  externalAi = false;
+  hostedAbroad = false;
   bhorshaAvailable = false;
   ocrAvailable = false;
   androidAppMb: number | null = null; // size of the APK this server offers
@@ -205,6 +207,8 @@ export class AppState {
     this.demoLogins = config?.demo_logins ?? false;
     this.tillAvailable = config?.till_available ?? false;
     this.bankAvailable = config?.bank_available ?? false;
+    this.externalAi = config?.external_ai ?? false;
+    this.hostedAbroad = config?.hosted_abroad ?? false;
     this.aiAvailable = config?.ai_available ?? false;
     this.bhorshaAvailable = config?.bhorsha_available ?? false;
     this.ocrAvailable = config?.ocr_available ?? false;

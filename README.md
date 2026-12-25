@@ -2,6 +2,8 @@
 
 **Fair, private, and explainable alternative credit scoring for Bangladesh's unbanked.**
 
+**Live: [trustledger.dipanwitamaitra.com](https://trustledger.dipanwitamaitra.com/)** ([borrower app](https://trustledger.dipanwitamaitra.com/app/), [Android download](https://trustledger.dipanwitamaitra.com/download/trustledger.apk))
+
 TrustLedger transforms everyday digital phone habits (mobile wallet transactions, utility bill payments, and recharge regularity) into a transparent **300–900 credit score**. Every decision is explained with actionable reasons in **Bangla**, and every approval is audited to eliminate **gender and regional bias**.
 
 [![CI](https://github.com/prayangshuuu/trustLedger/actions/workflows/ci.yml/badge.svg)](https://github.com/prayangshuuu/trustLedger/actions/workflows/ci.yml)
@@ -324,6 +326,7 @@ These gates run offline on canned AI replies, so they catch regressions but do n
 - **In-Memory SMS Processing:** Messages the borrower chooses to upload are parsed in server memory and discarded; raw text is never stored. Only messages the rules cannot read go to the language model, after redaction. Parsing on the phone itself is not built yet.
 - **Encrypted Document Storage & Automated Purge:** Bill photos and proof documents are Fernet-encrypted and automatically purged after 30 days. Full compliance with `DELETE /me` erases all user profile records, files, and credit decisions.
 - **PII Redaction:** Microsoft Presidio automatically redacts personal identifiable information (names, mobile numbers, NID numbers) before any prompt reaches an LLM.
+- **Rules in Bangladesh:** Not ready for a real launch. [docs/compliance.md](docs/compliance.md) lists what is built and what is missing, rule by rule.
 - **Protected Attributes Never Scored:** Gender, religion, and location are never inputs to the model. They are used post-scoring to guarantee equal approval opportunities across demographic groups.
 
 ---

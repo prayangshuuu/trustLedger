@@ -134,7 +134,7 @@ class TrustLedgerApi {
       await client.get('/loans/$applicationId') as Map<String, dynamic>;
 
   Future<Map<String, dynamic>> disburse(String applicationId) async =>
-      await client.post('/loans/$applicationId/disburse') as Map<String, dynamic>;
+      await client.post('/loans/$applicationId/disburse', {'accepted_terms': true}) as Map<String, dynamic>;
 
   Future<Map<String, dynamic>> repay(String applicationId, double amount, String key) async =>
       await client.post('/loans/$applicationId/repayments', {
@@ -194,6 +194,11 @@ class TrustLedgerApi {
   }
 
   Future<Map<String, dynamic>> aiHealth() async => await client.get('/health/ai') as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> exportMe() async => await client.get('/me/export') as Map<String, dynamic>;
+
+  Future<void> requestReview(String applicationId) =>
+      client.post('/portal/borrower/applications/$applicationId/review-request');
 
   Future<void> deleteMe() => client.delete('/me');
 }

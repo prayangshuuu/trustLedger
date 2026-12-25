@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.db.models import Application, DecisionRecord, User
 from app.privacy.consent import get_active_consents, grant_consent, revoke_consent
 from app.privacy.deletion import delete_user_data
+from app.privacy.export import export_user_data
 from app.schemas.consent import ConsentRequest, ConsentResponse, ConsentRevokeResponse
 from app.security import issue_token
 
@@ -176,6 +177,14 @@ def get_me(user_id: CurrentUserId, db: DbSession) -> dict[str, Any]:
             "amount_bdt": app.amount_bdt if app else None,
         },
     }
+
+
+@router.get("/me/export", summary="Download everything we hold about the borrower")
+def export_me(user_id: CurrentUserId, db: DbSession) -> dict[str, Any]:
+    data = export_user_data(db, user_id)
+    if data is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    return data
 
 
 @router.delete("/me", summary="Delete All User Data (Right to be Forgotten)")

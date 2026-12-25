@@ -153,6 +153,7 @@ function AiBrief({ id }: { id: string }) {
 
 interface Evidence {
   self_declared_income: boolean;
+  borrower_asked?: boolean;
   second_opinion: { p_repay: number; agrees: boolean; clear_disagreement: boolean } | null;
   business: {
     khata_pages: number; customers: number; monthly_collections_bdt: number; outstanding_bdt: number;
@@ -179,6 +180,7 @@ function EvidencePanel({ id }: { id: string }) {
   if (!data) return <p role="status">Loading evidence…</p>;
   const { business: shop, farm, second_opinion: second } = data;
   const rows: [string, string][] = [
+    ...(data.borrower_asked ? [["Borrower asked for a check", "Yes"] as [string, string]] : []),
     ...(second ? [["Second model", second.clear_disagreement ? "Clearly disagrees with the main model" : second.agrees ? "Agrees" : "Differs slightly (borderline)"] as [string, string]] : []),
     ...(shop?.khata_pages ? [
       ["Khata pages", `${shop.khata_pages} (${shop.customers} customers)`],

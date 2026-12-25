@@ -3,7 +3,7 @@
 Runs the API, both web apps and Postgres behind Caddy on the host. The code lives in `/opt/trustledger`.
 Settings are in `/opt/trustledger/infra/vps/.env` (mode 600, never committed): `POSTGRES_PASSWORD`,
 `SESSION_SECRET`, `STORAGE_ENCRYPTION_KEY`, `PUBLIC_URL`, `HOST_PORT`, `DEMO_LOGINS`, `LLM_MODE`
-and `DEEPSEEK_API_KEY`. Losing `STORAGE_ENCRYPTION_KEY` makes stored photos unreadable.
+`DEEPSEEK_API_KEY` and `HOSTED_ABROAD`. Losing `STORAGE_ENCRYPTION_KEY` makes stored photos unreadable.
 
 ```bash
 cd /opt/trustledger/infra/vps

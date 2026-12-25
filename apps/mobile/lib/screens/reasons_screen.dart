@@ -141,7 +141,10 @@ class ReasonsScreen extends StatelessWidget {
                 ),
               ],
               if (status == 'needs_review') _Notice(state.t('review'), TColor.marigold),
-              if (status == 'rejected' || status == 'blocked') _Notice(state.t('rejected'), TColor.warn),
+              if (status == 'rejected' || status == 'blocked') ...[
+                _Notice(state.t('rejected'), TColor.warn),
+                if (state.applicationId != null) _AskPerson(state: state),
+              ],
             ],
           ),
           bottom: status == 'approved'
@@ -156,6 +159,55 @@ class ReasonsScreen extends StatelessWidget {
                 ),
         );
       },
+    );
+  }
+}
+
+/// The way to question a decline: sends the case to the loan officer's queue.
+class _AskPerson extends StatefulWidget {
+  const _AskPerson({required this.state});
+
+  final AppState state;
+
+  @override
+  State<_AskPerson> createState() => _AskPersonState();
+}
+
+class _AskPersonState extends State<_AskPerson> {
+  bool _busy = false;
+  bool _asked = false;
+
+  Future<void> _ask() async {
+    final s = widget.state;
+    setState(() => _busy = true);
+    try {
+      await s.api.requestReview(s.applicationId!);
+      _asked = true;
+    } catch (e) {
+      if (mounted) showError(context, s, e, onRetry: _ask);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: TSpace.md),
+        Text(s.t(_asked ? 'asked_person' : 'ask_person_note')),
+        if (!_asked)
+          Padding(
+            padding: const EdgeInsets.only(top: TSpace.sm),
+            child: OutlinedButton(
+              key: const Key('ask_person'),
+              onPressed: _busy ? null : _ask,
+              child: Text(s.t('ask_person')),
+            ),
+          ),
+      ],
     );
   }
 }

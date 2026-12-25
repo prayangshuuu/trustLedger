@@ -69,6 +69,8 @@ class Settings(BaseSettings):
 
     # True approves everyone at one cut-off instead of the group-calibrated ones.
     SINGLE_CUTOFF: bool = False
+    # The server is outside Bangladesh: the privacy notice and consent screen then say so
+    HOSTED_ABROAD: bool = False
 
     # RAG
     EMBEDDINGS_MODE: str = "hash"  # hash | bge-m3

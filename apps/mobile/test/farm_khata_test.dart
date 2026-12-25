@@ -60,4 +60,59 @@ void main() {
     expect((page['entries'] as List).length, 2);
     expect(find.text('মিলিয়ে না নিলে গণনা হবে না'), findsNothing);
   });
+
+  testWidgets('a khata page is not announced as a bill of zero taka', (tester) async {
+    final state = await signedIn(FakeBackend()..consents.addAll({'ocr'}));
+    state.lastDocument = {
+      'document_type': 'khata_page',
+      'extracted_fields': {
+        'entries': [
+          {'amount_bdt': 2400, 'direction': 'out'},
+          {'amount_bdt': 1000, 'direction': 'out'},
+        ],
+      },
+    };
+    await pumpApp(tester, state, '/connect');
+    expect(find.text('খাতার পাতা পড়া হয়েছে: ২ টি হিসাব'), findsOneWidget);
+  });
+
+  testWidgets('a declined borrower can ask a person to check', (tester) async {
+    final backend = FakeBackend();
+    final state = await signedIn(backend, withResult: true);
+    state.lang = 'en';
+    state.result!['status'] = 'rejected';
+    await pumpApp(tester, state, '/reasons');
+    await tester.scrollUntilVisible(find.byKey(const Key('ask_person')), 200);
+    await tester.ensureVisible(find.byKey(const Key('ask_person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ask_person')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your application has been sent to a loan officer.'), findsOneWidget);
+    expect(backend.requests.last.url.path, '/portal/borrower/applications/a1/review-request');
+  });
+
+  testWidgets('terms must be agreed to before accepting a loan', (tester) async {
+    final state = await signedIn(FakeBackend(), withResult: true);
+    await pumpApp(tester, state, '/loan');
+    FilledButton accept() => tester.widget(find.byKey(const Key('accept_offer')));
+    expect(accept().onPressed, isNull);
+    await tester.scrollUntilVisible(find.byKey(const Key('agree_terms')), 200);
+    await tester.tap(find.byKey(const Key('agree_terms')));
+    await tester.pumpAndSettle();
+    expect(accept().onPressed, isNotNull);
+  });
+
+  testWidgets('the privacy notice names every place data goes', (tester) async {
+    final state = FakeBackend().state();
+    await pumpApp(tester, state, '/privacy');
+    expect(find.textContaining('ডিপসিক'), findsNothing);
+    state
+      ..hostedAbroad = true
+      ..externalAi = true
+      ..toggleLanguage();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('server outside Bangladesh'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('DeepSeek'), 100);
+    expect(find.textContaining('DeepSeek'), findsOneWidget);
+  });
 }

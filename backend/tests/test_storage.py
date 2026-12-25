@@ -52,3 +52,21 @@ def test_delete_me_removes_document_blobs() -> None:
     assert delete_user_data(session, user.id) is True
     root = get_store().root  # type: ignore[attr-defined]
     assert not (root / user.id).exists()
+
+
+def test_expired_photos_are_deleted_when_the_api_starts(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import threading
+
+    from app import main
+    from fastapi.testclient import TestClient
+
+    ran = threading.Event()
+
+    class Store:
+        def purge_expired(self) -> int:
+            ran.set()
+            return 1
+
+    monkeypatch.setattr(main, "get_store", Store)
+    with TestClient(main.create_app()):
+        assert ran.wait(5)

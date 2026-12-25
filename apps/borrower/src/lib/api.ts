@@ -115,7 +115,7 @@ export interface BankAccount {
 export class TrustLedgerApi {
   constructor(public client: ApiClient) {}
 
-  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; android_app_mb: number | null; bank_available: boolean; till_available: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
+  config(): Promise<{ demo_mode: boolean; demo_logins: boolean; android_app_mb: number | null; bank_available: boolean; till_available: boolean; external_ai?: boolean; hosted_abroad?: boolean; ai_available: boolean; bhorsha_available: boolean; ocr_available: boolean }> {
     return this.client.get("/portal/config");
   }
   async borrowerAccount(mode: "login" | "register", values: Credentials | (Credentials & Profile)) {
@@ -187,7 +187,7 @@ export class TrustLedgerApi {
     return this.client.get(`/loans/${applicationId}`);
   }
   disburse(applicationId: string) {
-    return this.client.post(`/loans/${applicationId}/disburse`);
+    return this.client.post(`/loans/${applicationId}/disburse`, { accepted_terms: true });
   }
   repay(applicationId: string, amount: number, key: string) {
     return this.client.post(`/loans/${applicationId}/repayments`, { amount_bdt: amount, on_time: true, idempotency_key: key });
@@ -239,6 +239,12 @@ export class TrustLedgerApi {
   }
   aiHealth() {
     return this.client.get("/health/ai");
+  }
+  exportMe(): Promise<Json> {
+    return this.client.get("/me/export");
+  }
+  requestReview(applicationId: string): Promise<{ status: string }> {
+    return this.client.post(`/portal/borrower/applications/${applicationId}/review-request`);
   }
   deleteMe() {
     return this.client.delete("/me");

@@ -354,3 +354,6 @@ textarea.input { resize: vertical; }
 .sheet > .score-facts { padding-block: 0; border-top: 0; }
 .rail-note a { display: inline-flex; align-items: center; min-height: 28px; font-weight: 600; }
 .sheet > :first-child { padding-top: 0; }
+
+.agree-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; min-height: 48px; cursor: pointer; }
+.agree-row input { width: 22px; height: 22px; flex: none; accent-color: var(--ink); }

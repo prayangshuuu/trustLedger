@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Json } from "../lib/api";
 import { Lang, bnText, num2, reasonText, sourceTitle, tipText } from "../lib/l10n";
 import { useAppState } from "../lib/state";
-import { Icon, SectionHeader, TLScaffold } from "../ui";
+import { Icon, SectionHeader, TLScaffold, useShowError } from "../ui";
 
 function ReasonRow({ reason, good, lang }: { reason: Json; good: boolean; lang: Lang }) {
   return (
@@ -22,6 +23,9 @@ function ReasonRow({ reason, good, lang }: { reason: Json; good: boolean; lang: 
 export default function Reasons() {
   const s = useAppState();
   const navigate = useNavigate();
+  const showError = useShowError(s);
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(false);
   const result = s.result;
   const d = s.decision;
   if (result == null || d == null) return null;
@@ -32,6 +36,18 @@ export default function Reasons() {
   const status = result.status as string;
   const demo = s.isDemoBorrower;
   const dq = result.data_quality ?? d.data_quality ?? s.lastDataQuality;
+
+  const askPerson = async () => {
+    setAsking(true);
+    try {
+      await s.api.requestReview(s.applicationId!);
+      setAsked(true);
+    } catch (e) {
+      showError(e, askPerson);
+    } finally {
+      setAsking(false);
+    }
+  };
 
   const names = (rows: Json[]) => rows.map((r) => reasonText(r as Parameters<typeof reasonText>[0], "en").toLowerCase()).join(", ");
   const summary = s.lang === "bn" ? bnText(result.summary_bn ?? "") : [
@@ -102,6 +118,12 @@ export default function Reasons() {
       )}
       {status === "needs_review" && <div className="notice notice-warn">{s.t(demo ? "review" : "review_pending")}</div>}
       {(status === "rejected" || status === "blocked") && <div className="notice notice-warn">{s.t(demo ? "rejected" : "assessment_ineligible")}</div>}
+      {(status === "rejected" || status === "blocked") && s.applicationId && (
+        <section className="source-panel">
+          <p role="status">{s.t(asked ? "asked_person" : "ask_person_note")}</p>
+          {!asked && <button className="btn btn-outlined" data-testid="ask_person" disabled={asking} onClick={() => void askPerson()}>{s.t("ask_person")}</button>}
+        </section>
+      )}
     </TLScaffold>
   );
 }

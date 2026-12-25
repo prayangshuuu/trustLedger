@@ -8,7 +8,7 @@ import '../platform/web_bridge.dart';
 const _apiBaseDefine = String.fromEnvironment('API_BASE_URL', defaultValue: '');
 const apiKey = String.fromEnvironment('API_KEY', defaultValue: 'dev-key');
 
-const liveUrl = 'https://trustledger.139-99-97-191.sslip.io';
+const liveUrl = 'https://trustledger.dipanwitamaitra.com';
 
 /// API origin: the live site, unless API_BASE_URL names another server. In a browser the page's own
 /// origin is used, because the API serves the web app.
@@ -64,6 +64,8 @@ class AppState extends ChangeNotifier {
   bool aiAvailable = false;
   bool bankAvailable = false;
   bool tillAvailable = false;
+  bool externalAi = false;
+  bool hostedAbroad = false;
   bool bhorshaAvailable = true;
   bool ocrAvailable = true;
   final _imported = <Source, List<Map<String, dynamic>>>{};
@@ -88,6 +90,8 @@ class AppState extends ChangeNotifier {
     aiAvailable = config['ai_available'] == true;
     bankAvailable = config['bank_available'] == true;
     tillAvailable = config['till_available'] == true;
+    externalAi = config['external_ai'] == true;
+    hostedAbroad = config['hosted_abroad'] == true;
     bhorshaAvailable = config['bhorsha_available'] == true;
     ocrAvailable = config['ocr_available'] == true;
     api.client.apiKey = demoEnabled ? apiKey : '';

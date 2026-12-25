@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../router.dart';
@@ -7,6 +10,7 @@ import '../design/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/responsive.dart';
 import 'consent_screen.dart' show consentSources;
+import 'privacy_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.state});
@@ -32,6 +36,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await s.refreshProfile();
     } catch (e) {
       if (mounted) showError(context, s, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _copyData() async {
+    final s = widget.state;
+    setState(() => _busy = true);
+    try {
+      final data = const JsonEncoder.withIndent('  ').convert(await s.api.exportMe());
+      await Clipboard.setData(ClipboardData(text: data));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('data_copied'))));
+    } catch (e) {
+      if (mounted) showError(context, s, e, onRetry: _copyData);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -111,6 +130,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.fromLTRB(TSpace.lg, 0, TSpace.lg, TSpace.xl),
               children: [
                 ...consentsList,
+                PrivacyLink(state: s),
+                SectionHeader(s.t('my_data')),
+                OutlinedButton(
+                  key: const Key('copy_data'),
+                  onPressed: _busy || s.userId == null ? null : _copyData,
+                  child: Text(s.t('copy_data')),
+                ),
                 SectionHeader(s.t('delete_data')),
                 Text(s.t('delete_note'), style: const TextStyle(color: TColor.lightTextMuted)),
                 const SizedBox(height: TSpace.md),

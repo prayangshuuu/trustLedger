@@ -253,6 +253,7 @@ class _CaseScreenState extends State<CaseScreen> {
     String cash(Object? v) => money(v as num? ?? 0, s.lang);
     String share(Object? v) => v == null ? '–' : '${num2(((v as num) * 100).round(), s.lang)}%';
     return [
+      if (_evidence?['borrower_asked'] == true) ('ev_asked', s.t('yes')),
       if (second != null)
         (
           'ev_second',

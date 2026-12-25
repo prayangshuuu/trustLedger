@@ -63,6 +63,7 @@ void main() {
     expect(state.draftId, isNull);
     await _tap(tester, 'see_reasons');
     await _tap(tester, 'see_offer');
+    await _tap(tester, 'agree_terms');
     await _tap(tester, 'accept_offer');
     for (var i = 1; i <= 3; i++) {
       await _tap(tester, 'pay_installment');

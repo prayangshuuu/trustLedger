@@ -99,6 +99,79 @@ const Map<String, Map<String, String>> _strings = {
   'import_sms': {'bn': 'নমুনা এসএমএস আনুন', 'en': 'Import sample SMS'},
   'sms_loaded': {'bn': 'টি এসএমএস প্রস্তুত', 'en': 'SMS ready'},
   'upload_bill': {'bn': 'বিলের ছবি আপলোড করুন', 'en': 'Upload a bill photo'},
+  'khata_done': {'bn': 'খাতার পাতা পড়া হয়েছে', 'en': 'Khata page read'},
+  'terms_title': {'bn': 'ঋণের শর্ত', 'en': 'Loan terms'},
+  'terms_rate': {'bn': 'বার্ষিক সুদের হার', 'en': 'Yearly interest rate'},
+  'terms_fees': {'bn': 'ফি ও অন্যান্য খরচ', 'en': 'Fees and other charges'},
+  'terms_total': {'bn': 'মোট পরিশোধ', 'en': 'Total to repay'},
+  'terms_sample': {
+    'bn':
+        'এগুলো নমুনা শর্ত, কোনো আসল টাকা লেনদেন হয় না। আসল ঋণে সুদ ও ফি ঋণদাতা ঠিক করবে, আর গ্রহণের আগে তা এখানে দেখানো হবে।',
+    'en':
+        'These are sample terms and no real money moves. For a real loan, the lender sets the interest and fees, and you will see them here before you accept.',
+  },
+  'terms_agree': {'bn': 'আমি শর্তগুলো পড়েছি এবং মেনে নিচ্ছি', 'en': 'I have read these terms and agree to them'},
+  'ask_person': {'bn': 'একজন কর্মকর্তাকে দেখতে বলুন', 'en': 'Ask a person to check'},
+  'ask_person_note': {
+    'bn': 'ফল ঠিক মনে না হলে একজন ঋণ কর্মকর্তাকে আপনার আবেদন দেখতে বলতে পারেন।',
+    'en': 'If this looks wrong, you can ask a loan officer to look at your application.',
+  },
+  'asked_person': {
+    'bn': 'আপনার আবেদন একজন ঋণ কর্মকর্তার কাছে পাঠানো হয়েছে।',
+    'en': 'Your application has been sent to a loan officer.',
+  },
+  'my_data': {'bn': 'আমার তথ্য', 'en': 'My data'},
+  'notice_title': {'bn': 'গোপনীয়তার বিবরণ', 'en': 'Privacy notice'},
+  'notice_read': {'bn': 'গোপনীয়তার বিবরণ পড়ুন', 'en': 'Read the privacy notice'},
+  'notice_abroad': {
+    'bn': 'আপনার তথ্য বাংলাদেশের বাইরের একটি সার্ভারে প্রক্রিয়া করা হয়।',
+    'en': 'Your data is processed on a server outside Bangladesh.',
+  },
+  'notice_use_t': {'bn': 'আমরা কী ব্যবহার করি', 'en': 'What we use'},
+  'notice_use': {
+    'bn': 'শুধু আপনি যে উৎসগুলো চালু করেন। এসএমএস ও স্টেটমেন্ট একবার পড়ে আমরা মোট হিসাব রাখি, মূল লেখা রাখি না।',
+    'en':
+        'Only the sources you switch on. We read messages and statements once and keep the totals, not the text itself.',
+  },
+  'notice_group': {
+    'bn':
+        'লিঙ্গ, এলাকা ও বিভাগ আমরা জানতে চাই অনুমোদন ন্যায্য হচ্ছে কি না দেখতে। এগুলো আপনার স্কোরের অংশ নয়, তবে অনুমোদনের সীমা দলভেদে আলাদা।',
+    'en':
+        'We ask for your gender, area and division to check that approvals are fair. They are not part of your score, but the approval cut-off differs by group.',
+  },
+  'notice_where_t': {'bn': 'তথ্য কোথায় যায়', 'en': 'Where your data goes'},
+  'notice_ai': {
+    'bn': 'ফোন ও পরিচয়পত্রের নম্বর বাদ দিয়ে কিছু লেখা বাংলাদেশের বাইরের এআই সেবা ডিপসিকে পাঠানো হয়।',
+    'en': 'Some text is sent to DeepSeek, an AI service outside Bangladesh, after phone and ID numbers are removed.',
+  },
+  'notice_farm': {
+    'bn': 'ধানের জমি যাচাই করলে জমির অবস্থান নাম ছাড়া নাসার একটি সেবায় পাঠানো হয়।',
+    'en': 'If you check a rice field, its location is sent to a NASA service without your name.',
+  },
+  'notice_keep_t': {'bn': 'কতদিন রাখা হয়', 'en': 'How long we keep it'},
+  'notice_keep': {
+    'bn': 'ছবি সর্বোচ্চ ৩০ দিনের মতো। বাকি তথ্য আপনি মুছে না ফেলা পর্যন্ত।',
+    'en': 'Photos for about 30 days. Everything else until you delete it.',
+  },
+  'notice_rights_t': {'bn': 'আপনি যা করতে পারেন', 'en': 'What you can do'},
+  'notice_rights': {
+    'bn':
+        'সেটিংস থেকে যেকোনো সময় সম্মতি বন্ধ করতে, তথ্যের কপি নিতে বা সব মুছে ফেলতে পারবেন। আবেদন নাকচ হলে একজন ঋণ কর্মকর্তাকে দেখতে বলতে পারবেন।',
+    'en':
+        'In Settings you can withdraw consent, get a copy of your data or delete everything at any time. If you are declined, you can ask a loan officer to look.',
+  },
+  'notice_test_t': {'bn': 'এটি পরীক্ষামূলক সেবা', 'en': 'This is a test service'},
+  'notice_test': {
+    'bn': 'ট্রাস্টলেজার ব্যাংক নয়, এখানে আসল ঋণ দেওয়া হয় না। অন্য কারও তথ্য যোগ করবেন না।',
+    'en': 'TrustLedger is not a bank and gives no real loans here. Do not add another person’s records.',
+  },
+  'copy_data': {'bn': 'আমার তথ্য কপি করুন', 'en': 'Copy my data'},
+  'data_copied': {
+    'bn': 'কপি হয়েছে। নোট বা ইমেইলে পেস্ট করে রাখুন।',
+    'en': 'Copied. Paste it into a note or an email to keep it.',
+  },
+  'ev_asked': {'bn': 'আবেদনকারী দেখতে বলেছেন', 'en': 'Borrower asked for a check'},
+  'yes': {'bn': 'হ্যাঁ', 'en': 'Yes'},
   'bill_done': {'bn': 'বিল পড়া হয়েছে', 'en': 'Bill read'},
   'web_sms_note': {
     'bn': 'লেনদেনের এসএমএস পেস্ট করুন। আমরা একবার পড়ে শুধু হিসাব রাখি; কাঁচা এসএমএস সংরক্ষণ হয় না।',

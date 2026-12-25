@@ -62,6 +62,7 @@ void main() {
     await tapKey(tester, 'see_reasons');
     await waitFor(tester, find.byIcon(Icons.check_circle_rounded));
     await tapKey(tester, 'see_offer');
+    await tapKey(tester, 'agree_terms');
     await tapKey(tester, 'accept_offer');
     for (var i = 0; i < 3; i++) {
       await tapKey(tester, 'pay_installment');
