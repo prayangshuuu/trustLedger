@@ -1,8 +1,11 @@
 """TrustLedger FastAPI application factory, middleware, exception handlers, and routing."""
 
+import asyncio
 import logging
 import time
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response, status
@@ -34,6 +37,7 @@ from app.config import get_settings
 from app.core.features import AllFeaturesMissingError
 from app.observability import GuardMiddleware, install_log_filter, json_log, metrics_response
 from app.privacy.consent import ConsentMissingError
+from app.storage import get_store
 from app.web import mount_borrower_app, mount_dashboard, mount_downloads
 
 logger = logging.getLogger("trustledger.api")
@@ -67,10 +71,32 @@ class RequestLoggingAndIDMiddleware(BaseHTTPMiddleware):
         return response
 
 
+async def purge_photos_daily() -> None:
+    """Delete photos past their expiry, at start-up and then once a day."""
+    while True:
+        try:
+            removed = await asyncio.to_thread(lambda: get_store().purge_expired())
+            if removed:
+                logger.info("Deleted %d expired photos", removed)
+        except Exception:
+            logger.exception("Photo clean-up failed")
+        await asyncio.sleep(24 * 3600)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    task = asyncio.create_task(purge_photos_daily())
+    yield
+    task.cancel()
+    with suppress(asyncio.CancelledError):
+        await task
+
+
 def create_app() -> FastAPI:
     """Create and configure the TrustLedger FastAPI application."""
     application = FastAPI(
         title="TrustLedger API",
+        lifespan=lifespan,
         description=(
             "Fair, private, explainable alternative credit scoring for individuals without a bank history in Bangladesh.\n\n"
             "Features:\n"

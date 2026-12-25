@@ -28,6 +28,18 @@ class Installment(BaseModel):
     amount_bdt: float
 
 
+class LoanTerms(BaseModel):
+    """What the borrower must see before accepting."""
+
+    annual_rate_pct: float
+    fees_bdt: float
+    total_bdt: float
+
+
+class DisburseRequest(BaseModel):
+    accepted_terms: bool = False
+
+
 class LoanResponse(BaseModel):
     application_id: str
     user_id: str
@@ -38,6 +50,9 @@ class LoanResponse(BaseModel):
     late_repayments: int
     repayments: list[RepaymentItem]
     schedule: list[Installment] = Field(default_factory=list)
+    terms: LoanTerms | None = Field(
+        default=None, description="Sample terms. Null for real loans: the lender sets those"
+    )
     after_harvest: bool = Field(
         default=False, description="Instalments wait for the forecast rice harvest"
     )

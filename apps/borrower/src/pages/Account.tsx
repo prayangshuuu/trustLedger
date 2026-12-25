@@ -69,6 +69,7 @@ export default function Account({ mode }: { mode: "register" | "login" }) {
           {register && <span className="muted">{s.t("password_hint")}</span>}
         </label>
         {register && <ProfileFields profile={profile} onChange={setProfile} />}
+        {register && <p className="muted">{s.hostedAbroad && `${s.t("notice_abroad")} `}<Link to="/privacy">{s.t("notice_read")}</Link></p>}
         {error && <p role="alert" className="notice notice-warn">{error}</p>}
         <button className="btn btn-filled" disabled={busy}>{s.t(register ? "create_account" : "sign_in")}</button>
       </form>

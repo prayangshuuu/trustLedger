@@ -33,6 +33,7 @@ services:
       OBP_BASE_URL: ${OBP_BASE_URL:-}
       MPESA_BASE_URL: ${MPESA_BASE_URL:-}
       SINGLE_CUTOFF: ${SINGLE_CUTOFF:-false}
+      HOSTED_ABROAD: ${HOSTED_ABROAD:-false}
       LLM_MODE: ${LLM_MODE:-local}
       LLM_PROVIDER: deepseek
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}

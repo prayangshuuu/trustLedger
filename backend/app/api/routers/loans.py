@@ -9,9 +9,11 @@ from app.core.schedule import build_schedule
 from app.db.models import Application, AuditLog, DecisionRecord, Repayment
 from app.portal_auth import AuthHeader, KeyHeader, is_sample_borrower
 from app.schemas.loans import (
+    DisburseRequest,
     Installment,
     LimitUpgradeRequest,
     LoanResponse,
+    LoanTerms,
     RepaymentItem,
     RepaymentRequest,
 )
@@ -73,6 +75,9 @@ def _loan(db: DbSession, app: Application) -> LoanResponse:
         ],
         schedule=[Installment(**item) for item in schedule],
         after_harvest=after_harvest,
+        terms=LoanTerms(annual_rate_pct=0, fees_bdt=0, total_bdt=app.amount_bdt)
+        if _self_service(db, app)
+        else None,
     )
 
 
@@ -177,6 +182,7 @@ def upgrade_limit(
 def disburse(
     application_id: str,
     db: DbSession,
+    payload: DisburseRequest | None = None,
     authorization: AuthHeader = None,
     x_api_key: KeyHeader = None,
 ) -> LoanResponse:
@@ -193,7 +199,11 @@ def disburse(
                 event="loan_disbursed",
                 entity_type="loan",
                 entity_id=app.id,
-                details={"amount_bdt": app.amount_bdt, "channel": "mock_wallet"},
+                details={
+                    "amount_bdt": app.amount_bdt,
+                    "channel": "mock_wallet",
+                    "accepted_terms": bool(payload and payload.accepted_terms),
+                },
             )
         )
         db.commit()

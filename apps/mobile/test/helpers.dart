@@ -100,6 +100,7 @@ class FakeBackend {
         for (final r in reviews) {'details': r, 'created_at': '2026-12-20T10:00:00+00:00'},
       ]);
     }
+    if (path.endsWith('/review-request')) return _json({'status': 'needs_review'});
     if (path == '/demo/personas') {
       return _json([
         {'key': 'moon', 'user_id': 'u1', 'group': 'F_urban', 'division': 'Dhaka', 'description': 'Moon'},

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from app.config import get_settings
 from app.core.model import get_model_version
-from app.db.models import Application, PortalAccount, User
+from app.db.models import Application, AuditLog, DecisionRecord, PortalAccount, User
 from app.db.session import create_app_engine, get_db, get_session_factory, init_db
 from app.llm.client import reset_llm_client
 from app.main import create_app
@@ -313,7 +313,13 @@ def test_sample_borrower_can_finish_a_loan_but_a_real_one_cannot(
     db.commit()
 
     headers = bearer(session["token"])
-    assert portal_client.post(f"/loans/{sample.id}/disburse", headers=headers).status_code == 200
+    offer = portal_client.get(f"/loans/{sample.id}", headers=headers).json()
+    assert offer["terms"] == {"annual_rate_pct": 0, "fees_bdt": 0, "total_bdt": 3000}
+    accept = {"accepted_terms": True}
+    reply = portal_client.post(f"/loans/{sample.id}/disburse", json=accept, headers=headers)
+    assert reply.status_code == 200
+    entry = db.query(AuditLog).filter_by(event="loan_disbursed", entity_id=sample.id).one()
+    assert entry.details["accepted_terms"] is True
     for n in range(3):
         body = {"amount_bdt": 1000, "on_time": True, "idempotency_key": f"k{n}"}
         reply = portal_client.post(f"/loans/{sample.id}/repayments", json=body, headers=headers)
@@ -322,6 +328,7 @@ def test_sample_borrower_can_finish_a_loan_but_a_real_one_cannot(
     assert upgrade.json()["credit_limit_bdt"] == 3600
 
     theirs = bearer(issue_token(real.id)[0])
+    assert portal_client.get(f"/loans/{owned.id}", headers=theirs).json()["terms"] is None
     assert portal_client.post(f"/loans/{owned.id}/disburse", headers=theirs).status_code == 409
     body = {"amount_bdt": 1000, "on_time": True}
     reply = portal_client.post(f"/loans/{owned.id}/repayments", json=body, headers=theirs)
@@ -374,3 +381,67 @@ def test_account_route_scores_messages_like_the_demo_route(
         "/apply", json={"user_id": user_id, "amount_bdt": 15000}, headers=headers
     ).json()
     assert result["status"] == "approved"
+
+
+def test_borrower_can_ask_a_person_to_check_a_decline(portal_client: TestClient) -> None:
+    db = next(portal_client.app.dependency_overrides[get_db]())  # type: ignore[attr-defined]
+    owner = register(portal_client, "declined-borrower")
+    other = register(portal_client, "someone-else")
+    declined = Application(user_id=owner["user_id"], status="rejected", amount_bdt=9000)
+    approved = Application(user_id=owner["user_id"], status="approved", amount_bdt=9000)
+    db.add_all([declined, approved])
+    db.flush()
+    db.add(
+        DecisionRecord(
+            application_id=declined.id, user_id=owner["user_id"], p_repay=0.4, score=480,
+            band="Building", approved=False, reasons=[], tips=[], group="F_urban",
+            threshold_used=0.7, model_version="test",
+        )
+    )  # fmt: skip
+    db.commit()
+
+    def ask(app_id: str, who: dict[str, Any]) -> Any:
+        path = f"/portal/borrower/applications/{app_id}/review-request"
+        return portal_client.post(path, headers=bearer(who["token"]))
+
+    assert ask(declined.id, other).status_code == 404
+    assert ask(approved.id, owner).status_code == 409
+    for _ in range(2):  # asking again changes nothing
+        assert ask(declined.id, owner).json() == {"status": "needs_review"}
+    assert db.query(AuditLog).filter_by(event="review_requested").count() == 1
+
+    login = {"username": "operator", "password": PASSWORD}
+    staff = bearer(portal_client.post("/portal/staff/login", json=login).json()["token"])
+    waiting = portal_client.get("/portal/staff/applications?status=needs_review", headers=staff)
+    assert [row["id"] for row in waiting.json()] == [declined.id]
+    evidence = portal_client.get(
+        f"/portal/staff/applications/{declined.id}/evidence", headers=staff
+    )
+    assert evidence.json()["borrower_asked"] is True
+
+
+def test_borrower_gets_a_copy_of_only_their_own_data(portal_client: TestClient) -> None:
+    owner = register(portal_client, "export-owner")
+    other = register(portal_client, "export-other")
+    for who, source in ((owner, "sms"), (other, "farm")):
+        body = {"user_id": who["user_id"], "source": source}
+        assert (
+            portal_client.post("/consent", json=body, headers=bearer(who["token"])).status_code
+            == 201
+        )
+    data = portal_client.get("/me/export", headers=bearer(owner["token"])).json()
+    assert data["profile"]["gender"] == "F"
+    assert [c["source"] for c in data["consents"]] == ["sms"]
+    assert other["user_id"] not in json.dumps(data)
+    assert "phone_hash" not in json.dumps(data) and "password" not in json.dumps(data)
+    assert portal_client.get("/me/export").status_code == 401
+
+
+def test_privacy_notice_flags_follow_the_configuration(
+    portal_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = portal_client.get("/portal/config").json()
+    assert (config["external_ai"], config["hosted_abroad"]) == (False, False)
+    monkeypatch.setenv("HOSTED_ABROAD", "true")
+    get_settings.cache_clear()
+    assert portal_client.get("/portal/config").json()["hosted_abroad"] is True

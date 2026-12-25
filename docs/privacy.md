@@ -11,7 +11,7 @@ switch it off or erase it at any time.
 | Phone number | App sign-up | Identify the account | **No.** Only a SHA-256 hash (`users.phone_hash`) | Until deletion |
 | Gender, region (urban/rural), division | App sign-up | **Fairness only**: group thresholds and audits. Never a model input | Yes (`users`) | Until deletion |
 | Transaction SMS (wallet, bank, utility) | Phone or upload (.txt, .csv, .xml, paste) with `sms` consent | Derive 10 habit features | **No.** Parsed on-device or processed in-memory for user uploads; raw SMS text is **never stored** in PostgreSQL or persistent logs | Derived features until deletion |
-| Bill / receipt / khata photos | Upload (JPEG, PNG, WebP, HEIC, PDF) with `ocr` or `bills` consent | Read due dates, amounts and paid stamps | Encrypted image (Fernet) in R2/MinIO, **never in Postgres**; extracted fields in `documents` | Image **30 days** (bucket lifecycle + nightly purge); fields until deletion |
+| Bill / receipt / khata photos | Upload (JPEG, PNG, WebP, HEIC, PDF) with `ocr` or `bills` consent | Read due dates, amounts and paid stamps | Encrypted image (Fernet) in R2/MinIO, **never in Postgres**; extracted fields in `documents` | Image **30 days** (deleted by the API within a day of expiry); fields until deletion |
 | Rice field location, size and crops | App, with `farm` consent | Check on satellite images that a crop grew; estimate seasonal income | Coordinates are **not** stored. Rounded to 3 decimals (about 100 m), they are sent without identity to the NASA MODIS service at ORNL (USA) | Size, crops and forecast until deletion |
 | Bank transactions | `POST /connect/open-bank`, with `bank` consent | Same 10 habit features as SMS | The access token is used to list accounts and read the chosen one, and is **not** stored; names and descriptions are dropped after classification | Derived features until deletion |
 | M-Pesa till sales | `POST /connect/mpesa-till`, with `bank` consent | Shop sales and habit features | The access token is used for one import and **not** stored; customer names and phone numbers are dropped | Derived features until deletion |
@@ -31,6 +31,12 @@ When a real user connects their data (`POST /upload/sms`, `POST /documents`, `PO
 3. **User Review Gate**: Extracted transactions and OCR fields are presented on an interactive review screen where the user can inspect, correct, delete, or confirm before credit scoring features are engineered.
 4. **Validation Guardrails**: Validated feature values are clipped to empirical training bounds (`models/feature_ranges.json`), checked for out-of-distribution drift, gated for >= 3 months history sufficiency, and cross-checked (e.g. OCR bill amounts vs SMS bill payments).
 5. **Document Encryption & TTL**: Uploaded bill/receipt photos are encrypted with Fernet before writing to object storage and automatically expire after 30 days.
+
+## Copy of your data
+
+`GET /me/export` returns everything held about the borrower as JSON: "Download my data" on the web, "Copy my data" in the
+app. The privacy notice (`/app/privacy`) says where data is processed; `HOSTED_ABROAD=true` adds the line about a server
+outside Bangladesh.
 
 ## Consent
 
@@ -86,4 +92,5 @@ from object storage (`backend/app/privacy/deletion.py`, tests `test_deletion.py`
 - Set `STORAGE_ENCRYPTION_KEY`, `SESSION_SECRET` and `API_KEYS` in production (dev fallbacks exist only for local use).
 - Add an R2 lifecycle rule that deletes objects after 30 days (`infra/r2-lifecycle.json`).
 - Put `POST /auth/session` behind phone OTP (today it requires the app's API key only).
+- See [compliance.md](compliance.md) for each rule in Bangladesh and [breach-plan.md](breach-plan.md) for a leak.
 - Run a data protection impact assessment against Bangladesh's data protection rules before handling real users.

@@ -55,6 +55,7 @@ async function run(name) {
     await tid("see_offer").waitFor();
     ok("reload restores the session");
     await tid("see_offer").click();
+    await tid("agree_terms").check();
     await tid("accept_offer").click();
     await page.waitForURL(`${BASE}/repay`);
     for (const n of ["১", "২", "৩"]) {

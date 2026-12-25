@@ -19,6 +19,7 @@ class LoanOfferScreen extends StatefulWidget {
 
 class _LoanOfferScreenState extends State<LoanOfferScreen> {
   bool _busy = false;
+  bool _agreed = false;
 
   @override
   void initState() {
@@ -41,6 +42,36 @@ class _LoanOfferScreenState extends State<LoanOfferScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  List<Widget> _terms(AppState s) {
+    final terms = s.loan?['terms'] as Map<String, dynamic>?;
+    return [
+      SectionHeader(s.t('terms_title')),
+      for (final (label, value) in [
+        ('terms_rate', '${num2(terms?['annual_rate_pct'] as num? ?? 0, s.lang)}%'),
+        ('terms_fees', money(terms?['fees_bdt'] as num? ?? 0, s.lang)),
+        ('terms_total', money(terms?['total_bdt'] as num? ?? s.amount, s.lang)),
+      ])
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
+          child: Row(
+            children: [
+              Expanded(child: Text(s.t(label))),
+              Text(value, style: const TextStyle(fontWeight: TFont.semibold)),
+            ],
+          ),
+        ),
+      Text(s.t('terms_sample'), style: const TextStyle(color: TColor.lightTextMuted)),
+      CheckboxListTile(
+        key: const Key('agree_terms'),
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: Text(s.t('terms_agree')),
+        value: _agreed,
+        onChanged: (on) => setState(() => _agreed = on ?? false),
+      ),
+    ];
   }
 
   @override
@@ -101,13 +132,14 @@ class _LoanOfferScreenState extends State<LoanOfferScreen> {
                 ),
               ),
             ),
+            if (s.isSampleBorrower) ..._terms(s),
           ],
         ),
         bottom: !s.isSampleBorrower
             ? null
             : FilledButton(
                 key: const Key('accept_offer'),
-                onPressed: _busy ? null : _accept,
+                onPressed: _busy || !_agreed ? null : _accept,
                 child: _busy ? const CircularProgressIndicator(color: TColor.lightOnBrand) : Text(s.t('accept')),
               ),
       ),

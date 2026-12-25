@@ -20,7 +20,7 @@ from app.db.models import (
     User,
     iso_utc,
 )
-from app.llm.client import ai_available
+from app.llm.client import ai_available, uses_external_ai
 from app.parsers.ocr import get_active_ocr_backend
 from app.portal_auth import (
     DEMO_STAFF_USERNAME,
@@ -134,6 +134,8 @@ def portal_config() -> dict[str, bool | float | None]:
         "bank_available": bool(get_settings().OBP_BASE_URL.strip()),
         "till_available": bool(get_settings().MPESA_BASE_URL.strip()),
         "ai_available": live_ai,
+        "external_ai": live_ai and uses_external_ai(),
+        "hosted_abroad": get_settings().HOSTED_ABROAD,
         "bhorsha_available": demo or live_ai,
         "ocr_available": demo
         or (live_ai and get_active_ocr_backend() not in {"mock", "unavailable"}),
@@ -281,6 +283,29 @@ def delete_draft(id: str, user_id: CurrentUserId, db: DbSession) -> None:
     if not removed:
         raise HTTPException(404, "Editable draft not found")
     db.commit()
+
+
+@router.post("/borrower/applications/{id}/review-request")
+def request_review(id: str, user_id: CurrentUserId, db: DbSession) -> dict[str, str]:
+    """Ask a loan officer to look at a declined application. Asking twice changes nothing."""
+    application = db.get(Application, id)
+    if application is None or application.user_id != user_id:
+        raise HTTPException(404, "Application not found")
+    if application.status in ("rejected", "blocked"):
+        application.status = "needs_review"
+        db.add(
+            AuditLog(
+                user_id=user_id,
+                event="review_requested",
+                entity_type="application",
+                entity_id=id,
+                details={},
+            )
+        )
+        db.commit()
+    elif application.status != "needs_review":
+        raise HTTPException(409, "Only a declined application can be sent to a loan officer")
+    return {"status": application.status}
 
 
 @router.post("/staff/login")
@@ -456,6 +481,12 @@ def application_evidence(id: str, actor: Staff, db: DbSession) -> dict[str, Any]
         "farm": insights.get("farm"),
         "self_declared_income": bool(insights.get("self_declared_income")),
         "second_opinion": details.get("second_opinion"),
+        "borrower_asked": db.scalars(
+            select(AuditLog.id).where(
+                AuditLog.event == "review_requested", AuditLog.entity_id == id
+            )
+        ).first()
+        is not None,
     }
 
 

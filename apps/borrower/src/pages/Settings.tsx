@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAppState } from "../lib/state";
 import { Icon, Modal, Spinner, SwitchTile, TLScaffold, useShowError, useToast } from "../ui";
 import { consentIcons, consentSources } from "./Consent";
@@ -20,6 +20,20 @@ export default function Settings() {
       await s.refreshProfile();
     } catch (e) {
       showError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const download = async () => {
+    setBusy(true);
+    try {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(await s.api.exportMe(), null, 2)], { type: "application/json" }));
+      const link = Object.assign(document.createElement("a"), { href: url, download: "trustledger-my-data.json" });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      showError(e, download);
     } finally {
       setBusy(false);
     }
@@ -56,6 +70,13 @@ export default function Settings() {
           />
         ))}
       </div>
+      <section className="source-panel">
+        <h2 className="section-header">{s.t("my_data")}</h2>
+        <div className="wrap">
+          <button className="btn btn-outlined" data-testid="download_data" disabled={busy || s.userId == null} onClick={() => void download()}>{s.t("download_data")}</button>
+          <Link className="btn btn-outlined" to="/privacy">{s.t("notice_read")}</Link>
+        </div>
+      </section>
       <section className="delete-panel">
         <h2>{s.t("delete_data")}</h2>
         <p className="muted">{s.t("delete_description")}</p>

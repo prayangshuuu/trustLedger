@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../router.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import 'privacy_screen.dart';
 import 'scaffold.dart';
 
 const _choices = {
@@ -164,6 +165,7 @@ class _AccountScreenState extends State<AccountScreen> {
               onSubmitted: (_) => _valid && !_busy ? _submit() : null,
             ),
             if (register) ProfileFields(state: s, profile: _profile, onChanged: () => setState(() {})),
+            if (register) PrivacyLink(state: s),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: TSpace.md),

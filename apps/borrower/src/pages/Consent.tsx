@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AppState, useAppState } from "../lib/state";
 import { Spinner, SwitchTile, TLScaffold, useShowError } from "../ui";
 
@@ -62,6 +62,7 @@ export default function Consent() {
           />
         ))}
       </div>
+      <p className="muted">{s.hostedAbroad && `${s.t("notice_abroad")} `}<Link to="/privacy">{s.t("notice_read")}</Link></p>
     </TLScaffold>
   );
 }

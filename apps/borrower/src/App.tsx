@@ -8,6 +8,7 @@ import Bhorsha from "./pages/Bhorsha";
 import Connect from "./pages/Connect";
 import Consent from "./pages/Consent";
 import Loan from "./pages/Loan";
+import Privacy from "./pages/Privacy";
 import Processing from "./pages/Processing";
 import Reasons from "./pages/Reasons";
 import Repay from "./pages/Repay";
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="/" element={page(<Welcome />)} />
         <Route path="/login" element={<Account mode="login" />} />
         <Route path="/register" element={<Account mode="register" />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/dashboard" element={page(<Dashboard />)} />
         <Route path="/consent" element={page(<Consent />)} />
         <Route path="/connect" element={page(<Connect />)} />
@@ -74,7 +76,7 @@ export default function App() {
             </div>
             <nav aria-label={state.t("footer_navigation")}>
               <a href="#about">{state.t("about_title")}</a>
-              <a href="#privacy">{state.t("privacy_title")}</a>
+              <Link to="/privacy">{state.t("notice_title")}</Link>
               {!state.demoEnabled && <Link to={state.hasSession ? "/dashboard" : "/login"}>{state.t(state.hasSession ? "my_dashboard" : "sign_in")}</Link>}
               <a href={staffUrl}>{state.t("staff_portal")}</a>
             </nav>

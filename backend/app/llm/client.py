@@ -623,6 +623,11 @@ def live_provider() -> str | None:
     return "ollama" if provider == "ollama" else None
 
 
+def uses_external_ai() -> bool:
+    """True when text is sent to an AI service we do not run ourselves."""
+    return live_provider() == "deepseek"
+
+
 def get_llm_client() -> LLMClient:
     """Select live, explicit mock, or a provider-free local scoring mode."""
     global _client_instance

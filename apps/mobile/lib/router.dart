@@ -9,6 +9,7 @@ import 'screens/consent_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/loan_offer_screen.dart';
 import 'screens/officer_screen.dart';
+import 'screens/privacy_screen.dart';
 import 'screens/processing_screen.dart';
 import 'screens/reasons_screen.dart';
 import 'screens/repayment_screen.dart';
@@ -37,10 +38,11 @@ abstract final class Routes {
   static const dashboard = '/dashboard';
   static const assistant = '/assistant';
   static const officer = '/officer';
+  static const privacy = '/privacy';
 }
 
 String? redirectFor(AppState state, String location) {
-  const open = {Routes.home, Routes.login, Routes.register, Routes.officer};
+  const open = {Routes.home, Routes.login, Routes.register, Routes.officer, Routes.privacy};
   if (open.contains(location)) return null;
   if (!state.hasSession) return Routes.home;
   const needsDecision = {Routes.score, Routes.reasons, Routes.loan};
@@ -74,6 +76,7 @@ GoRouter buildRouter(AppState state, {String initialLocation = Routes.home}) {
       page(Routes.register, () => AccountScreen(state: state, register: true)),
       page(Routes.dashboard, () => DashboardScreen(state: state)),
       page(Routes.assistant, () => AssistantScreen(state: state)),
+      page(Routes.privacy, () => PrivacyScreen(state: state)),
       page(Routes.officer, () => OfficerScreen(state: state)),
     ],
   );

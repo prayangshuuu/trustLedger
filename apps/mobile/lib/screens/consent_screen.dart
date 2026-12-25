@@ -5,6 +5,7 @@ import '../design/theme.dart';
 import '../router.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import 'privacy_screen.dart';
 import 'scaffold.dart';
 
 List<String> consentSources(AppState s) => [
@@ -86,6 +87,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
                   ),
               ],
             ),
+            PrivacyLink(state: s),
           ],
         ),
         bottom: FilledButton(

@@ -31,9 +31,9 @@ Every score shows the two strongest positive and negative SHAP factors in Bangla
 The LLM summary is rejected if it mentions anything that is not in the SHAP output.
 
 **7. Which AI models do you use?**
-Today it runs on Gemma 3 12B, an open-weights model on our own machine, for Bangla text and bill photos, so borrower data does not
-go to an AI vendor. All calls go through one `LLMClient`, and setting a DeepSeek key switches text to DeepSeek without code changes.
-We have not yet run DeepSeek live. A mock mode exists only for tests and the offline demo.
+The live site sends text to DeepSeek after removing phone and ID numbers. Bill photos are read on our own server with Tesseract.
+The same code also runs on Gemma 3 12B, an open-weights model on our own machine, so no text has to leave the country in a real launch.
+All calls go through one `LLMClient`. A mock mode exists only for tests and the offline demo.
 The score itself is XGBoost, not an LLM.
 
 **8. What is the business model?**
@@ -46,9 +46,10 @@ and Airflow runs batch audits. Federated learning (Flower, DP-FedAvg) lets sever
 raw data: AUC 0.759 vs 0.7644 central, with a privacy budget of ε = 1 per borrower. It also gives a second opinion on each application.
 
 **10. What about Bangladesh Bank regulation?**
-The design follows the principles in digital-lending and MFS rules: explicit consent, explainable decline reasons
-in Bangla, non-discrimination monitoring and data deletion. We have not verified these against
-the official circulars: the knowledge base holds summaries of news reports, labelled as such. Production use needs a licensed lending partner.
+We are not compliant yet and do not claim to be. Consent, reasons, loan terms before acceptance, a data copy, deletion and a way to
+ask for a human check are built. Two big things are missing: customer data must be stored in Bangladesh (the demo server is in
+Singapore), and a scheduled bank must run the loans, starting with a six-month pilot. That pilot is our ask.
+See [compliance.md](compliance.md) for each rule. It is based on news and law-firm summaries, not the official texts.
 
 **11. How accurate is the model, and how do you know it stays accurate?**
 AUC 0.764, KS 0.390, Brier 0.168, ECE 0.006 on held-out data. A nightly PSI drift check compares live features with
@@ -57,6 +58,7 @@ training distributions. `evals/run_all.py` enforces 14 quality gates in CI.
 **12. What if the model is wrong about someone?**
 Cases within 0.03 of the threshold go to human review, not auto-decline. Declines come with concrete tips, small first
 loans limit risk, and on-time repayment raises the limit by 20% after three installments.
+A declined borrower can also ask a loan officer to check the case.
 
 **13. Can people game it?**
 Features come from months of transaction history, which is hard to fake cheaply. Bhorsha detects copy-paste, identical and rushed
