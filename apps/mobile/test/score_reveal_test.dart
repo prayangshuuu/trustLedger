@@ -12,7 +12,7 @@ void main() {
         home: Scaffold(body: ScoreMeter(score: 691, label: 'ভালো')),
       ),
     );
-    expect(find.text('300'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('score_value'))).data, '300');
     await tester.pump(const Duration(milliseconds: 900));
     final mid = int.parse(tester.widget<Text>(find.byKey(const Key('score_value'))).data!);
     expect(mid, inInclusiveRange(301, 690));
@@ -37,7 +37,7 @@ void main() {
   testWidgets('score reveal shows band in Bangla and opens Bangla reasons', (tester) async {
     final state = await signedIn(FakeBackend(), withResult: true);
     await pumpApp(tester, state, '/score');
-    expect(find.text('691'), findsOneWidget);
+    expect(find.text('৬৯১'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('band_chip')), matching: find.text('ভালো')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('see_reasons')));

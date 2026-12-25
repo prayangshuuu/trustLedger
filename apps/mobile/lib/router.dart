@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'design/theme.dart';
 import 'screens/bhorsha_chat_screen.dart';
 import 'screens/connect_data_screen.dart';
 import 'screens/consent_screen.dart';
@@ -14,7 +13,6 @@ import 'screens/score_reveal_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'state/app_state.dart';
-import 'widgets/responsive.dart';
 
 /// Real URLs for every screen. Routes behind the session redirect to `/` when it is missing,
 /// and routes that need a decision fall back to `/connect`.
@@ -42,15 +40,9 @@ String? redirectFor(AppState state, String location) {
 }
 
 GoRouter buildRouter(AppState state, {String initialLocation = Routes.home}) {
-  GoRoute page(String path, Widget Function() screen, [double? maxWidth]) => GoRoute(
+  GoRoute page(String path, Widget Function() screen) => GoRoute(
     path: path,
-    pageBuilder: (context, _) => MaterialPage(
-      key: ValueKey(path),
-      child: ResponsiveFrame(
-        maxWidth: maxWidth ?? TLayout.contentMaxWidth,
-        child: screen(),
-      ),
-    ),
+    pageBuilder: (context, _) => MaterialPage(key: ValueKey(path), child: screen()),
   );
   return GoRouter(
     initialLocation: initialLocation,
@@ -65,9 +57,9 @@ GoRouter buildRouter(AppState state, {String initialLocation = Routes.home}) {
       page(Routes.score, () => ScoreRevealScreen(state: state)),
       page(Routes.reasons, () => ReasonsScreen(state: state)),
       page(Routes.loan, () => LoanOfferScreen(state: state)),
-      page(Routes.repay, () => RepaymentScreen(state: state), TLayout.wideContentMaxWidth),
+      page(Routes.repay, () => RepaymentScreen(state: state)),
       page(Routes.bhorsha, () => BhorshaChatScreen(state: state)),
-      page(Routes.settings, () => SettingsScreen(state: state), TLayout.wideContentMaxWidth),
+      page(Routes.settings, () => SettingsScreen(state: state)),
     ],
   );
 }

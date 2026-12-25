@@ -37,7 +37,7 @@ export default function Account({ mode }: { mode: "register" | "login" }) {
   const register = mode === "register";
 
   if (s.hasSession) return <Navigate to="/dashboard" replace />;
-  if (s.demoEnabled) return <Navigate to="/" replace />;
+  if (s.demoEnabled && register) return <Navigate to="/login" replace />;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -59,8 +59,8 @@ export default function Account({ mode }: { mode: "register" | "login" }) {
   return (
     <main className="account-page site-width">
       <h1 tabIndex={-1}>{s.t(register ? "create_account" : "sign_in")}</h1>
-      <p className="muted">{s.t(register ? "register_intro" : "login_intro")}</p>
-      <form className="source-panel" onSubmit={submit} key={mode}>
+      <p className="muted">{s.t(s.demoEnabled ? "demo_roles_intro" : register ? "register_intro" : "login_intro")}</p>
+      {!s.demoEnabled && <><form className="source-panel" onSubmit={submit} key={mode}>
         <label className="field">{s.t("username")}
           <input className="input" name="username" autoComplete="username" required minLength={3} maxLength={80} pattern="[A-Za-z0-9][A-Za-z0-9_.@+\x2d]{2,79}" />
         </label>
@@ -72,8 +72,8 @@ export default function Account({ mode }: { mode: "register" | "login" }) {
         {error && <p role="alert" className="notice notice-warn">{error}</p>}
         <button className="btn btn-filled" disabled={busy}>{s.t(register ? "create_account" : "sign_in")}</button>
       </form>
-      <Link className="account-switch" to={register ? "/login" : "/register"}>{s.t(register ? "sign_in" : "create_account")}</Link>
-      {s.demoLogins && <DemoRoles />}
+      <Link className="account-switch" to={register ? "/login" : "/register"}>{s.t(register ? "sign_in" : "create_account")}</Link></>}
+      {(s.demoEnabled || (s.demoLogins && !register)) && <DemoRoles />}
     </main>
   );
 }

@@ -68,12 +68,7 @@ class _KhataSheetState extends State<KhataSheet> {
   void _save() {
     widget.page['entries'] = [
       for (final r in _rows)
-        {
-          'customer_name': r.name.text.trim(),
-          'amount_bdt': r.value,
-          'direction': r.direction,
-          'date': r.date,
-        },
+        {'customer_name': r.name.text.trim(), 'amount_bdt': r.value, 'direction': r.direction, 'date': r.date},
     ];
     widget.page['confidence'] = 1.0;
     widget.onSaved();
@@ -167,11 +162,7 @@ class _KhataSheetState extends State<KhataSheet> {
               icon: const Icon(Icons.add),
               label: Text(s.t('khata_add')),
             ),
-            FilledButton(
-              key: const Key('save_khata'),
-              onPressed: valid ? _save : null,
-              child: Text(s.t('save')),
-            ),
+            FilledButton(key: const Key('save_khata'), onPressed: valid ? _save : null, child: Text(s.t('save'))),
           ],
         ),
       ),

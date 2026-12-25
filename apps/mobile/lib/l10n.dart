@@ -5,11 +5,14 @@ const Map<String, Map<String, String>> _strings = {
     'bn': 'আপনার ফোনের অভ্যাসই আপনার ক্রেডিট পরিচয়। ন্যায্য, গোপনীয় ও ব্যাখ্যাযোগ্য।',
     'en': 'Your phone habits become your credit identity. Fair, private and explainable.',
   },
+  'welcome_title': {
+    'bn': 'প্রতিদিনের লেনদেন থেকেই আপনার ক্রেডিট স্কোর।',
+    'en': 'A credit score from your everyday finances.',
+  },
   'start': {'bn': 'শুরু করুন', 'en': 'Get started'},
   'use_own_data': {'bn': 'নিজের তথ্য দিয়ে যাচাই করুন', 'en': 'Use my own data'},
-  'try_demo': {'bn': 'ডেমো চেষ্টা করুন', 'en': 'Try a demo'},
-  'hide_demo': {'bn': 'ডেমো লুকান', 'en': 'Hide demo'},
-  'demo_mode': {'bn': 'ডেমো মোড: একটি চরিত্র বেছে নিন', 'en': 'Demo mode: pick a persona'},
+  'try_demo': {'bn': 'নমুনা অ্যাকাউন্টে প্রবেশ করুন', 'en': 'Sign in with a sample account'},
+  'demo_mode': {'bn': 'পাসওয়ার্ড লাগবে না। সব তথ্য কৃত্রিম।', 'en': 'No password needed. All the data is made up.'},
   'consent_title': {'bn': 'আপনার সম্মতি', 'en': 'Your consent'},
   'consent_intro': {
     'bn': 'কোন তথ্য ব্যবহার করা যাবে আপনি ঠিক করুন। যেকোনো সময় সেটিংস থেকে বন্ধ করতে পারবেন।',
@@ -37,8 +40,7 @@ const Map<String, Map<String, String>> _strings = {
         'To estimate seasonal income from satellite images of your field. The field’s location is sent to a NASA data service, without your identity.',
   },
   'farm_intro': {
-    'bn':
-        'জমিতে দাঁড়িয়ে “আমার অবস্থান” চাপুন, অথবা মানচিত্র থেকে অবস্থান লিখুন। আমরা অবস্থান সংরক্ষণ করি না।',
+    'bn': 'জমিতে দাঁড়িয়ে “আমার অবস্থান” চাপুন, অথবা মানচিত্র থেকে অবস্থান লিখুন। আমরা অবস্থান সংরক্ষণ করি না।',
     'en': 'Stand in your field and use your location, or enter it from a map. We don’t store the location.',
   },
   'farm_crops': {'bn': 'কোন ধান চাষ করেন?', 'en': 'Which rice do you grow?'},
@@ -88,16 +90,10 @@ const Map<String, Map<String, String>> _strings = {
   'khata_customer': {'bn': 'ক্রেতার নাম', 'en': 'Customer'},
   'khata_add': {'bn': 'লাইন যোগ করুন', 'en': 'Add a line'},
   'khata_unsure': {'bn': 'এই সংখ্যাটি অস্পষ্ট', 'en': 'This number was unclear'},
-  'after_harvest': {
-    'bn': 'কিস্তি শুরু হবে আপনার ফসল তোলার পর।',
-    'en': 'Repayments start after your harvest.',
-  },
+  'after_harvest': {'bn': 'কিস্তি শুরু হবে আপনার ফসল তোলার পর।', 'en': 'Repayments start after your harvest.'},
   'next_due': {'bn': 'পরের কিস্তি:', 'en': 'Next payment:'},
   'src_bhorsha': {'bn': 'ভরসা কথোপকথন', 'en': 'Bhorsha chat'},
-  'src_bhorsha_d': {
-    'bn': 'ইতিহাস না থাকলে ১৪টি সহজ প্রশ্ন।',
-    'en': '14 simple questions if you have no history.',
-  },
+  'src_bhorsha_d': {'bn': 'ইতিহাস না থাকলে ১৪টি সহজ প্রশ্ন।', 'en': '14 simple questions if you have no history.'},
   'continue': {'bn': 'এগিয়ে যান', 'en': 'Continue'},
   'connect_title': {'bn': 'তথ্য যুক্ত করুন', 'en': 'Connect your data'},
   'import_sms': {'bn': 'নমুনা এসএমএস আনুন', 'en': 'Import sample SMS'},
@@ -120,6 +116,21 @@ const Map<String, Map<String, String>> _strings = {
     'bn': 'নিচের তথ্যগুলো যাচাই করুন। ভুল থাকলে পরিবর্তন বা মুছে ফেলতে পারেন।',
     'en': 'Please review the extracted data. You can edit or remove any incorrect rows.',
   },
+  'connect_intro': {
+    'bn': 'যে উৎসগুলোর অনুমতি দিয়েছেন, সেখান থেকে তথ্য যোগ করুন।',
+    'en': 'Add records from the sources you’ve allowed.',
+  },
+  'delete_note': {
+    'bn': 'আপনার আবেদন ও এর সাথে যুক্ত সব তথ্য স্থায়ীভাবে মুছে যাবে।',
+    'en': 'Permanently removes your application and its data.',
+  },
+  'score_preview': {'bn': 'নমুনা স্কোর', 'en': 'Example score'},
+  'decision': {'bn': 'সিদ্ধান্ত', 'en': 'Decision'},
+  'requested_amount': {'bn': 'আবেদনের পরিমাণ', 'en': 'Requested amount'},
+  'status_approved': {'bn': 'অনুমোদিত', 'en': 'Approved'},
+  'status_rejected': {'bn': 'অনুমোদন হয়নি', 'en': 'Not approved'},
+  'status_needs_review': {'bn': 'পর্যালোচনা প্রয়োজন', 'en': 'Needs review'},
+  'status_blocked': {'bn': 'স্থগিত', 'en': 'Blocked'},
   'months': {'bn': 'মাস', 'en': 'months'},
   'summary_score': {'bn': 'আপনার ট্রাস্টলেজার স্কোর', 'en': 'Your TrustLedger score is'},
   'tx_income': {'bn': 'আয়', 'en': 'Income'},
@@ -263,10 +274,12 @@ const _tipsEn = {
   'bhorsha_score': 'Take the Bhorsha chat again.',
 };
 const _sourcesEn = {
-  'ঋণ পরিশোধের শৃঙ্খলা ও ক্রেডিট স্কোর উন্নয়ন নির্দেশিকা': 'Guide to repayment discipline and improving your credit score',
+  'ঋণ পরিশোধের শৃঙ্খলা ও ক্রেডিট স্কোর উন্নয়ন নির্দেশিকা':
+      'Guide to repayment discipline and improving your credit score',
   'তথ্য অধিকার, সম্মতি ও ডিজিটাল নিরাপত্তা (Data Rights and Digital Safety)': 'Data rights, consent and digital safety',
   'পারিবারিক বাজেট ও সঞ্চয় নির্দেশিকা (Bangla Financial Literacy)': 'Guide to family budgets and savings',
-  'ট্রাস্টলেজার স্কোর বোঝা ও উন্নত করার নির্দেশিকা (TrustLedger Score Guide)': 'Guide to understanding and improving your TrustLedger score',
+  'ট্রাস্টলেজার স্কোর বোঝা ও উন্নত করার নির্দেশিকা (TrustLedger Score Guide)':
+      'Guide to understanding and improving your TrustLedger score',
 };
 
 String reasonText(Map<String, dynamic> r, String lang) {

@@ -35,16 +35,16 @@ function Login({ onLogin }: { onLogin: (key: string) => void }) {
     }
   };
   return (
-    <div className="login">
+    <main className="login">
       <form onSubmit={submit} aria-label="login">
-        <div className="brand" style={{ color: "var(--text)", margin: 0 }}>Trust<span>Ledger</span></div>
-        <p className="subtitle" style={{ margin: 0 }}>Lender dashboard · sign in with your API key</p>
+        <div className="brand">TrustLedger</div>
+        <p className="subtitle" style={{ margin: 0 }}>Lender dashboard. Sign in with your API key.</p>
         <input aria-label="API key" type="password" placeholder="X-API-Key" value={key} onChange={(e) => setKey(e.target.value)} autoFocus />
         {error && <div className="error">{error}</div>}
         <button className="btn" type="submit">Sign in</button>
         <Link to="/admin">Staff sign-in</Link>
       </form>
-    </div>
+    </main>
   );
 }
 
@@ -105,7 +105,7 @@ function LenderDashboard({ themeButton }: { themeButton: ReactNode }) {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <div className="brand">Trust<span>Ledger</span></div>
+        <div className="brand">TrustLedger</div>
         <nav className="nav">
           {NAV.filter(([to]) => to !== "/feed" || decisionAccess).map(([to, label]) => (
             <NavLink key={to} to={to} end={to === "/"}>{label}</NavLink>

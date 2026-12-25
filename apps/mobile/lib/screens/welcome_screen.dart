@@ -5,6 +5,8 @@ import '../design/theme.dart';
 import '../router.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/responsive.dart';
+import '../widgets/score_meter.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key, required this.state});
@@ -18,7 +20,6 @@ class WelcomeScreen extends StatefulWidget {
 class _WelcomeScreenState extends State<WelcomeScreen> {
   late Future<List<dynamic>> _personas;
   bool _busy = false;
-  bool _showDemo = false;
 
   @override
   void initState() {
@@ -52,120 +53,163 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// Sample accounts, in a sheet over the page rather than on it.
+  Future<void> _chooseSample() async {
     final s = widget.state;
-    return ListenableBuilder(
-      listenable: s,
-      builder: (context, _) => Scaffold(
-        backgroundColor: TColor.navy,
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(TSpace.xl),
+    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: FutureBuilder<List<dynamic>>(
+          future: _personas,
+          builder: (_, snap) => ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(TSpace.lg, TSpace.xl, TSpace.lg, TSpace.lg),
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: LangToggle(state: s),
-              ),
-              const SizedBox(height: TSpace.xl),
-              const Icon(Icons.verified_user_rounded, color: TColor.teal, size: 64, semanticLabel: 'TrustLedger'),
-              const SizedBox(height: TSpace.md),
-              Semantics(
-                header: true,
-                child: Text(
-                  s.t('app_name'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: TColor.lightOnBrand, fontSize: TType.headline, fontWeight: TFont.bold),
-                ),
-              ),
+              Text(s.t('try_demo'), style: Theme.of(context).textTheme.titleLarge),
+              Text(s.t('demo_mode'), style: const TextStyle(color: TColor.lightTextMuted)),
               const SizedBox(height: TSpace.sm),
-              Text(
-                s.t('tagline'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: TColor.lightOnBrandMuted, fontSize: TType.body),
-              ),
-              const SizedBox(height: TSpace.xxl),
-              FilledButton.icon(
-                key: const Key('use_own_data'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: TColor.teal,
-                  foregroundColor: TColor.navy,
-                  padding: const EdgeInsets.symmetric(vertical: TSpace.md),
-                  textStyle: const TextStyle(fontSize: 18, fontWeight: TFont.bold),
-                ),
-                onPressed: _busy ? null : _startReal,
-                icon: const Icon(Icons.lock_open_rounded),
-                label: Text(s.t('use_own_data')),
-              ),
-              const SizedBox(height: TSpace.xl),
-              Card(
-                child: SwitchListTile(
-                  key: const Key('try_demo_switch'),
-                  value: _showDemo,
-                  onChanged: (val) => setState(() => _showDemo = val),
-                  title: Text(
-                    s.t('try_demo'),
-                    style: const TextStyle(fontWeight: TFont.semibold),
-                  ),
-                  subtitle: Text(
-                    s.t('demo_mode'),
-                    style: const TextStyle(color: TColor.lightTextMuted, fontSize: TType.bodySmall),
-                  ),
-                ),
-              ),
-              if (_showDemo) ...[
-                const SizedBox(height: TSpace.md),
-                FutureBuilder<List<dynamic>>(
-                  future: _personas,
-                  builder: (context, snap) {
-                    if (snap.hasError) {
-                      return Column(
-                        children: [
-                          Text(s.t('err_network'), style: const TextStyle(color: TColor.lightOnBrand)),
-                          TextButton(
-                            onPressed: () => setState(() => _personas = s.api.personas()),
-                            child: Text(s.t('retry')),
-                          ),
-                        ],
-                      );
-                    }
-                    if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                    return Column(
-                      children: [
-                        for (final p in snap.data!.cast<Map<String, dynamic>>())
-                          Card(
-                            child: ListTile(
-                              key: Key('persona_${p['key']}'),
-                              leading: const WalletIcon(),
-                              title: Text(
-                                _personaName(p['key'] as String, s.lang),
-                                style: const TextStyle(fontWeight: TFont.semibold),
-                              ),
-                              subtitle: Text(p['description'] as String),
-                              trailing: _busy ? null : const Icon(Icons.arrow_forward),
-                              onTap: _busy ? null : () => _pick(p),
-                            ),
-                          ),
-                      ],
-                    );
+              if (snap.hasError) ...[
+                Text(s.t('err_network')),
+                TextButton(
+                  onPressed: () {
+                    setState(() => _personas = s.api.personas());
+                    Navigator.pop(sheet);
                   },
+                  child: Text(s.t('retry')),
                 ),
-              ],
+              ] else if (!snap.hasData)
+                const Center(child: CircularProgressIndicator())
+              else
+                for (final p in snap.data!.cast<Map<String, dynamic>>()) ...[
+                  const Divider(),
+                  ListTile(
+                    key: Key('persona_${p['key']}'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_personaName(p['key'] as String, s.lang)),
+                    trailing: const Icon(Icons.arrow_forward, color: TColor.ink),
+                    onTap: () => Navigator.pop(sheet, p),
+                  ),
+                ],
             ],
           ),
         ),
       ),
     );
+    if (picked != null && mounted) await _pick(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) {
+        final wide = MediaQuery.sizeOf(context).width >= 860;
+        final bn = s.lang == 'bn';
+        final intro = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                s.t('welcome_title'),
+                style: TextStyle(
+                  color: TColor.ink,
+                  fontSize: (bn ? 34 : 38) * (wide ? 1.3 : 1),
+                  height: bn ? 1.25 : 1.1,
+                  fontWeight: TFont.semibold,
+                ),
+              ),
+            ),
+            const SizedBox(height: TSpace.md),
+            Text(
+              s.t('tagline'),
+              style: const TextStyle(color: TColor.lightTextMuted, fontSize: TType.body + 1, height: 1.4),
+            ),
+            const SizedBox(height: TSpace.xl),
+            FilledButton(
+              key: const Key('use_own_data'),
+              onPressed: _busy ? null : _startReal,
+              child: Text(s.t('get_score')),
+            ),
+            const SizedBox(height: TSpace.sm),
+            TextButton(
+              key: const Key('try_demo_switch'),
+              style: TextButton.styleFrom(
+                foregroundColor: TColor.ink,
+                minimumSize: const Size.fromHeight(48),
+                textStyle: const TextStyle(fontFamily: TFont.bangla, fontSize: TType.body, fontWeight: TFont.semibold),
+              ),
+              onPressed: _busy ? null : _chooseSample,
+              child: Text(s.t('try_demo')),
+            ),
+          ],
+        );
+        final example = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.t('score_preview'), style: const TextStyle(color: TColor.lightTextMuted)),
+            const SizedBox(height: TSpace.sm),
+            ScoreMeter(score: 691, label: s.t('band_Good'), color: TColor.bandGood, lang: s.lang, compact: true),
+          ],
+        );
+        return Scaffold(
+          backgroundColor: TColor.lightBackground,
+          body: SafeArea(
+            child: PageColumn(
+              maxWidth: wide ? 1000 : TLayout.contentMaxWidth,
+              child: ListView(
+                padding: const EdgeInsets.all(TSpace.xl),
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.menu_book_rounded, color: TColor.cover, size: 24, semanticLabel: 'TrustLedger'),
+                      const SizedBox(width: TSpace.sm),
+                      Expanded(
+                        child: Text(
+                          s.t('app_name'),
+                          style: const TextStyle(
+                            color: TColor.ink,
+                            fontSize: TType.title + 2,
+                            fontWeight: TFont.semibold,
+                          ),
+                        ),
+                      ),
+                      LangToggle(state: s),
+                    ],
+                  ),
+                  SizedBox(height: wide ? 112 : TSpace.xxxl),
+                  if (wide)
+                    Row(
+                      children: [
+                        Expanded(child: intro),
+                        const SizedBox(width: 96),
+                        Expanded(child: example),
+                      ],
+                    )
+                  else ...[
+                    intro,
+                    const SizedBox(height: TSpace.xxxl),
+                    example,
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
 String _personaName(String key, String lang) => switch ((key, lang)) {
-  ('moon', 'bn') => 'মুন — পোশাক শ্রমিক',
-  ('student', 'bn') => 'রাফি — ছাত্র ও ফ্রিল্যান্সার',
-  ('homemaker', 'bn') => 'রিনা — গৃহিণী (ভরসা সম্পন্ন)',
-  ('newcomer', 'bn') => 'মিতু — নতুন (কোনো ইতিহাস নেই)',
-  ('moon', _) => 'Moon — garment worker',
-  ('student', _) => 'Rafi — student and freelancer',
-  ('homemaker', _) => 'Rina — homemaker (Bhorsha done)',
-  _ => 'Mitu — newcomer (no history)',
+  ('moon', 'bn') => 'মুন, পোশাক শ্রমিক',
+  ('student', 'bn') => 'রাফি, ছাত্র ও ফ্রিল্যান্সার',
+  ('homemaker', 'bn') => 'রিনা, গৃহিণী (ভরসা সম্পন্ন)',
+  ('newcomer', 'bn') => 'মিতু, নতুন (কোনো ইতিহাস নেই)',
+  ('moon', _) => 'Moon, garment worker',
+  ('student', _) => 'Rafi, student and freelancer',
+  ('homemaker', _) => 'Rina, homemaker (Bhorsha done)',
+  _ => 'Mitu, newcomer (no history)',
 };

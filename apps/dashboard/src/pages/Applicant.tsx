@@ -11,7 +11,7 @@ export default function Applicant() {
   if (!data) return <Loading />;
   return (
     <>
-      <p className="no-print"><Link to="/feed" className="back-link">← Live feed</Link></p>
+      <p className="no-print"><Link to="/feed" className="back-link">Back to live feed</Link></p>
       <h1>Applicant decision</h1>
       <p className="subtitle">Decision {data.decision_id} · model {data.model_version}</p>
       <div className="grid kpis">

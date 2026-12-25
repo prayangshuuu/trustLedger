@@ -48,9 +48,9 @@ export default function Fairness() {
                 <YAxis domain={[0, 1]} stroke="var(--muted)" tickFormatter={(v: number) => pct(v, 0)} />
                 <Tooltip formatter={(v: number) => pct(v)} />
                 <Legend />
-                <Bar dataKey="approval" name="Approval rate" fill="#14B8A6" />
-                <Bar dataKey="tpr" name="TPR" fill="#818CF8" />
-                <Bar dataKey="fpr" name="FPR" fill="#F5B942" />
+                <Bar dataKey="approval" name="Approval rate" fill="var(--chart-main)" />
+                <Bar dataKey="tpr" name="TPR" fill="var(--chart-second)" />
+                <Bar dataKey="fpr" name="FPR" fill="var(--chart-third)" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -64,8 +64,8 @@ export default function Fairness() {
                 <XAxis type="number" domain={[0, Math.max(0.12, ...gaps.map((g) => g.value + 0.02))]} stroke="var(--muted)" tickFormatter={(v: number) => v.toFixed(2)} />
                 <YAxis type="category" dataKey="name" width={140} stroke="var(--muted)" />
                 <Tooltip formatter={(v: number) => v.toFixed(3)} />
-                <ReferenceLine x={GAP_LIMIT} stroke="#DC2626" strokeDasharray="6 3" label={{ value: "0.05", fill: "#DC2626", position: "top" }} />
-                <Bar dataKey="value" fill="#14B8A6" />
+                <ReferenceLine x={GAP_LIMIT} stroke="var(--bad)" strokeDasharray="6 3" label={{ value: "0.05", fill: "var(--bad)", position: "top" }} />
+                <Bar dataKey="value" fill="var(--chart-main)" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -80,9 +80,9 @@ export default function Fairness() {
                   <YAxis stroke="var(--muted)" />
                   <Tooltip />
                   <Legend />
-                  <ReferenceLine y={GAP_LIMIT} stroke="#DC2626" strokeDasharray="6 3" />
-                  <Bar dataKey="before" name="Single threshold" fill="#94A3B8" />
-                  <Bar dataKey="after" name="Group thresholds" fill="#14B8A6" />
+                  <ReferenceLine y={GAP_LIMIT} stroke="var(--bad)" strokeDasharray="6 3" />
+                  <Bar dataKey="before" name="Single threshold" fill="var(--chart-neutral)" />
+                  <Bar dataKey="after" name="Group thresholds" fill="var(--chart-main)" />
                 </BarChart>
               </ResponsiveContainer>
             </div>

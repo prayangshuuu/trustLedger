@@ -14,10 +14,10 @@ export const BAND_COLORS: Record<string, string> = {
 };
 
 export const GROUP_LABELS: Record<string, string> = {
-  F_rural: "Women · rural",
-  F_urban: "Women · urban",
-  M_rural: "Men · rural",
-  M_urban: "Men · urban",
+  F_rural: "Women, rural",
+  F_urban: "Women, urban",
+  M_rural: "Men, rural",
+  M_urban: "Men, urban",
 };
 
 /** One date style everywhere: 25 Dec 2026, 01:11 */

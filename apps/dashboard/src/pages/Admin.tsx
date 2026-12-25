@@ -380,10 +380,10 @@ export default function Admin({ themeButton }: { themeButton: ReactNode }) {
     setView("");
   };
 
-  if (checking) return <div className="login"><p role="status">Checking staff session…</p></div>;
-  if (!actor) return <div className="login">
+  if (checking) return <main className="login"><p role="status">Checking staff session…</p></main>;
+  if (!actor) return <main className="login">
     <form onSubmit={signIn}>
-      <div className="brand">Trust<span>Ledger</span></div>
+      <div className="brand">TrustLedger</div>
       <h1 className="portal-login-title">Staff sign-in</h1>
       <label className="portal-login-field">Username<input name="username" autoComplete="username" required maxLength={80} /></label>
       <label className="portal-login-field">Password<input name="password" type="password" autoComplete="current-password" required maxLength={128} /></label>
@@ -392,7 +392,7 @@ export default function Admin({ themeButton }: { themeButton: ReactNode }) {
       {config.demo_staff && <button className="btn secondary" type="button" data-testid="demo_officer" disabled={busy} onClick={() => void enter("/demo-login")}>Try as a demo loan officer</button>}
       <a href="/app/">Borrower site</a>
     </form>
-  </div>;
+  </main>;
 
   const allowed = (scope: string) => actor.permissions.includes(scope);
   const tabs = [
@@ -403,7 +403,7 @@ export default function Admin({ themeButton }: { themeButton: ReactNode }) {
   const selected = tabs.some((tab) => tab.id === view) ? view : tabs[0]?.id;
   return <div className="layout">
     <aside className="sidebar">
-      <div className="brand">Trust<span>Ledger</span></div>
+      <div className="brand">TrustLedger</div>
       <nav className="nav" aria-label="Staff workspace">
         {tabs.map((tab) => <button className={selected === tab.id ? "active" : ""} key={tab.id} onClick={() => setView(tab.id)}>{tab.label}</button>)}
         {allowed("reports:read") && <Link to="/">Portfolio reports</Link>}

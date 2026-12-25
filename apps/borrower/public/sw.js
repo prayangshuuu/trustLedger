@@ -1,5 +1,5 @@
 // TrustLedger Borrower Web App Service Worker
-const CACHE_NAME = 'trustledger-pwa-v4';
+const CACHE_NAME = 'trustledger-pwa-v5';
 const PRECACHE_URLS = [
   './',
   './offline.html',

@@ -35,7 +35,7 @@ void main(List<String> args) {
     ..writeln()
     ..writeln('/// Font tokens.')
     ..writeln('abstract final class TFont {')
-    ..writeln("  static const bangla = 'HindSiliguri';")
+    ..writeln("  static const bangla = 'AnekBangla';")
     ..writeln("  static const latinFallback = '${font['familyLatin']}';");
   for (final w in (font['weight'] as Map<String, dynamic>).entries) {
     out.writeln('  static const ${w.key} = FontWeight.w${w.value};');

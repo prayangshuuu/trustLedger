@@ -54,7 +54,7 @@ export default function Reasons() {
       }
     >
       {summary && <p className="notice summary">{summary}</p>}
-      {s.aiAvailable && <Link className="btn btn-outlined" data-testid="ask_ai" to="/assistant"><Icon name="sms" size={18} /> {s.t("assistant_ask_score")}</Link>}
+      {s.aiAvailable && <div className="wrap"><Link className="btn btn-outlined" data-testid="ask_ai" to="/assistant"><Icon name="sms" size={18} /> {s.t("assistant_ask_score")}</Link></div>}
       <div className="factor-grid">
         {([{ key: "helped", rows: good }, { key: "improve", rows: bad }] as const).map(({ key, rows }) => rows.length > 0 && (
           <section className="source-panel" key={key}>

@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApplicationRow, Profile } from "../lib/api";
 import { money, shortDate } from "../lib/l10n";
 import { useAppState } from "../lib/state";
-import { Icon, Modal, TLScaffold, useShowError, useToast } from "../ui";
+import { Icon, Modal, ScoreMeter, TLScaffold, bandColor, bandOf, useShowError, useToast } from "../ui";
 import { ProfileFields } from "./Account";
 
 export default function Dashboard() {
@@ -101,8 +101,16 @@ export default function Dashboard() {
     }
   };
 
+  const latest = offset === 0 ? rows?.find((row) => row.score != null && row.decision_id) : undefined;
+
   return (
     <TLScaffold state={s} title={s.t("my_dashboard")} intro={s.t("dashboard_intro")}>
+      {latest && <section className="latest-score">
+        <h2 className="section-header">{s.t("latest_score")}</h2>
+        <ScoreMeter score={latest.score!} label={s.t(`band_${bandOf(latest.score!)}`)} color={bandColor(bandOf(latest.score!))} lang={s.lang} preview />
+        <button className="btn btn-outlined" disabled={busy} onClick={() => void open(latest)}>{s.t("why")}</button>
+      </section>}
+
       <section className="source-panel">
         <h2 className="section-header">{s.t(editing ? "edit_draft" : "new_application")}</h2>
         <form className="new-application-form" onSubmit={saveDraft} key={editing?.id ?? "new"}>
@@ -122,15 +130,15 @@ export default function Dashboard() {
           : rows == null ? <p role="status">{s.t("loading")}</p>
           : rows.length === 0 ? <p className="muted">{s.t("no_applications")}</p>
           : <ul className="record-list">{rows.map((row) => (
-            <li className="tile" key={row.id}>
+            <li className="tile draft-row" key={row.id}>
               <div className="tile-text">
-                <strong>{money(row.amount_bdt, s.lang)}</strong>
-                <p className="tile-subtitle">{shortDate(row.created_at, s.lang)} · {s.t(row.status === "approved" && s.personaKey === "real_user" ? "assessment_eligible" : `status_${row.status}`)}</p>
+                <strong className="entry-amount">{money(row.amount_bdt, s.lang)}</strong>
+                <p className="tile-subtitle">{shortDate(row.created_at, s.lang)} <span className={`status status-${row.status}`}>{s.t(row.status === "approved" && s.personaKey === "real_user" ? "assessment_eligible" : `status_${row.status}`)}</span></p>
               </div>
-              {row.status === "draft" && <div className="wrap draft-actions">
+              {row.status === "draft" && <div className="row-actions">
                 <button className="btn btn-outlined" disabled={busy} onClick={() => start(row)}>{s.t("resume")}</button>
-                <button className="btn btn-outlined" disabled={busy} onClick={() => { setEditing(row); document.querySelector<HTMLInputElement>(".new-application-form input")?.focus(); }}>{s.t("edit")}</button>
-                <button className="btn btn-outlined danger" disabled={busy} onClick={() => setRemoving(row)}>{s.t("delete")}</button>
+                <button className="icon-btn" aria-label={s.t("edit")} title={s.t("edit")} disabled={busy} onClick={() => { setEditing(row); document.querySelector<HTMLInputElement>(".new-application-form input")?.focus(); }}><Icon name="edit" size={20} color="var(--muted)" /></button>
+                <button className="icon-btn" aria-label={s.t("delete")} title={s.t("delete")} disabled={busy} onClick={() => setRemoving(row)}><Icon name="delete" size={20} color="var(--muted)" /></button>
               </div>}
               {row.decision_id && <button className="btn btn-outlined" disabled={busy} onClick={() => void open(row)}>{s.t("view_score")}</button>}
             </li>

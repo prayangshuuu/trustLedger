@@ -116,7 +116,7 @@ function EditKhataSheet({ page, onSave, onClose }: { page: Json; onSave: (b: Jso
               </select>
             </label>
             <button type="button" className="icon-btn" aria-label={s.t("delete")} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
-              <Icon name="delete" size={20} color="var(--bad)" />
+              <Icon name="delete" size={20} color="var(--muted)" />
             </button>
           </div>
         ))}
@@ -182,8 +182,8 @@ export default function Review() {
       {bills.length > 0 && (
         <>
           <h2 className="list-heading">{`${s.t("src_bills")} (${num2(bills.length, s.lang)})`}</h2>
-          {bills.map((b, i) => (
-            <div className="card tile list-tile" key={i}>
+          <div className="ledger">{bills.map((b, i) => (
+            <div className="tile" key={i}>
               <Icon name="receipt" color="var(--teal)" />
               <div className="tile-text">
                 <div className="tile-title semibold">{billTitle(b, s.lang, s.t.bind(s))}</div>
@@ -193,43 +193,37 @@ export default function Review() {
                 </div>
               </div>
               <button className="icon-btn" aria-label={s.t("edit")} data-testid={`edit_bill_${i}`} onClick={() => setEditingBill(i)}>
-                <Icon name="edit" size={20} />
+                <Icon name="edit" size={20} color="var(--muted)" />
               </button>
               <button className="icon-btn" aria-label={s.t("delete")} onClick={() => removeAt(bills, i)}>
-                <Icon name="delete" color="var(--bad)" />
+                <Icon name="delete" size={20} color="var(--muted)" />
               </button>
             </div>
-          ))}
+          ))}</div>
         </>
       )}
       <h2 className="list-heading">{`${s.t("transactions")} (${num2(txs.length, s.lang)})`}</h2>
       {txs.length === 0 ? (
         <div className="notice muted">{s.t("no_transactions")}</div>
       ) : (
-        txs.map((tx, i) => (
-          <div className="card tile list-tile tight" key={i} data-testid={`tx_item_${i}`}>
-            <Icon
-              name={tx.direction === "in" ? "arrow_down" : "arrow_up"}
-              size={20}
-              color={tx.direction === "in" ? "var(--good)" : "var(--navy)"}
-            />
+        <div className="ledger">{txs.map((tx, i) => (
+          <div className="tile" key={i} data-testid={`tx_item_${i}`}>
             <div className="tile-text">
               <div className="tile-title row">
-                <strong>{money(tx.amount_bdt ?? 0, s.lang)}</strong>
-                <span className="muted small">{txType(tx.type, s.t.bind(s))}</span>
-                <span className="spacer" />
+                {txType(tx.type, s.t.bind(s))}
                 {(tx.confidence ?? 1.0) < 0.7 && <span className="chip-warn">{s.t("low_confidence")}</span>}
               </div>
-              <div className="tile-subtitle small ellipsis">{[tx.date && shortDate(String(tx.date), s.lang), tx.counterparty ?? tx.txn_id].filter(Boolean).join(" · ")}</div>
+              <div className="tile-subtitle">{[tx.date && shortDate(String(tx.date), s.lang), tx.counterparty ?? tx.txn_id].filter(Boolean).join(", ")}</div>
             </div>
+            <strong className={`entry-amount${tx.direction === "in" ? " in" : ""}`}>{tx.direction === "in" ? "+" : "−"} {money(tx.amount_bdt ?? 0, s.lang)}</strong>
             <button className="icon-btn" aria-label={s.t("edit")} onClick={() => setEditing(i)}>
-              <Icon name="edit" size={20} />
+              <Icon name="edit" size={20} color="var(--muted)" />
             </button>
             <button className="icon-btn" aria-label={s.t("delete")} onClick={() => removeAt(txs, i)}>
-              <Icon name="delete" size={20} color="var(--bad)" />
+              <Icon name="delete" size={20} color="var(--muted)" />
             </button>
           </div>
-        ))
+        ))}</div>
       )}
       {editingBill != null && bills[editingBill] && (
         bills[editingBill].document_type === "khata_page"

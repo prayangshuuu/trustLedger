@@ -99,12 +99,7 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
   Future<void> _upload(List<int> bytes, String name, {bool detect = false}) async {
     setState(() => _uploading = true);
     try {
-      final doc = await s.api.uploadDocument(
-        s.userId!,
-        bytes,
-        name,
-        documentType: detect ? null : 'utility_bill',
-      );
+      final doc = await s.api.uploadDocument(s.userId!, bytes, name, documentType: detect ? null : 'utility_bill');
       setState(() {
         s.lastDocument = doc;
         if (doc['extracted_fields'] != null) {
@@ -123,7 +118,7 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
 
   Widget _status(bool done) => done
       ? const Icon(Icons.check_circle, color: TColor.good, semanticLabel: 'done')
-      : const Icon(Icons.radio_button_unchecked, semanticLabel: 'not yet');
+      : const Icon(Icons.add, color: TColor.ink, semanticLabel: 'add');
 
   @override
   Widget build(BuildContext context) {
@@ -141,6 +136,8 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
         body: ListView(
           padding: const EdgeInsets.all(TSpace.lg),
           children: [
+            Text(s.t('connect_intro'), style: const TextStyle(color: TColor.lightTextMuted)),
+            const SizedBox(height: TSpace.sm),
             if (s.consents.contains('sms')) ...[
               Card(
                 child: ListTile(
@@ -155,7 +152,7 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
               if (kIsWeb || s.personaKey == 'real_user')
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(TSpace.md),
+                    padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -194,58 +191,63 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
                   ),
                 ),
             ],
-            if (s.consents.contains('ocr') || s.consents.contains('bills')) ...[
+            if (s.consents.contains('ocr') || s.consents.contains('bills'))
               Card(
-                child: ListTile(
-                  key: const Key('upload_bill'),
-                  leading: const Icon(Icons.receipt_long_outlined),
-                  title: Text(s.t('upload_bill')),
-                  subtitle: docLabel == null ? null : Text(docLabel),
-                  trailing: _uploading
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : _status(fields != null),
-                  onTap: _uploading ? null : _uploadSample,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: TSpace.xs),
-                child: Wrap(
-                  spacing: TSpace.sm,
-                  runSpacing: TSpace.sm,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    OutlinedButton.icon(
-                      key: const Key('pick_photo'),
-                      onPressed: _uploading ? null : () => _pickPhoto(camera: false),
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label: Text(s.t('choose_photo')),
+                    ListTile(
+                      key: const Key('upload_bill'),
+                      leading: const Icon(Icons.receipt_long_outlined),
+                      title: Text(s.t('upload_bill')),
+                      subtitle: docLabel == null ? null : Text(docLabel),
+                      trailing: _uploading
+                          ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                          : _status(fields != null),
+                      onTap: _uploading ? null : _uploadSample,
                     ),
-                    OutlinedButton.icon(
-                      key: const Key('camera_photo'),
-                      onPressed: _uploading ? null : () => _pickPhoto(camera: true),
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: Text(s.t('take_photo')),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: TSpace.lg),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              key: const Key('pick_photo'),
+                              onPressed: _uploading ? null : () => _pickPhoto(camera: false),
+                              icon: const Icon(Icons.photo_library_outlined),
+                              label: Text(s.t('choose_photo')),
+                            ),
+                          ),
+                          const SizedBox(width: TSpace.sm),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              key: const Key('camera_photo'),
+                              onPressed: _uploading ? null : () => _pickPhoto(camera: true),
+                              icon: const Icon(Icons.photo_camera_outlined),
+                              label: Text(s.t('take_photo')),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     if (kIsWeb)
-                      Text(
-                        s.t('drop_hint'),
-                        style: const TextStyle(color: TColor.lightTextMuted, fontSize: TType.bodySmall),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: TSpace.lg),
+                        child: Text(
+                          s.t('drop_hint'),
+                          style: const TextStyle(color: TColor.lightTextMuted, fontSize: TType.bodySmall),
+                        ),
                       ),
                   ],
                 ),
               ),
-            ],
             if (s.consents.contains('farm')) FarmPanel(state: s),
           ],
         ),
         bottom: FilledButton(
           key: const Key('get_score'),
           onPressed: () {
-            if (s.personaKey == 'real_user' &&
-                (s.extractedTransactions.isNotEmpty || s.extractedBills.isNotEmpty)) {
+            if (s.personaKey == 'real_user' && (s.extractedTransactions.isNotEmpty || s.extractedBills.isNotEmpty)) {
               context.push(Routes.review);
             } else {
               context.push(Routes.processing);

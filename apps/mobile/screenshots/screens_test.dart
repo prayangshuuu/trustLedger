@@ -13,9 +13,9 @@ import 'package:trustledger_app/design/theme.dart';
 import '../test/helpers.dart';
 
 Future<void> loadFonts() async {
-  final loader = FontLoader('HindSiliguri');
+  final loader = FontLoader('AnekBangla');
   for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
-    loader.addFont(rootBundle.load('assets/fonts/HindSiliguri-$w.ttf'));
+    loader.addFont(rootBundle.load('assets/fonts/AnekBangla-$w.ttf'));
   }
   await loader.load();
   final icons = FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));

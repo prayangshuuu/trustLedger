@@ -12,7 +12,7 @@ export default function Feed() {
   return (
     <>
       <h1>Live decision feed</h1>
-      <p className="subtitle">{num(data.total)} decisions · newest first · refreshes every 5 s · click a row for the applicant detail.</p>
+      <p className="subtitle">{num(data.total)} decisions, newest first. Updates every 5 seconds. Open a row to see the applicant.</p>
       <Card title="Latest 50">
         <table>
           <thead>
@@ -23,7 +23,7 @@ export default function Feed() {
               <tr key={d.decision_id} className="clickable" onClick={() => navigate(`/applicant/${d.decision_id}`)}>
                 <td><Link to={`/applicant/${d.decision_id}`} className="back-link" onClick={(e) => e.stopPropagation()}>{d.created_at ? dateTime(d.created_at) : "Open"}</Link></td>
                 <td>
-                  <strong style={{ color: BAND_COLORS[d.band] }}>{d.score}</strong> <small>{d.band}</small>
+                  <strong className="score" style={{ color: BAND_COLORS[d.band] }}>{d.score}</strong> <small>{d.band}</small>
                 </td>
                 <td>
                   <span className={`badge ${outcome(d).tone}`}>{outcome(d).label}</span>
@@ -32,11 +32,11 @@ export default function Feed() {
                 </td>
                 <td className="wide-only">{GROUP_LABELS[d.group] ?? d.group}</td>
                 <td className="wide-only">
-                  {d.reasons.slice(0, 3).map((r) => (
+                  <div className="reasons">{d.reasons.slice(0, 3).map((r) => (
                     <div key={r.feature} className={r.kind === "good" ? "reason-good" : "reason-bad"}>
                       {r.kind === "good" ? "▲" : "▼"} {r.label}
                     </div>
-                  ))}
+                  ))}</div>
                 </td>
               </tr>
             ))}

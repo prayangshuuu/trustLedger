@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { num2 } from "../lib/l10n";
 import { useAppState } from "../lib/state";
-import { Icon, ScoreMeter, bandColor } from "../ui";
-import DemoRoles from "./DemoRoles";
+import { ScoreMeter, bandColor } from "../ui";
 
 export default function Welcome() {
   const s = useAppState();
@@ -11,33 +10,20 @@ export default function Welcome() {
       <div className="welcome-grid site-width">
         <section className="welcome-copy" aria-labelledby="welcome-title">
           <h1 tabIndex={-1} id="welcome-title">
-            {s.t("welcome_title")} <span>{s.t("welcome_accent")}</span>
+            {s.t("welcome_title")} {s.t("welcome_accent")}
           </h1>
           <p className="welcome-tagline">{s.t("welcome_intro")}</p>
-          {!s.demoEnabled && <div className="welcome-actions">
-            <Link className="btn btn-filled btn-hero" data-testid="use_own_data" to={s.hasSession ? "/dashboard" : "/register"}>
-              {s.t(s.hasSession ? "my_dashboard" : "use_own_data")} <Icon name="arrow_forward" size={19} />
+          <div className="welcome-actions">
+            <Link className="btn btn-filled btn-hero" data-testid="use_own_data" to={s.hasSession ? "/dashboard" : s.demoEnabled ? "/login" : "/register"}>
+              {s.t(s.hasSession ? "my_dashboard" : "get_score")}
             </Link>
-          </div>}
-          {(s.demoEnabled || (s.demoLogins && !s.hasSession)) && <DemoRoles />}
-          <p className="welcome-privacy"><Icon name="shield" size={17} />{s.t("privacy_label")}</p>
+            {!s.hasSession && <Link className="btn btn-outlined btn-hero" data-testid="home_sign_in" to="/login">{s.t("sign_in")}</Link>}
+          </div>
         </section>
 
-        <section className="preview-board" aria-labelledby="preview-title">
-          <div className="preview-card">
-            <div className="preview-heading">
-              <span className="source-icon"><Icon name="chart" size={19} /></span>
-              <h2 id="preview-title">{s.t("score_preview")}</h2>
-            </div>
-            <ScoreMeter score={691} label={s.t("band_Good")} color={bandColor("Good")} lang={s.lang} preview />
-          </div>
-          <div className="preview-inputs">
-            <h3>{s.t("score_factors")}</h3>
-            <div className="preview-sources">
-              <span><Icon name="wallet" size={18} />{s.t("wallet_activity")}</span>
-              <span><Icon name="receipt" size={18} />{s.t("src_bills")}</span>
-            </div>
-          </div>
+        <section className="example" aria-labelledby="preview-title">
+          <h2 id="preview-title">{s.t("score_preview")}</h2>
+          <ScoreMeter score={691} label={s.t("band_Good")} color={bandColor("Good")} lang={s.lang} preview />
         </section>
       </div>
 

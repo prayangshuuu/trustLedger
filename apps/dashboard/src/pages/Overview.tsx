@@ -60,16 +60,20 @@ export default function Overview() {
       <div className="grid two" style={{ marginTop: 16 }}>
         <Card title="Approvals: bank rule vs TrustLedger">
           <div className="grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-            <Gauge value={lift.bank_rule_approval_rate} color="#94A3B8" label="Bank rule" />
+            <Gauge value={lift.bank_rule_approval_rate} color="#8B94B5" label="Bank rule" />
             <Gauge value={lift.trustledger_approval_rate} label="TrustLedger" />
           </div>
           <p className="subtitle" style={{ marginTop: 8 }}>Bank rule: {lift.rule_description}</p>
         </Card>
         <Card title="Fairness gate (approval-rate gap ≤ 0.05)">
-          <div style={{ fontSize: 30, fontWeight: 700 }}>
+          <div style={{ fontSize: 36, lineHeight: 1.1, fontWeight: 650 }}>
             {data.approval_rate_gap.toFixed(3)} <GateBadge ok={data.fairness_ok} />
           </div>
-          <p className="subtitle">Average score {data.avg_score} · bands {Object.entries(data.by_band).map(([b, c]) => `${b} ${c}`).join(" · ")}</p>
+          <p className="subtitle">The difference between the most and least approved groups. Average score {Math.round(data.avg_score ?? 0)}.</p>
+          <table>
+            <thead><tr><th>Band</th><th>Decisions</th></tr></thead>
+            <tbody>{["Excellent", "Good", "Fair", "Building"].filter((b) => b in data.by_band).map((b) => <tr key={b}><td>{b}</td><td>{num(data.by_band[b])}</td></tr>)}</tbody>
+          </table>
         </Card>
       </div>
       {getStaffToken() && <AiInsights />}

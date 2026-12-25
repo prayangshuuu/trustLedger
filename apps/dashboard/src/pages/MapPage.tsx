@@ -9,11 +9,11 @@ import { pct, num } from "../lib/format";
 type Geo = FeatureCollection<Geometry, { name: string }>;
 
 function color(rate: number | undefined, lo = 0, hi = 1): string {
-  if (rate === undefined) return "rgba(148,163,184,0.3)";
-  // teal ramp scaled to the observed min..max so differences between divisions are visible
+  if (rate === undefined) return "rgba(139,148,181,0.3)";
+  // green ramp scaled to the observed min..max so differences between divisions are visible
   const t = hi > lo ? Math.max(0, Math.min(1, (rate - lo) / (hi - lo))) : 0.5;
   const mix = (a: number, b: number) => Math.round(a + (b - a) * t);
-  return `rgb(${mix(204, 15)}, ${mix(251, 118)}, ${mix(241, 110)})`;
+  return `rgb(${mix(222, 27)}, ${mix(236, 115)}, ${mix(228, 72)})`;
 }
 
 export default function MapPage() {
@@ -43,7 +43,7 @@ export default function MapPage() {
   return (
     <>
       <h1>Approvals by division</h1>
-      <p className="subtitle">Aggregate approval rate per division (D3). Division is never a model input.</p>
+      <p className="subtitle">Aggregate approval rate per division. Division is never a model input.</p>
       <div className="grid two">
         <Card title="Map">
           <div style={{ position: "relative" }}>
@@ -72,7 +72,7 @@ export default function MapPage() {
               </div>
             )}
           </div>
-          <p className="subtitle" style={{ fontSize: 12 }}>
+          <p className="subtitle" style={{ fontSize: 14 }}>
             Light = {pct(lo)} · dark = {pct(hi)} approval. Boundaries: geoBoundaries (CC0).
           </p>
         </Card>
@@ -114,7 +114,7 @@ export default function MapPage() {
                 ))}
               </tbody>
             </table>
-            <p className="subtitle" style={{ fontSize: 12 }}>
+            <p className="subtitle" style={{ fontSize: 14 }}>
               Applied and Approved count people without a bank account. {reach.data.note} Sources: {reach.data.sources.join("; ")}.
             </p>
           </Card>

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trustledger_app/router.dart';
-import 'package:trustledger_app/widgets/responsive.dart';
+import 'package:trustledger_app/design/theme.dart';
 
 import 'helpers.dart';
 
@@ -27,11 +27,20 @@ void main() {
     expect(find.byKey(const Key('use_own_data')), findsOneWidget);
   });
 
-  testWidgets('wide screens centre the phone layout on a backdrop', (tester) async {
+  testWidgets('wide screens keep the page at a readable width under a full-width header', (tester) async {
     final state = await signedIn(FakeBackend(), withResult: true);
     await pumpApp(tester, state, '/score', size: const Size(1280, 800));
-    final frame = tester.getSize(find.byType(Scaffold).last);
-    expect(frame.width, lessThanOrEqualTo(520));
-    expect(find.byType(ResponsiveFrame), findsWidgets);
+    expect(tester.getSize(find.byType(AppBar).last).width, 1280);
+    expect(tester.getSize(find.byKey(const Key('band_chip'))).width, lessThanOrEqualTo(TLayout.contentMaxWidth));
+  });
+
+  testWidgets('sample accounts open in a sheet, not on the welcome page', (tester) async {
+    await pumpApp(tester, FakeBackend().state(), '/');
+    expect(find.byKey(const Key('persona_moon')), findsNothing);
+    await tester.tap(find.byKey(const Key('try_demo_switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('persona_moon')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('consent_continue')), findsOneWidget);
   });
 }

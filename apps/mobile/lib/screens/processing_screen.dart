@@ -74,15 +74,19 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
         body: ListView(
           padding: const EdgeInsets.all(TSpace.lg),
           children: [
-            for (final step in pipelineSteps)
-              ListTile(
-                key: Key('step_$step'),
-                leading: _done.containsKey(step)
-                    ? const Icon(Icons.check_circle, color: TColor.good, semanticLabel: 'done')
-                    : const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-                title: Text(s.t('step_$step')),
-                trailing: _done.containsKey(step) ? Text('${_done[step]!.toStringAsFixed(0)} ms') : null,
-              ),
+            Sheet(
+              children: [
+                for (final step in pipelineSteps)
+                  ListTile(
+                    key: Key('step_$step'),
+                    leading: _done.containsKey(step)
+                        ? const Icon(Icons.check_circle, color: TColor.good, semanticLabel: 'done')
+                        : const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                    title: Text(s.t('step_$step')),
+                    trailing: _done.containsKey(step) ? Text('${_done[step]!.toStringAsFixed(0)} ms') : null,
+                  ),
+              ],
+            ),
             if (_error != null) ...[
               const SizedBox(height: TSpace.lg),
               FilledButton(onPressed: _run, child: Text(s.t('retry'))),

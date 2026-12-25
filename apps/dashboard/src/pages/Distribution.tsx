@@ -21,8 +21,8 @@ export default function Distribution() {
               <YAxis allowDecimals={false} stroke="var(--muted)" />
               <Tooltip />
               <Legend />
-              <Bar dataKey="approved" name="Approved" stackId="a" fill="#14B8A6" />
-              <Bar dataKey="declined" name="Declined or in review" stackId="a" fill="#94A3B8" />
+              <Bar dataKey="approved" name="Approved" stackId="a" fill="var(--chart-main)" />
+              <Bar dataKey="declined" name="Declined or in review" stackId="a" fill="var(--chart-neutral)" />
             </BarChart>
           </ResponsiveContainer>
         </div>

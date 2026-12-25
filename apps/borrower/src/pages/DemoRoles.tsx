@@ -35,19 +35,16 @@ export default function DemoRoles() {
   };
 
   return (
-    <section className="demo-roles" aria-labelledby="demo-title">
-      <h2 id="demo-title">{s.t("demo_logins_title")}</h2>
-      <p className="muted">{s.t("demo_roles_intro")}</p>
-      <div className="demo-role-grid">
-        <button className="demo-role" data-testid="demo_role_borrower" disabled={busy} onClick={() => enter("moon")}>
-          <Icon name="wallet" size={22} />
-          <strong>{s.t("demo_borrower")}</strong>
-          <span>{s.t("demo_borrower_note")}</span>
+    <section className="demo-roles" aria-label={s.t("demo_logins_title")}>
+      {!s.demoEnabled && <p className="muted">{s.t("demo_sign_in")}</p>}
+      <div className="role-list">
+        <button className="role" data-testid="demo_role_borrower" disabled={busy} onClick={() => enter("moon")}>
+          <span className="tile-text"><strong>{s.t("demo_borrower")}</strong><span>{s.t("demo_borrower_note")}</span></span>
+          <Icon name="arrow_forward" size={20} />
         </button>
-        <a className="demo-role" data-testid="demo_role_officer" href={officerDemoUrl}>
-          <Icon name="shield" size={22} />
-          <strong>{s.t("demo_officer")}</strong>
-          <span>{s.t("demo_officer_note")}</span>
+        <a className="role" data-testid="demo_role_officer" href={officerDemoUrl}>
+          <span className="tile-text"><strong>{s.t("demo_officer")}</strong><span>{s.t("demo_officer_note")}</span></span>
+          <Icon name="arrow_forward" size={20} />
         </a>
       </div>
       <button className="text-btn" data-testid="try_demo_switch" aria-expanded={more} aria-controls="demo-profiles" onClick={() => setMore(!more)}>

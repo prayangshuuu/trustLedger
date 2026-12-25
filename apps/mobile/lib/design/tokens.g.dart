@@ -4,51 +4,56 @@ import 'package:flutter/painting.dart';
 
 /// Colour tokens.
 abstract final class TColor {
-  static const teal = Color(0xFF14B8A6);
-  static const tealDark = Color(0xFF0F766E);
-  static const navy = Color(0xFF0F172A);
-  static const gold = Color(0xFFF5B942);
-  static const good = Color(0xFF16A34A);
-  static const warn = Color(0xFFB45309);
-  static const bad = Color(0xFFDC2626);
-  static const info = Color(0xFF0E7490);
-  static const bandExcellent = Color(0xFF16A34A);
-  static const bandGood = Color(0xFF0F766E);
-  static const bandFair = Color(0xFFB7791F);
-  static const bandBuilding = Color(0xFFC2410C);
-  static const lightBackground = Color(0xFFF8FAFC);
+  static const cover = Color(0xFFA4182B);
+  static const coverDark = Color(0xFF7C0F1F);
+  static const ink = Color(0xFF171A2B);
+  static const marigold = Color(0xFFF4B731);
+  static const good = Color(0xFF1B7348);
+  static const warn = Color(0xFF8A4B08);
+  static const bad = Color(0xFFB4231F);
+  static const info = Color(0xFF2F4FA8);
+  static const bandExcellent = Color(0xFF14603A);
+  static const bandGood = Color(0xFF1B7348);
+  static const bandFair = Color(0xFF805300);
+  static const bandBuilding = Color(0xFFA83F17);
+  static const meterBuilding = Color(0xFFDE7A52);
+  static const meterFair = Color(0xFFF4B731);
+  static const meterGood = Color(0xFF6FB58C);
+  static const meterExcellent = Color(0xFF1B7348);
+  static const lightBackground = Color(0xFFFFFFFF);
   static const lightSurface = Color(0xFFFFFFFF);
-  static const lightText = Color(0xFF0F172A);
-  static const lightTextMuted = Color(0xFF475569);
-  static const lightBorder = Color(0xFFE2E8F0);
+  static const lightTint = Color(0xFFF4F5F8);
+  static const lightText = Color(0xFF171A2B);
+  static const lightTextMuted = Color(0xFF5C6070);
+  static const lightBorder = Color(0xFFE3E5EB);
   static const lightOnBrand = Color(0xFFFFFFFF);
-  static const lightOnBrandMuted = Color(0xFFCBD5E1);
-  static const lightTrack = Color(0xFFCBD5E1);
-  static const lightNeutralBar = Color(0xFF94A3B8);
-  static const lightShadow = Color(0x1F0F172A);
-  static const lightPageBackdrop = Color(0xFFE6F7F5);
-  static const darkBackground = Color(0xFF0B1220);
-  static const darkSurface = Color(0xFF111A2E);
-  static const darkText = Color(0xFFE2E8F0);
-  static const darkTextMuted = Color(0xFF94A3B8);
-  static const darkBorder = Color(0xFF1E293B);
+  static const lightOnBrandMuted = Color(0xFFF6D9DC);
+  static const lightTrack = Color(0xFFE3E5EB);
+  static const lightNeutralBar = Color(0xFFA7B0CC);
+  static const lightShadow = Color(0x1F171A2B);
+  static const lightPageBackdrop = Color(0xFFFFFFFF);
+  static const darkBackground = Color(0xFF14161F);
+  static const darkSurface = Color(0xFF14161F);
+  static const darkText = Color(0xFFEDF0FA);
+  static const darkTextMuted = Color(0xFFA6ABBB);
+  static const darkBorder = Color(0xFF2F3340);
   static const darkOnBrand = Color(0xFFFFFFFF);
-  static const darkOnBrandMuted = Color(0xFFCBD5E1);
-  static const darkTrack = Color(0xFF334155);
-  static const darkNeutralBar = Color(0xFF64748B);
-  static const darkGood = Color(0xFF4ADE80);
-  static const darkWarn = Color(0xFFFBBF24);
-  static const darkBad = Color(0xFFF87171);
-  static const darkLink = Color(0xFF2DD4BF);
-  static const darkBandBuilding = Color(0xFFFB923C);
+  static const darkOnBrandMuted = Color(0xFFF6D9DC);
+  static const darkTrack = Color(0xFF2F3340);
+  static const darkNeutralBar = Color(0xFF6C76A3);
+  static const darkGood = Color(0xFF6FD39B);
+  static const darkWarn = Color(0xFFF4B731);
+  static const darkBad = Color(0xFFFF9C94);
+  static const darkLink = Color(0xFFAFC0FF);
+  static const darkBandBuilding = Color(0xFFFFA27A);
   static const darkShadow = Color(0x66000000);
-  static const darkPageBackdrop = Color(0xFF0B1220);
+  static const darkPageBackdrop = Color(0xFF14161F);
 }
 
 /// Font tokens.
 abstract final class TFont {
-  static const bangla = 'HindSiliguri';
-  static const latinFallback = 'Inter';
+  static const bangla = 'AnekBangla';
+  static const latinFallback = 'Anek Bangla';
   static const regular = FontWeight.w400;
   static const medium = FontWeight.w500;
   static const semibold = FontWeight.w600;
@@ -80,9 +85,9 @@ abstract final class TSpace {
 
 /// Corner radii.
 abstract final class TRadius {
-  static const double sm = 8.0;
-  static const double md = 12.0;
-  static const double lg = 14.0;
+  static const double sm = 4.0;
+  static const double md = 6.0;
+  static const double lg = 10.0;
   static const double pill = 999.0;
 }
 
@@ -103,7 +108,7 @@ abstract final class TMotion {
 
 /// Layout values.
 abstract final class TLayout {
-  static const double contentMaxWidth = 520.0;
+  static const double contentMaxWidth = 560.0;
   static const double wideContentMaxWidth = 960.0;
   static const double buttonHeight = 52.0;
   static const double meterWidth = 280.0;

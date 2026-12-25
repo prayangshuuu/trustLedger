@@ -130,7 +130,7 @@ class _BhorshaChatScreenState extends State<BhorshaChatScreen> {
         title: '${s.t('bhorsha_title')} ($_turn/$_total)',
         body: Column(
           children: [
-            LinearProgressIndicator(value: _total == 0 ? 0 : _turn / _total, color: TColor.tealDark),
+            LinearProgressIndicator(value: _total == 0 ? 0 : _turn / _total, color: TColor.ink, minHeight: 3),
             Expanded(
               child: ListView.builder(
                 controller: _scroll,
@@ -145,13 +145,12 @@ class _BhorshaChatScreenState extends State<BhorshaChatScreen> {
                       padding: const EdgeInsets.all(TSpace.md),
                       constraints: const BoxConstraints(maxWidth: 320),
                       decoration: BoxDecoration(
-                        color: m.fromUser ? TColor.tealDark : TColor.lightSurface,
+                        color: m.fromUser ? TColor.ink : TColor.lightTint,
                         borderRadius: BorderRadius.circular(TRadius.lg),
-                        boxShadow: const [BoxShadow(color: TColor.lightShadow, blurRadius: TShadow.blur)],
                       ),
                       child: Text(
                         m.text,
-                        style: TextStyle(color: m.fromUser ? TColor.lightSurface : TColor.navy, fontSize: TType.body),
+                        style: TextStyle(color: m.fromUser ? TColor.lightSurface : TColor.ink, fontSize: TType.body),
                       ),
                     ),
                   );
@@ -168,8 +167,9 @@ class _BhorshaChatScreenState extends State<BhorshaChatScreen> {
                 ),
               )
             else
-              Padding(
-                padding: const EdgeInsets.all(TSpace.sm),
+              Container(
+                color: TColor.lightSurface,
+                padding: const EdgeInsets.all(TSpace.md),
                 child: Row(
                   children: [
                     Expanded(
@@ -185,9 +185,15 @@ class _BhorshaChatScreenState extends State<BhorshaChatScreen> {
                         decoration: InputDecoration(hintText: s.t('type_answer'), border: const OutlineInputBorder()),
                       ),
                     ),
-                    IconButton(
+                    const SizedBox(width: TSpace.sm),
+                    IconButton.filled(
                       key: const Key('bhorsha_send'),
-                      icon: const Icon(Icons.send, color: TColor.tealDark),
+                      style: IconButton.styleFrom(
+                        backgroundColor: TColor.ink,
+                        fixedSize: const Size.square(TLayout.buttonHeight),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TRadius.md)),
+                      ),
+                      icon: const Icon(Icons.send, color: TColor.lightOnBrand),
                       tooltip: s.t('send'),
                       onPressed: _busy ? null : _send,
                     ),

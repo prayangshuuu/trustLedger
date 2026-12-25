@@ -38,8 +38,7 @@ class _FarmPanelState extends State<FarmPanel> {
 
   double _num(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
 
-  bool get _inBangladesh =>
-      _num(_lat) >= 20.5 && _num(_lat) <= 26.7 && _num(_lon) >= 88 && _num(_lon) <= 92.7;
+  bool get _inBangladesh => _num(_lat) >= 20.5 && _num(_lat) <= 26.7 && _num(_lon) >= 88 && _num(_lon) <= 92.7;
 
   bool get _valid => _num(_area) > 0 && _num(_area) <= 2000 && _inBangladesh && _picked.isNotEmpty;
 
@@ -86,13 +85,13 @@ class _FarmPanelState extends State<FarmPanel> {
     return Card(
       key: const Key('farm_panel'),
       child: Padding(
-        padding: const EdgeInsets.all(TSpace.md),
+        padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               s.t('src_farm'),
-              style: const TextStyle(fontWeight: TFont.bold, fontSize: TType.titleSmall),
+              style: const TextStyle(fontWeight: TFont.semibold, fontSize: TType.titleSmall),
             ),
             const SizedBox(height: TSpace.xs),
             Text(s.t('farm_intro'), style: const TextStyle(color: TColor.lightTextMuted)),
@@ -120,6 +119,7 @@ class _FarmPanelState extends State<FarmPanel> {
             const SizedBox(height: TSpace.sm),
             Wrap(
               spacing: TSpace.sm,
+              runSpacing: TSpace.sm,
               children: [
                 OutlinedButton.icon(
                   key: const Key('farm_here'),
@@ -157,8 +157,7 @@ class _FarmPanelState extends State<FarmPanel> {
                     Expanded(child: Text('${s.t('farm_cost')} ${taka(m['cost_bdt'])}')),
                   ],
                 ),
-              if (months.isNotEmpty)
-                Text(s.t('farm_estimate'), style: const TextStyle(color: TColor.lightTextMuted)),
+              if (months.isNotEmpty) Text(s.t('farm_estimate'), style: const TextStyle(color: TColor.lightTextMuted)),
             ],
           ],
         ),

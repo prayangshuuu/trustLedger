@@ -27,11 +27,13 @@ async function run(name) {
     await page.waitForURL(HOME);
     ok("deep link without a session redirects home");
     await tid("lang_toggle").click();
-    await page.getByText("Loan officer", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "How it works" }).waitFor();
     await tid("lang_toggle").click();
     ok("language toggle");
 
     // Moon: SMS + bill -> score -> reasons -> offer -> 3 repayments -> limit unlock
+    await tid("home_sign_in").click();
+    await tid("demo_role_officer").waitFor();
     await tid("demo_role_borrower").click();
     await page.waitForURL(`${BASE}/consent`);
     for (const src of ["sms", "bills"]) {
@@ -86,6 +88,7 @@ async function run(name) {
 
     // Newcomer on desktop width: Bhorsha chat -> score
     await page.setViewportSize({ width: 1280, height: 860 });
+    await tid("home_sign_in").click();
     await tid("try_demo_switch").click();
     await tid("persona_newcomer").click();
     await page.waitForURL(`${BASE}/consent`);

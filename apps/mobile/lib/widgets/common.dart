@@ -24,7 +24,7 @@ class WalletIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Icon(Icons.account_balance_wallet_rounded, size: size, color: TColor.tealDark, semanticLabel: 'wallet');
+      Icon(Icons.account_balance_wallet_rounded, size: size, color: TColor.ink, semanticLabel: 'wallet');
 }
 
 class LangToggle extends StatelessWidget {
@@ -39,7 +39,24 @@ class LangToggle extends StatelessWidget {
     child: Text(
       state.lang == 'bn' ? 'English' : 'বাংলা',
       semanticsLabel: state.lang == 'bn' ? 'Switch to English' : 'বাংলায় দেখুন',
-      style: const TextStyle(color: TColor.lightOnBrand),
+      style: const TextStyle(color: TColor.ink, fontWeight: TFont.medium, fontSize: TType.body),
+    ),
+  );
+}
+
+/// A list of rows separated by thin rules.
+class Sheet extends StatelessWidget {
+  const Sheet({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, child) in children.indexed) ...[if (i > 0) const Divider(), child],
+      ],
     ),
   );
 }
@@ -52,7 +69,7 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: TSpace.lg, bottom: TSpace.xs),
+    padding: const EdgeInsets.only(top: TSpace.xl, bottom: TSpace.xs),
     child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
   );
 }

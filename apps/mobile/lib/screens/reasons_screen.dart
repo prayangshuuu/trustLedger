@@ -42,41 +42,39 @@ class ReasonsScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.all(TSpace.lg),
             children: [
-              if (summary.isNotEmpty)
-                Card(
-                  color: TColor.navy,
-                  child: Padding(
-                    padding: const EdgeInsets.all(TSpace.lg),
-                    child: Text(
-                      summary,
-                      style: const TextStyle(color: TColor.lightOnBrand, fontSize: TType.body),
-                    ),
-                  ),
-                ),
+              if (summary.isNotEmpty) Text(summary, style: const TextStyle(fontSize: TType.body, height: 1.5)),
               if (good.isNotEmpty) SectionHeader(state.t('helped')),
-              for (final r in good) _ReasonCard(reason: r, good: true, lang: state.lang),
+              if (good.isNotEmpty)
+                Sheet(
+                  children: [for (final r in good) _ReasonRow(reason: r, good: true, lang: state.lang)],
+                ),
               if (bad.isNotEmpty) SectionHeader(state.t('improve')),
-              for (final r in bad) _ReasonCard(reason: r, good: false, lang: state.lang),
+              if (bad.isNotEmpty)
+                Sheet(
+                  children: [for (final r in bad) _ReasonRow(reason: r, good: false, lang: state.lang)],
+                ),
               if (tips.isNotEmpty) SectionHeader(state.t('tips')),
-              for (final tip in tips)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.lightbulb_outline, color: TColor.gold),
-                    title: Text(tipText(tip, state.lang)),
-                    subtitle: tip['source'] == null
-                        ? null
-                        : Text(
-                            '${state.t('source')}: ${sourceTitle((tip['source'] as Map)['title'] as String, state.lang)}',
-                            style: const TextStyle(fontSize: TType.caption),
-                          ),
-                  ),
+              if (tips.isNotEmpty)
+                Sheet(
+                  children: [
+                    for (final tip in tips)
+                      ListTile(
+                        leading: const Icon(Icons.lightbulb_outline, color: TColor.warn),
+                        title: Text(tipText(tip, state.lang)),
+                        subtitle: tip['source'] == null
+                            ? null
+                            : Text(
+                                '${state.t('source')}: ${sourceTitle((tip['source'] as Map)['title'] as String, state.lang)}',
+                              ),
+                      ),
+                  ],
                 ),
               if ((result['data_quality'] ?? d['data_quality'] ?? state.lastDataQuality) != null) ...[
                 SectionHeader(state.t('data_quality_title')),
                 Builder(
                   builder: (context) {
-                    final dq = (result['data_quality'] ?? d['data_quality'] ?? state.lastDataQuality)
-                        as Map<String, dynamic>;
+                    final dq =
+                        (result['data_quality'] ?? d['data_quality'] ?? state.lastDataQuality) as Map<String, dynamic>;
                     final conf = ((dq['confidence'] as num? ?? 1.0) * 100).round();
                     final months = dq['months_covered'] ?? 0;
                     final notesEn = dq['notes_en'] as List? ?? [];
@@ -86,26 +84,23 @@ class ReasonsScreen extends StatelessWidget {
                     return Card(
                       key: const Key('data_quality_card'),
                       child: Padding(
-                        padding: const EdgeInsets.all(TSpace.md),
+                        padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.shield_outlined, color: TColor.teal),
+                                const Icon(Icons.shield_outlined, color: TColor.ink),
                                 const SizedBox(width: TSpace.xs),
                                 Expanded(
                                   child: Text(
                                     '${state.t('data_confidence')}: ${num2(conf, state.lang)}%',
-                                    style: const TextStyle(fontWeight: TFont.bold),
+                                    style: const TextStyle(fontWeight: TFont.semibold),
                                   ),
                                 ),
                                 Text(
                                   '${num2(months, state.lang)} ${state.t('months')}',
-                                  style: const TextStyle(
-                                    color: TColor.lightTextMuted,
-                                    fontSize: TType.caption,
-                                  ),
+                                  style: const TextStyle(color: TColor.lightTextMuted, fontSize: TType.caption),
                                 ),
                               ],
                             ),
@@ -116,12 +111,12 @@ class ReasonsScreen extends StatelessWidget {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('• ', style: TextStyle(color: TColor.teal, fontWeight: FontWeight.bold)),
+                                    const Text(
+                                      '• ',
+                                      style: TextStyle(color: TColor.ink, fontWeight: FontWeight.bold),
+                                    ),
                                     Expanded(
-                                      child: Text(
-                                        note,
-                                        style: const TextStyle(fontSize: TType.bodySmall),
-                                      ),
+                                      child: Text(note, style: const TextStyle(fontSize: TType.bodySmall)),
                                     ),
                                   ],
                                 ),
@@ -133,7 +128,7 @@ class ReasonsScreen extends StatelessWidget {
                   },
                 ),
               ],
-              if (status == 'needs_review') _Notice(state.t('review'), TColor.gold),
+              if (status == 'needs_review') _Notice(state.t('review'), TColor.marigold),
               if (status == 'rejected' || status == 'blocked') _Notice(state.t('rejected'), TColor.warn),
             ],
           ),
@@ -150,29 +145,22 @@ class ReasonsScreen extends StatelessWidget {
   }
 }
 
-class _ReasonCard extends StatelessWidget {
-  const _ReasonCard({required this.reason, required this.good, required this.lang});
+class _ReasonRow extends StatelessWidget {
+  const _ReasonRow({required this.reason, required this.good, required this.lang});
 
   final Map<String, dynamic> reason;
   final bool good;
   final String lang;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => ListTile(
     key: Key('reason_${reason['feature']}'),
-    color: (good ? TColor.good : TColor.warn).withValues(alpha: 0.08),
-    child: ListTile(
-      leading: Icon(
-        good ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-        color: good ? TColor.good : TColor.warn,
-        size: 30,
-        semanticLabel: good ? 'helped' : 'to improve',
-      ),
-      title: Text(
-        reasonText(reason, lang),
-        style: const TextStyle(fontWeight: TFont.semibold),
-      ),
+    leading: Icon(
+      good ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+      color: good ? TColor.good : TColor.warn,
+      semanticLabel: good ? 'helped' : 'to improve',
     ),
+    title: Text(reasonText(reason, lang)),
   );
 }
 

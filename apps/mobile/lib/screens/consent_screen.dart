@@ -60,16 +60,18 @@ class _ConsentScreenState extends State<ConsentScreen> {
           children: [
             Text(s.t('consent_intro'), style: const TextStyle(fontSize: TType.body)),
             const SizedBox(height: TSpace.md),
-            for (final src in consentSources)
-              Card(
-                child: SwitchListTile(
-                  key: Key('consent_$src'),
-                  title: Text(s.t('src_$src'), style: const TextStyle(fontWeight: TFont.semibold)),
-                  subtitle: Text(s.t('src_${src}_d')),
-                  value: _selected.contains(src),
-                  onChanged: (on) => setState(() => on ? _selected.add(src) : _selected.remove(src)),
-                ),
-              ),
+            Sheet(
+              children: [
+                for (final src in consentSources)
+                  SwitchListTile(
+                    key: Key('consent_$src'),
+                    title: Text(s.t('src_$src')),
+                    subtitle: Text(s.t('src_${src}_d')),
+                    value: _selected.contains(src),
+                    onChanged: (on) => setState(() => on ? _selected.add(src) : _selected.remove(src)),
+                  ),
+              ],
+            ),
           ],
         ),
         bottom: FilledButton(

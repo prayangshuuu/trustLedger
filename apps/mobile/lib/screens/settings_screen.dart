@@ -72,22 +72,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
-    final isCompact = breakpointOf(context) == Breakpoint.compact;
     return ListenableBuilder(
       listenable: s,
       builder: (context, _) {
         final consentsList = [
-          Text(
-            s.t('active_consents'),
-            style: const TextStyle(fontSize: TType.titleSmall, fontWeight: TFont.bold),
+          SectionHeader(s.t('active_consents')),
+          Sheet(
+            children: [
+              for (final src in consentSources)
+                SwitchListTile(
+                  key: Key('settings_consent_$src'),
+                  title: Text(s.t('src_$src')),
+                  value: s.consents.contains(src),
+                  onChanged: _busy || s.userId == null ? null : (on) => _toggle(src, on),
+                ),
+            ],
           ),
-          for (final src in consentSources)
-            SwitchListTile(
-              key: Key('settings_consent_$src'),
-              title: Text(s.t('src_$src')),
-              value: s.consents.contains(src),
-              onChanged: _busy || s.userId == null ? null : (on) => _toggle(src, on),
-            ),
         ];
 
         final deleteBtn = OutlinedButton.icon(
@@ -106,67 +106,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(s.t('settings')),
             actions: [LangToggle(state: s)],
           ),
-          body: isCompact
-              ? ListView(
-                  padding: const EdgeInsets.all(TSpace.lg),
-                  children: [
-                    ...consentsList,
-                    const Divider(height: TSpace.xxl),
-                    deleteBtn,
-                  ],
-                )
-              : Padding(
-                  padding: const EdgeInsets.all(TSpace.xl),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(TSpace.lg),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: consentsList,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: TSpace.lg),
-                      Expanded(
-                        flex: 2,
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(TSpace.lg),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  s.t('delete_data'),
-                                  style: const TextStyle(
-                                    fontSize: TType.titleSmall,
-                                    fontWeight: TFont.bold,
-                                    color: TColor.bad,
-                                  ),
-                                ),
-                                const SizedBox(height: TSpace.sm),
-                                Text(
-                                  s.t('delete_confirm'),
-                                  style: const TextStyle(
-                                    color: TColor.lightTextMuted,
-                                    fontSize: TType.bodySmall,
-                                  ),
-                                ),
-                                const SizedBox(height: TSpace.xl),
-                                deleteBtn,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          body: PageColumn(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(TSpace.lg, 0, TSpace.lg, TSpace.xl),
+              children: [
+                ...consentsList,
+                SectionHeader(s.t('delete_data')),
+                Text(s.t('delete_note'), style: const TextStyle(color: TColor.lightTextMuted)),
+                const SizedBox(height: TSpace.md),
+                deleteBtn,
+              ],
+            ),
+          ),
         );
       },
     );

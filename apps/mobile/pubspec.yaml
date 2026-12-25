@@ -29,12 +29,12 @@ flutter:
   assets:
     - assets/demo/
   fonts:
-    - family: HindSiliguri
+    - family: AnekBangla
       fonts:
-        - asset: assets/fonts/HindSiliguri-Regular.ttf
-        - asset: assets/fonts/HindSiliguri-Medium.ttf
+        - asset: assets/fonts/AnekBangla-Regular.ttf
+        - asset: assets/fonts/AnekBangla-Medium.ttf
           weight: 500
-        - asset: assets/fonts/HindSiliguri-SemiBold.ttf
+        - asset: assets/fonts/AnekBangla-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/HindSiliguri-Bold.ttf
+        - asset: assets/fonts/AnekBangla-Bold.ttf
           weight: 700

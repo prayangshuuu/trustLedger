@@ -19,9 +19,9 @@ void _expectOnlyEnglish(String where) {
 
 void main() {
   setUpAll(() async {
-    final font = FontLoader('HindSiliguri');
+    final font = FontLoader('AnekBangla');
     for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
-      font.addFont(rootBundle.load('assets/fonts/HindSiliguri-$weight.ttf'));
+      font.addFont(rootBundle.load('assets/fonts/AnekBangla-$weight.ttf'));
     }
     await font.load();
   });
@@ -67,7 +67,7 @@ void main() {
         expect(find.text('One bill did not match'), findsOneWidget);
       }
       if (route == Routes.review) {
-        expect(find.text('৳ 1,50,000'), findsOneWidget);
+        expect(find.text('− ৳ 1,50,000'), findsOneWidget);
         expect(find.textContaining('1 May 2027'), findsOneWidget);
         await tester.tap(find.byTooltip('Edit').last); // "remittance" used to crash the editor
         await tester.pumpAndSettle();

@@ -4,7 +4,6 @@ import '../design/theme.dart';
 import '../l10n.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
-import '../widgets/responsive.dart';
 import 'scaffold.dart';
 
 class RepaymentScreen extends StatefulWidget {
@@ -40,7 +39,6 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
-    final isCompact = breakpointOf(context) == Breakpoint.compact;
     return ListenableBuilder(
       listenable: s,
       builder: (context, _) {
@@ -53,37 +51,35 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
 
         final limitCard = Card(
           child: Padding(
-            padding: const EdgeInsets.all(TSpace.lg),
+            padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(s.t('current_limit')),
+                Text(s.t('current_limit'), style: const TextStyle(color: TColor.lightTextMuted)),
                 Text(
                   money(limit, s.lang),
                   key: const Key('current_limit'),
                   style: const TextStyle(
-                    fontSize: TType.headline - 2,
-                    fontWeight: TFont.bold,
-                    color: TColor.navy,
+                    fontSize: TType.display,
+                    height: 1.25,
+                    fontWeight: TFont.semibold,
+                    color: TColor.ink,
                   ),
                 ),
                 const SizedBox(height: TSpace.md),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (var i = 0; i < 3; i++)
-                      Padding(
-                        padding: const EdgeInsets.all(TSpace.xs + 2),
-                        child: CircleAvatar(
-                          radius: TSpace.lg + 2,
-                          backgroundColor: i < onTime ? TColor.good : TColor.lightTrack,
-                          child: Text(
-                            num2(i + 1, s.lang),
-                            style: const TextStyle(color: TColor.lightOnBrand),
-                          ),
+                      Expanded(
+                        child: Container(
+                          height: 6,
+                          margin: EdgeInsets.only(right: i < 2 ? 5 : 0),
+                          color: i < onTime ? TColor.good : TColor.lightTrack,
                         ),
                       ),
                   ],
                 ),
+                const SizedBox(height: TSpace.sm),
                 Text('${num2(onTime, s.lang)}/${num2(3, s.lang)} ${s.t('paid_on_time')}', key: const Key('paid_count')),
                 if (onTime < schedule.length)
                   Text(
@@ -99,20 +95,24 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
         final ladderList = [
           SectionHeader(s.t('limit_ladder')),
           Text(s.t('ladder_hint')),
-          for (var i = 0; i < ladder.length; i++)
-            ListTile(
-              leading: Icon(
-                limit >= ladder[i] - 1 ? Icons.check_circle : Icons.lock_outline,
-                color: limit >= ladder[i] - 1 ? TColor.good : TColor.lightTextMuted,
-              ),
-              title: Text(money(ladder[i], s.lang)),
-            ),
+          Sheet(
+            children: [
+              for (final step in ladder)
+                ListTile(
+                  leading: Icon(
+                    limit >= step - 1 ? Icons.check_circle : Icons.lock_outline,
+                    color: limit >= step - 1 ? TColor.good : TColor.lightTextMuted,
+                  ),
+                  title: Text(money(step, s.lang)),
+                ),
+            ],
+          ),
         ];
 
         final actionBtn = onTime >= 3 && !upgraded
             ? FilledButton(
                 key: const Key('unlock_limit'),
-                style: FilledButton.styleFrom(backgroundColor: TColor.gold, foregroundColor: TColor.navy),
+                style: FilledButton.styleFrom(backgroundColor: TColor.good),
                 onPressed: _busy ? null : () => _do(() => s.api.upgradeLimit(s.applicationId!)),
                 child: Text(s.t('unlock_limit')),
               )
@@ -128,55 +128,11 @@ class _RepaymentScreenState extends State<RepaymentScreen> {
               )
             : null;
 
-        if (isCompact) {
-          return TLScaffold(
-            state: s,
-            title: s.t('repay_title'),
-            body: ListView(
-              padding: const EdgeInsets.all(TSpace.lg),
-              children: [
-                limitCard,
-                const SizedBox(height: TSpace.sm),
-                ...ladderList,
-                ?actionBtn,
-              ],
-            ),
-            bottom: payBtn,
-          );
-        }
-
         return TLScaffold(
           state: s,
           title: s.t('repay_title'),
-          body: Padding(
-            padding: const EdgeInsets.all(TSpace.xl),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    children: [
-                      limitCard,
-                      const SizedBox(height: TSpace.lg),
-                      ?payBtn,
-                      ?actionBtn,
-                    ],
-                  ),
-                ),
-                const SizedBox(width: TSpace.lg),
-                Expanded(
-                  flex: 3,
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(TSpace.lg),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: ladderList),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          body: ListView(padding: const EdgeInsets.all(TSpace.lg), children: [limitCard, ...ladderList]),
+          bottom: payBtn ?? actionBtn,
         );
       },
     );

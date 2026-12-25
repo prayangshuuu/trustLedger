@@ -120,18 +120,13 @@ export function SiteHeader({ state }: { state: AppState }) {
       <div className="site-header-inner site-width">
         <Link to="/" className="brand" aria-label={`TrustLedger · ${state.t("home")}`}>
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
-          <span lang="en">Trust<span className="brand-accent">Ledger</span></span>
+          <span lang="en">TrustLedger</span>
         </Link>
         <nav className="header-actions" aria-label={state.t("site_navigation")}>
           {pathname === "/" && <>
             <a className="landing-nav-link" href="#how-it-works">{state.t("how_it_works")}</a>
             <a className="landing-nav-link" href="#about">{state.t("about_title")}</a>
           </>}
-          {pathname === "/" && !state.hasSession && !state.demoEnabled && (
-            <Link className="btn btn-outlined" to="/login">
-              {state.t("sign_in")}
-            </Link>
-          )}
           <button
             className="btn btn-outlined language-button"
             data-testid="lang_toggle"
@@ -155,14 +150,6 @@ export function SiteHeader({ state }: { state: AppState }) {
           )}
         </nav>
       </div>
-      {state.isDemoBorrower && (
-        <div className="demo-strip" data-testid="demo_strip">
-          <div className="site-width">
-            <span>{state.t("demo_you_are")}</span>
-            <a href={officerDemoUrl} data-testid="demo_switch">{state.t("demo_switch")}</a>
-          </div>
-        </div>
-      )}
     </header>
   );
 }
@@ -191,28 +178,25 @@ export function TLScaffold({
   const { pathname } = useLocation();
   const active = stages.findIndex(({ routes }) => routes.includes(pathname));
   const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
-  const isDemo = state.personaKey != null && state.personaKey !== "real_user";
+  const isDemo = state.isDemoBorrower;
   return (
-    <div className="workspace site-width">
-      <aside className="workspace-rail">
-        {active >= 0 && <h2>{state.t("journey")}</h2>}
-        {active >= 0 && (
+    <div className="workspace">
+      {active >= 0 && (
+        <nav aria-label={state.t("journey")}>
           <ol className="journey">
             {stages.map(({ label }, index) => (
               <li key={label} data-stage={index < active ? "done" : index === active ? "active" : "upcoming"} aria-current={index === active ? "step" : undefined}>
-                <span className="stage-marker" aria-hidden="true">
-                  {index < active ? <Icon name="check" size={15} /> : num2(index + 1, state.lang)}
+                <span className="stage">
+                  <span className="stage-marker" aria-hidden="true">
+                    {index < active ? <Icon name="check" size={18} /> : num2(index + 1, state.lang)}
+                  </span>
+                  <span className="stage-name">{state.t(label)}</span>
                 </span>
-                <span className="stage-name">{state.t(label)}</span>
               </li>
             ))}
           </ol>
-        )}
-        <div className="rail-note">
-          <Icon name={isDemo ? "beaker" : "lock"} size={18} />
-          <div><strong>{state.t(isDemo ? "demo_label" : "privacy_label")}</strong><p>{state.t(isDemo ? "demo_note" : "privacy_note")}</p></div>
-        </div>
-      </aside>
+        </nav>
+      )}
       <main className="workspace-main">
         <header className="page-heading">
           {canGoBack ? (
@@ -225,9 +209,15 @@ export function TLScaffold({
           <h1 tabIndex={-1}>{title}</h1>
           {intro && <p>{intro}</p>}
         </header>
-        <div className="page-content">{children}</div>
-        {bottom && <footer className="page-actions">{bottom}</footer>}
+        <div className="sheet">{children}</div>
+        {bottom && <div className="page-actions">{bottom}</div>}
       </main>
+      <aside className="rail-note" aria-label={state.t(isDemo ? "demo_label" : "privacy_label")}>
+        <Icon name={isDemo ? "beaker" : "lock"} size={18} />
+        <p><strong>{state.t(isDemo ? "demo_label" : "privacy_label")}</strong> {state.t(isDemo ? "demo_note" : "privacy_note")}
+          {state.isDemoBorrower && <> <a href={officerDemoUrl} data-testid="demo_switch">{state.t("demo_switch")}</a></>}
+        </p>
+      </aside>
     </div>
   );
 }
@@ -315,6 +305,8 @@ export function SwitchTile({ title, subtitle, checked, onChange, disabled, testI
 }
 
 // ------------------------------------------------------------------ score meter
+export const bandOf = (score: number) => (score >= 750 ? "Excellent" : score >= 650 ? "Good" : score >= 550 ? "Fair" : "Building");
+
 export function bandColor(band: string) {
   return (
     { Excellent: "var(--band-excellent)", Good: "var(--band-good)", Fair: "var(--band-fair)" }[band] ?? "var(--band-building)"
@@ -329,19 +321,15 @@ export function ScoreMeter({ score, label, color, lang, preview = false }: {
   preview?: boolean;
 }) {
   const value = Math.min(900, Math.max(300, score));
-  const ticks = [300, 550, 650, 750, 900];
   return (
     <div className="meter">
       <div className="meter-readout">
-        <span><strong className="meter-score" data-testid={preview ? undefined : "score_value"}>{num2(score, lang)}</strong><span className="meter-max"> / {num2(900, lang)}</span></span>
-        <span className="meter-label" style={{ color }}><i aria-hidden="true" />{label}</span>
+        <span><strong className="meter-score" data-testid={preview ? undefined : "score_value"}>{num2(score, lang)}</strong></span>
+        <span className="meter-label" style={{ color }}>{label}</span>
       </div>
-      <div className="meter-scale" aria-hidden="true">
-        <div className="meter-track" />
-        <div className="meter-marker" style={{ left: `${((value - 300) / 600) * 100}%` }} />
-        {ticks.map((tick) => (
-          <span className="meter-tick" key={tick} style={{ left: `${((tick - 300) / 600) * 100}%` }}>{num2(tick, lang)}</span>
-        ))}
+      <div aria-hidden="true">
+        <div className="meter-track"><div className="meter-fill" style={{ width: `${((value - 300) / 600) * 100}%`, background: color }} /></div>
+        <div className="meter-ends"><span>{num2(300, lang)}</span><span>{num2(900, lang)}</span></div>
       </div>
     </div>
   );

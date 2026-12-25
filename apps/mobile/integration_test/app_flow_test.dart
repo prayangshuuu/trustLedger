@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:trustledger_app/l10n.dart';
 import 'package:trustledger_app/main.dart';
 import 'package:trustledger_app/state/app_state.dart';
 
@@ -55,7 +56,7 @@ void main() {
     expect(state.result!['status'], 'approved');
     final score = state.decision!['score'] as int;
     expect(score, greaterThanOrEqualTo(650));
-    expect(find.text('$score'), findsOneWidget);
+    expect(find.text(bnText('$score')), findsOneWidget);
 
     await tapKey(tester, 'see_reasons');
     await waitFor(tester, find.byIcon(Icons.check_circle_rounded));
@@ -125,6 +126,6 @@ void main() {
     await tapKey(tester, 'confirm_delete');
     await tester.pump(const Duration(seconds: 2));
     expect(state.userId, isNull);
-    expect(find.byKey(const Key('persona_moon')), findsOneWidget);
+    expect(find.byKey(const Key('use_own_data')), findsOneWidget);
   });
 }
