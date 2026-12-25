@@ -94,5 +94,12 @@ void main() {
       {'txn_id': 'B', 'amount_bdt': 2},
     ]);
     expect(state.extractedTransactions.map((t) => t['txn_id']), ['A', 'B']);
+    const row = {'txn_id': 'A', 'raw_hash': 'h', 'amount_bdt': 1};
+    state.addStatement([row]);
+    state.addStatement([
+      row,
+      {'txn_id': 'C', 'raw_hash': 'i', 'amount_bdt': 3},
+    ]);
+    expect(state.extractedTransactions.map((t) => t['txn_id']), ['A', 'C', 'B']);
   });
 }

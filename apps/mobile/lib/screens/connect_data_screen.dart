@@ -196,6 +196,7 @@ class _ConnectDataScreenState extends State<ConnectDataScreen> {
                   ),
                 ),
             ],
+            if (s.consents.contains('sms') && _account) StatementPanel(state: s),
             if ((s.consents.contains('ocr') || s.consents.contains('bills')) && !s.ocrAvailable)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: TSpace.md),

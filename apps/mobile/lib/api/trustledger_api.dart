@@ -167,6 +167,17 @@ class TrustLedgerApi {
     return await client.post('/upload/sms', {'user_id': userId, 'raw_text': ?rawText}) as Map<String, dynamic>;
   }
 
+  Future<List<Map<String, dynamic>>> uploadStatement(
+    String userId,
+    List<int> bytes,
+    String filename,
+    String password,
+  ) async =>
+      ((await client.postFile('/upload/bkash-statement', {'user_id': userId, 'password': password}, bytes, filename)
+                  as Map<String, dynamic>)['transactions']
+              as List)
+          .cast<Map<String, dynamic>>();
+
   Future<Map<String, dynamic>> confirmUpload(
     String userId,
     List<dynamic> transactions, {

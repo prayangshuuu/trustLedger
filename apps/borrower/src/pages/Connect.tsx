@@ -6,6 +6,7 @@ import { useAppState } from "../lib/state";
 import BankPanel from "./BankPanel";
 import TillPanel from "./TillPanel";
 import FarmPanel from "./FarmPanel";
+import StatementPanel from "./StatementPanel";
 import { Icon, Spinner, TLScaffold, pickFile, useShowError } from "../ui";
 
 /** Payments received on a khata page, when the page prints no total. */
@@ -155,6 +156,8 @@ export default function Connect() {
           )}
         </section>
       )}
+
+      {hasSmsConsent && s.personaKey === "real_user" && <StatementPanel />}
 
       {hasBillConsent && (s.ocrAvailable ? (
         <section className="source-panel">

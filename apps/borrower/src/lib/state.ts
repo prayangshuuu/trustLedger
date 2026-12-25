@@ -36,7 +36,7 @@ export function sessionSet(key: string, value: string | null | undefined) {
   }
 }
 
-export type TransactionSource = "sms" | "bank" | "till";
+export type TransactionSource = "sms" | "statement" | "bank" | "till";
 
 export class AppState {
   api: TrustLedgerApi;
@@ -48,7 +48,7 @@ export class AppState {
   sms: string[] = [];
   lastDocument: Json | null = null;
   extractedTransactions: Json[] = []; // all sources together, as reviewed
-  private imported: Record<TransactionSource, Json[]> = { sms: [], bank: [], till: [] };
+  private imported: Record<TransactionSource, Json[]> = { sms: [], statement: [], bank: [], till: [] };
   extractedBills: Json[] = [];
   farm: Json | null = null; // POST /farm/assess response
   lastDataQuality: Json | null = null;
@@ -97,13 +97,24 @@ export class AppState {
     this.notify();
   };
 
-  /** A new import replaces only its own source. A sale seen by SMS and in the till counts once. */
+  /** A new import replaces only its own source. A payment seen in two sources counts once. */
   setTransactions(source: TransactionSource, rows: Json[]) {
     this.imported[source] = rows;
-    const { sms, bank, till } = this.imported;
-    const receipts = new Set(sms.map((tx) => tx.txn_id).filter(Boolean));
-    this.extractedTransactions = [...sms, ...bank, ...till.filter((tx) => !receipts.has(tx.txn_id))];
+    const { sms, statement, bank, till } = this.imported;
+    const seen = new Set<string>();
+    this.extractedTransactions = [...statement, ...sms, ...bank, ...till].filter((tx) => {
+      if (!tx.txn_id) return true;
+      if (seen.has(tx.txn_id)) return false;
+      seen.add(tx.txn_id);
+      return true;
+    });
     this.notify();
+  }
+
+  /** Statements cover one period each, so several add up. */
+  addStatement(rows: Json[]) {
+    const known = new Set(this.imported.statement.map((tx) => tx.raw_hash));
+    this.setTransactions("statement", [...this.imported.statement, ...rows.filter((tx) => !known.has(tx.raw_hash))]);
   }
 
   importedCount(source: TransactionSource) {
@@ -122,7 +133,7 @@ export class AppState {
     this.sms = [];
     this.lastDocument = null;
     this.extractedTransactions = [];
-    this.imported = { sms: [], bank: [], till: [] };
+    this.imported = { sms: [], statement: [], bank: [], till: [] };
     this.extractedBills = [];
     this.farm = null;
     this.lastDataQuality = null;

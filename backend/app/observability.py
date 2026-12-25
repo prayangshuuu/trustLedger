@@ -135,6 +135,7 @@ def client_key(request: Request) -> str:
 
 
 EXEMPT_PATHS = {"/health", "/metrics", "/version"}
+UPLOAD_PATHS = ("/documents", "/upload/sms", "/upload/bkash-statement")
 AI_PATHS = ("/assistant", "/portal/staff/ai")
 
 
@@ -155,7 +156,7 @@ class GuardMiddleware(BaseHTTPMiddleware):
     ) -> Response:
         path = request.url.path
         length = int(request.headers.get("content-length") or 0)
-        limit = self.max_upload if path.startswith(("/documents", "/upload/sms")) else self.max_body
+        limit = self.max_upload if path.startswith(UPLOAD_PATHS) else self.max_body
         if length > limit:
             return JSONResponse(
                 {"error": "PAYLOAD_TOO_LARGE", "detail": f"Body exceeds {limit} bytes"}, 413

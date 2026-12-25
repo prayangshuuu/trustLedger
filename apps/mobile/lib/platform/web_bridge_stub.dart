@@ -12,6 +12,8 @@ class PickedFile {
   final Uint8List bytes;
 }
 
+const pdfFile = 'application/pdf';
+
 // The phone's encrypted storage (Keychain, Android Keystore), read once at start
 const _storage = FlutterSecureStorage();
 final _values = <String, String>{};
@@ -31,15 +33,18 @@ void sessionSet(String key, String? value) {
   unawaited((value == null ? _storage.delete(key: key) : _storage.write(key: key, value: value)).catchError((_) {}));
 }
 
-/// Opens the phone's file browser. [accept] and [camera] only matter in a browser.
+/// Opens the phone's file browser for a PDF or for message exports. [camera] only matters in a browser.
 Future<PickedFile?> pickFile({required String accept, bool camera = false}) async {
   final file = await openFile(
-    acceptedTypeGroups: const [
-      XTypeGroup(
-        extensions: ['txt', 'csv', 'xml'],
-        mimeTypes: ['text/plain', 'text/csv', 'text/comma-separated-values', 'text/xml', 'application/xml'],
-        uniformTypeIdentifiers: ['public.plain-text', 'public.comma-separated-values-text', 'public.xml'],
-      ),
+    acceptedTypeGroups: [
+      if (accept == pdfFile)
+        const XTypeGroup(extensions: ['pdf'], mimeTypes: ['application/pdf'], uniformTypeIdentifiers: ['com.adobe.pdf'])
+      else
+        const XTypeGroup(
+          extensions: ['txt', 'csv', 'xml'],
+          mimeTypes: ['text/plain', 'text/csv', 'text/comma-separated-values', 'text/xml', 'application/xml'],
+          uniformTypeIdentifiers: ['public.plain-text', 'public.comma-separated-values-text', 'public.xml'],
+        ),
     ],
   );
   return file == null ? null : PickedFile(file.name, await file.readAsBytes());

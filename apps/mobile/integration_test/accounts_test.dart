@@ -72,6 +72,17 @@ void main() {
     await _wait(tester, find.text('৳ 18,000'));
   });
 
+  testWidgets('sample borrower: a bKash statement alone reaches a score', (tester) async {
+    final state = await newApplication(tester, ['sms']);
+    await _tap(tester, 'statement_sample');
+    await _wait(tester, find.byKey(const Key('statement_done')));
+    expect(state.extractedTransactions.length, 66);
+    await _tap(tester, 'get_score');
+    await _tap(tester, 'confirm_review');
+    await _wait(tester, find.byKey(const Key('band_chip')), seconds: 90);
+    expect(state.result!['status'], 'approved');
+  });
+
   testWidgets('sample borrower: bank and till records reach a score', (tester) async {
     final state = await newApplication(tester, ['bank']);
     await _tap(tester, 'bank_sample');

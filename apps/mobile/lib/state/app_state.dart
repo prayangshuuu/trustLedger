@@ -27,7 +27,7 @@ const _kToken = 'tl.session';
 const _kDraft = 'tl.draft';
 const _kSample = 'tl.demo';
 
-enum Source { sms, bank, till }
+enum Source { statement, sms, bank, till }
 
 /// App-wide state (language, borrower identity, latest decision, loan).
 ///
@@ -95,17 +95,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A new import replaces only its own source. A sale seen by SMS and in the till counts once.
+  /// A new import replaces only its own source. A payment seen in two sources counts once.
   void setTransactions(Source source, List<Map<String, dynamic>> rows) {
     _imported[source] = rows;
-    final sms = _imported[Source.sms] ?? [];
-    final receipts = {for (final tx in sms) ?tx['txn_id']};
+    final seen = <Object?>{};
     extractedTransactions = [
-      ...sms,
-      ...?_imported[Source.bank],
-      ...(_imported[Source.till] ?? []).where((tx) => !receipts.contains(tx['txn_id'])),
+      for (final from in Source.values)
+        for (final tx in _imported[from] ?? const <Map<String, dynamic>>[])
+          if (tx['txn_id'] == null || seen.add(tx['txn_id'])) tx,
     ];
     notifyListeners();
+  }
+
+  /// Statements cover one period each, so several add up.
+  void addStatement(List<Map<String, dynamic>> rows) {
+    final known = _imported[Source.statement] ?? [];
+    final hashes = {for (final tx in known) tx['raw_hash']};
+    setTransactions(Source.statement, [...known, ...rows.where((tx) => !hashes.contains(tx['raw_hash']))]);
   }
 
   int importedCount(Source source) => _imported[source]?.length ?? 0;

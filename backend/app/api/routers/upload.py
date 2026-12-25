@@ -1,8 +1,9 @@
 """Real user multi-source upload and review endpoints."""
 
 import logging
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 
@@ -15,8 +16,10 @@ from app.core.validation import (
 )
 from app.db.models import FeatureSnapshot, User
 from app.llm.client import ai_available
+from app.parsers.bkash_statement import StatementError, StatementPasswordError, parse_statement
 from app.parsers.features import extract_features
 from app.parsers.sms import (
+    Transaction,
     extract_records,
     parse_sms_batch,
 )
@@ -34,6 +37,23 @@ from app.portal_auth import AuthHeader, KeyHeader
 router = APIRouter(prefix="/upload", tags=["Real User Upload"])
 
 MAX_SMS_FILE_BYTES = 10_000_000  # 10 MB limit
+
+
+def _parsed(transactions: list[Transaction], messages: int) -> UploadSmsResponse:
+    months_covered = 0.0
+    if len(transactions) >= 2:
+        date_min = min(t.date for t in transactions)
+        date_max = max(t.date for t in transactions)
+        months_covered = round(max(0.1, (date_max - date_min).days / 30.4375), 1)
+
+    low_confidence_count = sum(1 for t in transactions if t.confidence < 0.70)
+
+    return UploadSmsResponse(
+        transactions=transactions,
+        total_messages_parsed=messages,
+        low_confidence_count=low_confidence_count,
+        months_covered=months_covered,
+    )
 
 
 @router.post(
@@ -127,20 +147,38 @@ async def upload_sms(
     if not transactions:
         raise HTTPException(422, "No supported transactions were found in this export")
 
-    months_covered = 0.0
-    if len(transactions) >= 2:
-        date_min = min(t.date for t in transactions)
-        date_max = max(t.date for t in transactions)
-        months_covered = round(max(0.1, (date_max - date_min).days / 30.4375), 1)
+    return _parsed(transactions, len(records))
 
-    low_confidence_count = sum(1 for t in transactions if t.confidence < 0.70)
 
-    return UploadSmsResponse(
-        transactions=transactions,
-        total_messages_parsed=len(records),
-        low_confidence_count=low_confidence_count,
-        months_covered=months_covered,
-    )
+@router.post(
+    "/bkash-statement",
+    response_model=UploadSmsResponse,
+    summary="Read a bKash Statement PDF (In-Memory Only)",
+)
+def upload_bkash_statement(
+    db: DbSession,
+    user_id: Annotated[str, Form()],
+    file: Annotated[UploadFile, File(description="The statement PDF from the bKash app")],
+    password: Annotated[str, Form(max_length=64)] = "",
+    authorization: AuthHeader = None,
+    x_api_key: KeyHeader = None,
+) -> UploadSmsResponse:
+    """Transactions to review. The file, its password, names and phone numbers are not stored."""
+    authorize_user_access(user_id, authorization, x_api_key)
+    if db.get(User, user_id) is None:
+        raise HTTPException(404, "Borrower not found")
+    if not has_consent(db, user_id, "sms"):
+        raise ConsentMissingError("Consent for wallet transactions is required")
+    data = file.file.read(MAX_SMS_FILE_BYTES + 1)
+    if len(data) > MAX_SMS_FILE_BYTES:
+        raise HTTPException(413, "The statement is larger than 10 MB")
+    try:
+        transactions = parse_statement(data, password.strip())
+    except StatementPasswordError as e:
+        raise HTTPException(423, str(e)) from e
+    except StatementError as e:
+        raise HTTPException(422, str(e)) from e
+    return _parsed(transactions, len(transactions))
 
 
 @router.post(

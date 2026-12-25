@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
 import '../design/theme.dart';
 import '../l10n.dart';
+import '../platform/web_bridge.dart';
 import '../state/app_state.dart';
 import 'common.dart';
 
@@ -27,6 +29,8 @@ abstract class _ImportState<T extends StatefulWidget> extends State<T> {
     } catch (e) {
       final status = e is ApiException ? e.status : null;
       problem = switch (status) {
+        423 => '${prefix}_locked',
+        413 || 422 when source == Source.statement => '${prefix}_unreadable',
         403 || 422 => '${prefix}_refused',
         503 => '${prefix}_down',
         _ => e is ApiException ? e.l10nKey : 'err_generic',
@@ -224,6 +228,75 @@ class _TillPanelState extends _ImportState<TillPanel> {
         const SizedBox(height: TSpace.sm),
       ],
       if (s.sampleSession) sampleButton(() => s.api.sampleTill(s.userId!)),
+      ...footer(),
+    ],
+  );
+}
+
+/// The PDF statement from the bKash app. The file and its password are used once and not kept.
+class StatementPanel extends StatefulWidget {
+  const StatementPanel({super.key, required this.state});
+
+  final AppState state;
+
+  @override
+  State<StatementPanel> createState() => _StatementPanelState();
+}
+
+class _StatementPanelState extends _ImportState<StatementPanel> {
+  final _password = TextEditingController();
+
+  @override
+  AppState get s => widget.state;
+  @override
+  Source get source => Source.statement;
+  @override
+  String get prefix => 'statement';
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _read(List<int> bytes, String name, String password) => run(() async {
+    s.addStatement(await s.api.uploadStatement(s.userId!, bytes, name, password));
+    _password.clear();
+  });
+
+  Future<void> _pick() async {
+    final file = await pickFile(accept: pdfFile);
+    if (file != null) await _read(file.bytes, file.name, _password.text.trim());
+  }
+
+  Future<void> _sample() async {
+    final file = await rootBundle.load('assets/demo/bkash_statement.pdf');
+    await _read(file.buffer.asUint8List(), 'bkash_statement.pdf', '01000000000');
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('statement_panel'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SectionHeader(s.t('statement_title')),
+      Text(s.t('statement_intro'), style: const TextStyle(color: TColor.lightTextMuted)),
+      const SizedBox(height: TSpace.md),
+      secret(_password, 'statement_password'),
+      const SizedBox(height: TSpace.sm),
+      OutlinedButton(
+        key: const Key('statement_pick'),
+        onPressed: busy ? null : _pick,
+        child: Text(s.t('statement_pick')),
+      ),
+      if (s.isSampleBorrower) ...[
+        const SizedBox(height: TSpace.sm),
+        OutlinedButton(
+          key: const Key('statement_sample'),
+          onPressed: busy ? null : _sample,
+          child: Text(s.t('statement_sample')),
+        ),
+      ],
       ...footer(),
     ],
   );
